@@ -52,8 +52,7 @@
               −
             </button>
             <span class="text-center font-mono tabular-nums">
-              <span class="text-4xl font-bold leading-none">{{ preparationMinutes }}</span
-              >{{ ' '
+              <span class="text-4xl font-bold leading-none">{{ preparationMinutes }}</span>{{ ' '
               }}<span class="text-sm font-normal text-muted">{{
                 t('settings.preparation.unit')
               }}</span>
