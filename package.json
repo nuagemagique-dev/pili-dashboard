@@ -18,7 +18,7 @@
     "prepare": "vp config"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.158",
+    "@iconify-json/lucide": "^1.2.160",
     "@nuxt/ui": "^4.13.1",
     "@pinia/nuxt": "^1.0.3",
     "graphql-ws": "^6.4.3",
@@ -29,9 +29,9 @@
   },
   "devDependencies": {
     "@nuxt/test-utils": "^4.4.0",
-    "@nuxtjs/i18n": "^10.6.0",
+    "@nuxtjs/i18n": "^10.7.0",
     "@playwright/test": "^1.65.1",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "5.1.0",
     "@vue/test-utils": "^2.6.0",
