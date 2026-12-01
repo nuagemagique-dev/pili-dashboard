@@ -42,7 +42,7 @@
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
     "vite-plus": "1.7.0",
     "vue-tsc": "^3.3.14",
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "devEngines": {
     "packageManager": {
