@@ -18,7 +18,7 @@
     "prepare": "vp config"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.160",
+    "@iconify-json/lucide": "^1.2.161",
     "@nuxt/ui": "^4.13.1",
     "@pinia/nuxt": "^1.0.3",
     "graphql-ws": "^6.4.3",
