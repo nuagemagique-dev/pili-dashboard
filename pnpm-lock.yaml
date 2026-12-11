@@ -170,8 +170,8 @@ importers:
   .:
     dependencies:
       '@iconify-json/lucide':
-        specifier: ^1.2.164
-        version: 1.2.164
+        specifier: ^1.2.165
+        version: 1.2.165
       '@nuxt/ui':
         specifier: ^4.13.1
         version: 4.13.1(b9f9874d05ec0b8b2c2eb6a4bf5629e9)
@@ -179,8 +179,8 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.159.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.3.4)(unplugin@3.7.0(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@24.19.4)(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.3.14)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8))
       graphql-ws:
-        specifier: ^6.4.3
-        version: 6.4.3(crossws@0.4.17(srvx@1.0.8))(graphql@17.1.0)(ws@8.23.1)
+        specifier: ^6.5.0
+        version: 6.5.0(crossws@0.4.17(srvx@1.0.8))(graphql@17.1.0)(ws@8.23.1)
       nuxt:
         specifier: 4.7.1
         version: 4.7.1(32b4170e0327668d5ea030d586fdde1e)
@@ -677,8 +677,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@iconify-json/lucide@1.2.164':
-    resolution: {integrity: sha512-tbG4UZDVWl0pSHlp1ot+i8WpKeYLerBFj/I3UFlD9QeTtOvUwaI0o/2GwbR0F2muZOrQyVrMI+kceioRBt0hmQ==}
+  '@iconify-json/lucide@1.2.165':
+    resolution: {integrity: sha512-S0nKm59gQlAkDFmda2PTUMWJG+QytmeEUULwhlGKTCxdm4Q8S9/bnNN9GF26GR253h/u5RUEWaYkR0WclW3AcA==}
 
   '@iconify/collections@1.0.767':
     resolution: {integrity: sha512-5FPp/ZWedzBBNPNSaU+nFm6YfGDqaJ3FQ1p1EEnK5LPli5AKmujBZg49ICRtyoxk1k3HulmjkToVouO8fd4lwA==}
@@ -3853,8 +3853,8 @@ packages:
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
-  graphql-ws@6.4.3:
-    resolution: {integrity: sha512-wdnv6+iQF0U3rPeaoCALqyFHLE7zansTAqBnsrbwyzgj/Iu0kaglAsA8k3nGDHu9AmeGOQI3uH6C+ojz3DO9AA==}
+  graphql-ws@6.5.0:
+    resolution: {integrity: sha512-VfRzD/1Nq2cw36V/N/ZTDh8htDCiz68fNTqCCEFeC98yox2BoCUePL4LjtXHSh/MwHeKyg9enm5N7V4zfZ4FQg==}
     engines: {node: '>=20'}
     peerDependencies:
       '@fastify/websocket': ^10 || ^11
@@ -6182,7 +6182,7 @@ snapshots:
   '@humanwhocodes/retry@0.4.3':
     optional: true
 
-  '@iconify-json/lucide@1.2.164':
+  '@iconify-json/lucide@1.2.165':
     dependencies:
       '@iconify/types': 2.0.0
 
@@ -9406,7 +9406,7 @@ snapshots:
 
   graceful-fs@4.2.11: {}
 
-  graphql-ws@6.4.3(crossws@0.4.17(srvx@1.0.8))(graphql@17.1.0)(ws@8.23.1):
+  graphql-ws@6.5.0(crossws@0.4.17(srvx@1.0.8))(graphql@17.1.0)(ws@8.23.1):
     dependencies:
       graphql: 17.1.0
     optionalDependencies:
