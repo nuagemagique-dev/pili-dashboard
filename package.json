@@ -18,10 +18,10 @@
     "prepare": "vp config"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.164",
+    "@iconify-json/lucide": "^1.2.165",
     "@nuxt/ui": "^4.13.1",
     "@pinia/nuxt": "^1.0.3",
-    "graphql-ws": "^6.4.3",
+    "graphql-ws": "^6.5.0",
     "nuxt": "4.7.1",
     "oidc-client-ts": "^3.5.0",
     "pinia-plugin-persistedstate": "^4.7.1",
