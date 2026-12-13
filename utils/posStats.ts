@@ -159,27 +159,41 @@ export function percentOf(part: number, total: number): number {
   return Math.round((part * 100) / total)
 }
 
+/** Hours before this one belong to the evening before: a service that runs past midnight stays in one piece. */
+export const DAY_STARTS_AT_HOUR = 5
+
+/** The place of an hour on the chart: 05:00 first, 04:00 last. */
+export const hourOrder = (hour: number): number => (hour < DAY_STARTS_AT_HOUR ? hour + 24 : hour)
+
 /**
  * The hours to draw, from the first to the last hour that has tickets, with the empty hours in between as zeros (a
- * gap must look like a gap, not vanish). Empty when no ticket has a time.
+ * gap must look like a gap, not vanish). The chart's day starts at 05:00, so 00:30 comes after 23:00. Empty when no
+ * ticket has a time.
  */
 export function hourSeries(hours: PosSalesHour[]): PosSalesHour[] {
   if (hours.length === 0) return []
   const byHour = new Map(hours.map((h) => [h.hour, h]))
-  const first = Math.min(...hours.map((h) => h.hour))
-  const last = Math.max(...hours.map((h) => h.hour))
+  const first = Math.min(...hours.map((h) => hourOrder(h.hour)))
+  const last = Math.max(...hours.map((h) => hourOrder(h.hour)))
   const out: PosSalesHour[] = []
-  for (let hour = first; hour <= last; hour++) {
+  for (let slot = first; slot <= last; slot++) {
+    const hour = slot % 24
     out.push(byHour.get(hour) ?? { hour, turnoverCents: 0, salesCount: 0 })
   }
   return out
 }
 
-/** The busiest hour by number of tickets, null without any. Ties go to the earlier hour. */
+/** The busiest hour by number of tickets, null without any. Ties go to the earlier hour of the service day. */
 export function peakHour(hours: PosSalesHour[]): PosSalesHour | null {
   let best: PosSalesHour | null = null
   for (const h of hours) {
-    if (h.salesCount > 0 && (best === null || h.salesCount > best.salesCount)) best = h
+    if (h.salesCount <= 0) continue
+    if (
+      best === null ||
+      h.salesCount > best.salesCount ||
+      (h.salesCount === best.salesCount && hourOrder(h.hour) < hourOrder(best.hour))
+    )
+      best = h
   }
   return best
 }

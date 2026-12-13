@@ -1032,11 +1032,11 @@
       "webshop": "Webshop",
       "other": "Autre"
     },
-    "tickets": "{count} ticket | {count} tickets",
-    "orders": "{count} commande | {count} commandes",
+    "tickets": "{count} ticket | {count} ticket | {count} tickets",
+    "orders": "{count} commande | {count} commande | {count} commandes",
     "peak": "Pointe : {hour}",
     "noHours": "Aucune heure connue pour ces tickets.",
-    "untimed": "{count} ticket sans heure n'est pas compté ici. | {count} tickets sans heure ne sont pas comptés ici.",
+    "untimed": "{count} ticket sans heure n'est pas compté ici. | {count} ticket sans heure n'est pas compté ici. | {count} tickets sans heure ne sont pas comptés ici.",
     "platformsNote": "D'après les commandes en ligne terminées que pili-api a envoyées au POS. Peut différer un peu des tickets.",
     "footnote": "Montants TVA comprise. Copie pour les statistiques : la référence légale reste le POS."
   }

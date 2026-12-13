@@ -89,3 +89,23 @@ describe('the chart helpers', () => {
     expect(originKey('?')).toBe('stats.origins.other')
   })
 })
+
+describe('a service that runs past midnight', () => {
+  it('puts the hours after midnight at the end of the chart', () => {
+    expect(
+      hourSeries([
+        { hour: 0, turnoverCents: 500, salesCount: 1 },
+        { hour: 22, turnoverCents: 900, salesCount: 2 },
+      ]).map((h) => h.hour),
+    ).toEqual([22, 23, 0])
+  })
+
+  it('counts 23:00 as earlier than 00:00 on a tie', () => {
+    expect(
+      peakHour([
+        { hour: 0, turnoverCents: 100, salesCount: 3 },
+        { hour: 23, turnoverCents: 100, salesCount: 3 },
+      ])?.hour,
+    ).toBe(23)
+  })
+})

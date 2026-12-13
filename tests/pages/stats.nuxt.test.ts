@@ -3,7 +3,7 @@ import type * as VueI18NModule from 'vue-i18n'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import type { PosSalesStats } from '~/utils/posStats'
+import { periodRange, type PosSalesStats } from '~/utils/posStats'
 import { hubriseApi } from '../helpers/hubriseApi'
 import { settle } from '../helpers/settle'
 
@@ -71,8 +71,9 @@ const day = (over: Partial<PosSalesStats> = {}): PosSalesStats => ({
   ...over,
 })
 
+// The page opens on yesterday and shows only the answer for the range it asked.
 const mountStats = async (stats: PosSalesStats) => {
-  api.answer('PosSalesStats', { posSalesStats: stats })
+  api.answer('PosSalesStats', { posSalesStats: { ...stats, ...periodRange('yesterday') } })
   const wrapper = await mountSuspended(Page)
   await settle()
   await settle()
@@ -126,5 +127,7 @@ describe('the statistics page', () => {
     const calls = api.calls('PosSalesStats')
     expect(calls.length).toBeGreaterThan(1)
     expect(calls.at(-1)?.from).not.toBe(calls.at(-1)?.to)
+    // The answer still in hand is yesterday's: it must not show under the new dates.
+    expect(wrapper.text()).not.toContain('Maki saumon')
   })
 })

@@ -233,19 +233,31 @@ import {
   periodRange,
   platformKey,
 } from '~/utils/posStats'
-import { formatPrice } from '~/utils/utils'
+import { brusselsDateISO, formatPrice } from '~/utils/utils'
 
 const { t, locale } = useI18n()
 
 const period = ref<StatsPeriod>('yesterday')
-const range = computed(() => periodRange(period.value))
+// "Yesterday" moves at midnight: a tab left open overnight takes the new day when it comes back into view.
+const today = ref(brusselsDateISO())
+const refreshToday = () => {
+  if (document.visibilityState === 'visible') today.value = brusselsDateISO()
+}
+onMounted(() => document.addEventListener('visibilitychange', refreshToday))
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshToday))
+const range = computed(() => periodRange(period.value, today.value))
 
 const { data, pending, error } = await useGqlQuery<{ posSalesStats: PosSalesStats }>(
   POS_SALES_STATS,
   () => ({ ...range.value, topLimit: 10 }),
   { immediate: true, cache: false, server: false },
 )
-const stats = computed(() => data.value?.posSalesStats)
+// Only the answer for the range on screen: while another period loads, the old numbers must not show under the
+// new dates.
+const stats = computed(() => {
+  const s = data.value?.posSalesStats
+  return s && s.from === range.value.from && s.to === range.value.to ? s : undefined
+})
 
 const periodOptions = computed(() =>
   STATS_PERIODS.map((value) => ({ value, label: t(`stats.periods.${value}`) })),
