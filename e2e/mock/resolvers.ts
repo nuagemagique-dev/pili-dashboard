@@ -43,10 +43,11 @@ function requireProduct({ state }: RequestContext, id: unknown): Json {
 
 /** The dashboard sends `categoryID` (sic) on update and `categoryId` on create. */
 function productFields(input: Json): Json {
-  const { categoryID, categoryId, translations, image, removeBackground, ...rest } = input
-  void image
-  void removeBackground
+  const { categoryID, categoryId, translations, ...rest } = input
+  // The upload fields are not product fields.
   const fields: Json = { ...rest }
+  delete fields.image
+  delete fields.removeBackground
   const category = text(categoryID ?? categoryId)
   if (category !== '') fields.categoryId = category
   if (Array.isArray(translations)) {
@@ -92,6 +93,68 @@ export const operations: Operations = {
       accounts: [],
       maxAccounts: 3,
       problemSince: null,
+    }),
+    // A server without HubRise configured: what toHubriseStatus returns in pili-api.
+    hubriseStatus: () => ({
+      available: false,
+      connected: false,
+      enabled: false,
+      accountId: null,
+      accountName: null,
+      locationId: null,
+      locationName: null,
+      catalogId: null,
+      catalogName: null,
+      customerListId: null,
+      customerListName: null,
+      features: {
+        pushOrders: false,
+        syncStatus: false,
+        syncInventory: false,
+        syncCatalog: false,
+        publishCatalog: false,
+      },
+      syncCustomers: false,
+      catalogAutoImport: false,
+      catalogUpdateAvailable: false,
+      catalogPendingReview: false,
+      autoRefundOnCancel: false,
+      catalogLanguage: 'fr',
+      variantRef: null,
+      channelName: null,
+      deliveryChargeRef: null,
+      paymentFeeChargeRef: null,
+      platformPrices: [],
+      importImages: false,
+      lastCatalogSyncAt: null,
+      lastEventAt: null,
+      authErrorAt: null,
+      lastError: null,
+      relinkRequired: false,
+      backlog: { pending: 0, parked: 0 },
+      unlinkedProducts: 0,
+      attention: 0,
+      catalogDirection: 'NONE',
+      publish: {
+        enabled: false,
+        active: false,
+        pending: false,
+        pendingSince: null,
+        nextPublishAt: null,
+        publishing: false,
+        lastPublishedAt: null,
+        firstPublishConfirmedAt: null,
+        awaitingFirstPublish: false,
+        lastError: null,
+        lastErrorCode: null,
+        lastErrorAt: null,
+        externalChangeAt: null,
+        needsReconnectForWrite: false,
+        accountCatalogDetected: false,
+        publishImages: false,
+        publishedProducts: 0,
+        pendingProducts: 0,
+      },
     }),
   },
 
