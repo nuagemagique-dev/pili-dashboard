@@ -404,7 +404,8 @@
     "more": "更多",
     "assistant": "助手",
     "hubrise": "HubRise",
-    "terminals": "终端"
+    "terminals": "终端",
+    "stats": "统计"
   },
   "settings": {
     "security": {
@@ -963,5 +964,80 @@
       "notFound": "该终端已不存在。",
       "revokeFailed": "无法撤销终端，请重试。"
     }
+  },
+  "stats": {
+    "title": "统计",
+    "subtitle": "POS 的销售数据，每次 Z 报表后收到：延迟一天。",
+    "period": "时间段",
+    "periods": {
+      "yesterday": "昨天",
+      "last7": "7 天",
+      "last30": "30 天",
+      "thisMonth": "本月",
+      "lastMonth": "上月"
+    },
+    "lastZ": "最近收到的 Z：",
+    "none": "无",
+    "loadFailed": "统计数据无法加载，请稍后再试。",
+    "empty": {
+      "title": "此时间段没有收到销售数据",
+      "period": "POS 没有发送这些日期的 Z 报表。",
+      "never": "POS 还没有发送任何 Z 报表。请检查 POS 的导出是否指向 pili-api。"
+    },
+    "cards": {
+      "turnover": "营业额",
+      "tickets": "小票",
+      "average": "平均客单",
+      "refunds": "退款",
+      "vat": "增值税"
+    },
+    "sections": {
+      "origin": "线上与线下",
+      "channels": "堂食、外带、外送",
+      "hours": "高峰时段",
+      "products": "畅销商品",
+      "payments": "支付方式",
+      "days": "按天",
+      "platforms": "线上平台"
+    },
+    "origins": {
+      "online": "线上",
+      "offline": "线下",
+      "other": "其他"
+    },
+    "originHints": {
+      "online": "网店和平台",
+      "offline": "POS 销售",
+      "other": "未知渠道"
+    },
+    "channels": {
+      "table": "堂食",
+      "takeaway": "外带",
+      "delivery": "外送",
+      "online": "线上订单",
+      "other": "其他"
+    },
+    "payments": {
+      "cash": "现金",
+      "card": "刷卡",
+      "meal_voucher": "餐券",
+      "app": "应用内支付",
+      "online": "网店支付",
+      "other": "其他"
+    },
+    "platforms": {
+      "takeaway_com": "Takeaway.com",
+      "deliveroo": "Deliveroo",
+      "uber_eats": "Uber Eats",
+      "webshop": "网店",
+      "other": "其他"
+    },
+    "tickets": "{count} 张小票 | {count} 张小票",
+    "orders": "{count} 个订单 | {count} 个订单",
+    "peak": "高峰：{hour}",
+    "noHours": "这些小票没有已知时间。",
+    "untimed": "{count} 张没有时间的小票未计入。 | {count} 张没有时间的小票未计入。",
+    "platformsNote": "根据 pili-api 发送到 POS 并已完成的线上订单，可能与小票略有差异。",
+    "footnote": "金额含增值税。这是统计用副本：法定记录以 POS 为准。"
   }
 }

@@ -404,7 +404,8 @@
     "more": "Meer",
     "assistant": "Assistent",
     "hubrise": "HubRise",
-    "terminals": "Terminals"
+    "terminals": "Terminals",
+    "stats": "Statistieken"
   },
   "settings": {
     "security": {
@@ -963,5 +964,80 @@
       "notFound": "Deze terminal bestaat niet meer.",
       "revokeFailed": "De terminal kon niet worden ingetrokken. Probeer opnieuw."
     }
+  },
+  "stats": {
+    "title": "Statistieken",
+    "subtitle": "De verkopen van de POS, ontvangen na elk Z-rapport: één dag vertraging.",
+    "period": "Periode",
+    "periods": {
+      "yesterday": "Gisteren",
+      "last7": "7 dagen",
+      "last30": "30 dagen",
+      "thisMonth": "Deze maand",
+      "lastMonth": "Vorige maand"
+    },
+    "lastZ": "Laatste Z ontvangen:",
+    "none": "Geen",
+    "loadFailed": "De statistieken konden niet geladen worden. Probeer het zo meteen opnieuw.",
+    "empty": {
+      "title": "Geen verkopen ontvangen voor deze periode",
+      "period": "De POS stuurde geen Z-rapport voor deze data.",
+      "never": "De POS heeft nog geen Z-rapport gestuurd. Controleer of de export naar pili-api gaat."
+    },
+    "cards": {
+      "turnover": "Omzet",
+      "tickets": "Tickets",
+      "average": "Gemiddeld ticket",
+      "refunds": "Terugbetalingen",
+      "vat": "Btw"
+    },
+    "sections": {
+      "origin": "Online en offline",
+      "channels": "Ter plaatse, afhalen, levering",
+      "hours": "Piekuren",
+      "products": "Best verkocht",
+      "payments": "Betalingen",
+      "days": "Per dag",
+      "platforms": "Onlineplatformen"
+    },
+    "origins": {
+      "online": "Online",
+      "offline": "Offline",
+      "other": "Andere"
+    },
+    "originHints": {
+      "online": "webshop en platformen",
+      "offline": "verkopen aan de POS",
+      "other": "onbekend kanaal"
+    },
+    "channels": {
+      "table": "Ter plaatse",
+      "takeaway": "Afhalen",
+      "delivery": "Levering",
+      "online": "Onlinebestelling",
+      "other": "Andere"
+    },
+    "payments": {
+      "cash": "Contant",
+      "card": "Kaart",
+      "meal_voucher": "Maaltijdcheques",
+      "app": "Betaald in de app",
+      "online": "Betaald op de webshop",
+      "other": "Andere"
+    },
+    "platforms": {
+      "takeaway_com": "Takeaway.com",
+      "deliveroo": "Deliveroo",
+      "uber_eats": "Uber Eats",
+      "webshop": "Webshop",
+      "other": "Andere"
+    },
+    "tickets": "{count} ticket | {count} tickets",
+    "orders": "{count} bestelling | {count} bestellingen",
+    "peak": "Piek: {hour}",
+    "noHours": "Geen gekend uur voor deze tickets.",
+    "untimed": "{count} ticket zonder uur wordt hier niet meegeteld. | {count} tickets zonder uur worden hier niet meegeteld.",
+    "platformsNote": "Volgens de afgeronde onlinebestellingen die pili-api naar de POS stuurde. Kan licht afwijken van de tickets.",
+    "footnote": "Bedragen inclusief btw. Een kopie voor statistieken: de wettelijke referentie blijft de POS."
   }
 }

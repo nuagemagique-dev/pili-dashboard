@@ -165,6 +165,7 @@ const navigationItems = computed<NavigationMenuItem[][]>(() => {
             : undefined,
       },
       item(t('navigation.orderHistory'), 'i-lucide-history', 'order-history'),
+      item(t('navigation.stats'), 'i-lucide-chart-column', 'stats'),
       item(t('navigation.customers'), 'i-lucide-users', 'customers'),
       item(t('navigation.coupons'), 'i-lucide-ticket', 'coupons'),
       item(t('navigation.settings'), 'i-lucide-settings', 'settings'),
