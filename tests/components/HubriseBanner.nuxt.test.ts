@@ -17,7 +17,16 @@ mockNuxtImport('useNuxtApp', async (original) => {
   return () => withGqlFetch(original(), gqlFetch)
 })
 // The auth middleware would send a bare mount to the login page: the banner only reads the path.
-mockNuxtImport('useRoute', () => () => ({ path: current.path }))
+// mountSuspended reads `matched` and `meta` of the route too.
+mockNuxtImport('useRoute', () => () => ({
+  path: current.path,
+  fullPath: current.path,
+  matched: [],
+  meta: {},
+  params: {},
+  query: {},
+  hash: '',
+}))
 vi.mock('vue-i18n', async (importOriginal) => {
   const { fakeI18n } = await import('../helpers/i18n')
   return { ...(await importOriginal<typeof VueI18NModule>()), useI18n: fakeI18n }

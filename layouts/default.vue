@@ -112,6 +112,7 @@ const { locale, t } = useI18n()
 const route = useRoute()
 const ordersStore = useOrdersStore()
 const { status: hubriseStatus } = useHubriseStatus()
+const authStore = useAuthStore()
 
 const isMobile = useIsMobile()
 const { visible: tabBarVisible } = useTabBar()
@@ -167,6 +168,9 @@ const navigationItems = computed<NavigationMenuItem[][]>(() => {
       item(t('navigation.customers'), 'i-lucide-users', 'customers'),
       item(t('navigation.coupons'), 'i-lucide-ticket', 'coupons'),
       item(t('navigation.settings'), 'i-lucide-settings', 'settings'),
+      ...(authStore.user?.isAdmin
+        ? [item(t('navigation.terminals'), 'i-lucide-tablet-smartphone', 'terminals')]
+        : []),
       item(t('navigation.assistant'), 'i-lucide-message-circle', 'assistant'),
       ...(hubriseNavVisible(hubriseStatus.value)
         ? [item(t('navigation.hubrise'), 'i-lucide-plug-zap', 'hubrise')]
@@ -176,7 +180,6 @@ const navigationItems = computed<NavigationMenuItem[][]>(() => {
 })
 
 const handleLogout = async () => {
-  const authStore = useAuthStore()
   await authStore.logout()
 }
 </script>

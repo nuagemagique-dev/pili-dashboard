@@ -10,8 +10,6 @@ import { type Json, productOf } from './state.ts'
 function allowedNext(status: string, type: string): string[] {
   switch (status) {
     case 'PENDING':
-      return ['CONFIRMED', 'PREPARING', 'CANCELLED']
-    case 'CONFIRMED':
       return ['PREPARING', 'CANCELLED']
     case 'PREPARING':
       return ['AWAITING_PICK_UP', 'CANCELLED']
@@ -45,10 +43,11 @@ function requireProduct({ state }: RequestContext, id: unknown): Json {
 
 /** The dashboard sends `categoryID` (sic) on update and `categoryId` on create. */
 function productFields(input: Json): Json {
-  const { categoryID, categoryId, translations, image, removeBackground, ...rest } = input
-  void image
-  void removeBackground
+  const { categoryID, categoryId, translations, ...rest } = input
+  // The upload fields are not product fields.
   const fields: Json = { ...rest }
+  delete fields.image
+  delete fields.removeBackground
   const category = text(categoryID ?? categoryId)
   if (category !== '') fields.categoryId = category
   if (Array.isArray(translations)) {

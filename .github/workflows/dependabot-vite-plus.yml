@@ -2,7 +2,7 @@ name: Dependabot Vite+ pins
 
 # Completes Dependabot's `vite-plus` group PR. Dependabot bumps vite-plus and
 # @voidzero-dev/* but cannot move the pins that must follow them: the `vite`
-# alias (npm:@voidzero-dev/vite-plus-core@<version>, in package.json and in the
+# alias (npm:@voidzero-dev/vite-plus-core@<the release vite-plus depends on>, in package.json and in the
 # pnpm-workspace.yaml overrides) and @vitest/coverage-v8 and vitest (the vitest
 # that vite-plus bundles). This job moves them
 # (scripts/sync-vite-plus-pins.mjs), refreshes the
@@ -43,7 +43,7 @@ jobs:
         with:
           ref: ${{ github.head_ref }}
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           # The project is driven by pnpm, installed below: skip the npm cache.

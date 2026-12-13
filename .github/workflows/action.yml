@@ -14,6 +14,11 @@ on:
         required: true
         type: string
 
+# Every job only reads the repository with GITHUB_TOKEN: GHCR logins use the
+# PAT secret and deploys go over SSH, so no job needs a write scope.
+permissions:
+  contents: read
+
 env:
   DOCKER_REGISTRY: ghcr.io
   IMAGE_NAME_TSB: ${{ github.repository_owner }}/pili-dashboard-tsb
@@ -360,6 +365,7 @@ jobs:
               --namespace ygf \
               -f ./charts/tokyosushi-apps/values.ygf.yaml \
               --reuse-values \
+              --set "apps.${APP}.enabled=true" \
               --set "apps.${APP}.image.repository=${REPO}" \
               --set "apps.${APP}.image.tag=${TAG}" \
               --atomic --timeout 5m

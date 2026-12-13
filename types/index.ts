@@ -58,6 +58,8 @@ export interface Product extends HubriseProductFields {
   id: string
   isAvailable: boolean
   isDiscountable: boolean
+  /** When the image was last stored, null if never. Versions the image URL. */
+  imageUpdatedAt?: string | null
   isHalal: boolean
   isLunchOnly: boolean
   isSpicy: boolean
@@ -206,7 +208,6 @@ export type OrderStatus = OrderDeliveryStatus | OrderPickUpStatus
 
 export type OrderDeliveryStatus =
   | 'PENDING'
-  | 'CONFIRMED'
   | 'PREPARING'
   | 'AWAITING_PICK_UP'
   | 'OUT_FOR_DELIVERY'
@@ -215,7 +216,6 @@ export type OrderDeliveryStatus =
   | 'FAILED'
 export type OrderPickUpStatus =
   | 'PENDING'
-  | 'CONFIRMED'
   | 'PREPARING'
   | 'AWAITING_PICK_UP'
   | 'PICKED_UP'

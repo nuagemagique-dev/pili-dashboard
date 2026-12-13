@@ -446,6 +446,7 @@ import type { CreateProductInput, Product, ProductCategory, UpdateProductRequest
 import HubriseProductChip from '~/components/hubrise/ProductChip.vue'
 import { buildGraphqlUpload } from '~/utils/graphqlUpload'
 import { HUBRISE_PRODUCT_FIELDS, hubriseError, productDocument } from '~/utils/hubrise'
+import { productThumbnailUrl } from '~/utils/productImage'
 import { computed, ref, watch } from 'vue'
 import {
   useCategoriesStore,
@@ -491,14 +492,8 @@ const getFlagEmoji = (lang: string) => {
   }
 }
 
-const imageCacheBust = reactive<Record<string, number>>({})
-
-// Helper: Get product thumbnail URL
-const getProductImageUrl = (product: Product) => {
-  if (!s3bucketUrl || !product.id) return null
-  const bust = imageCacheBust[product.id]
-  return `${s3bucketUrl}/images/thumbnails/${product.id}.png${bust ? `?v=${bust}` : ''}`
-}
+// Helper: Get product thumbnail URL, versioned so a replaced image shows at once.
+const getProductImageUrl = (product: Product) => productThumbnailUrl(s3bucketUrl, product)
 
 const searchQuery = ref('')
 const selectedCategoryId = ref<string | null>(null)
@@ -572,6 +567,7 @@ const PRODUCTS_QUERY = withHubrise(/* GraphQL */ `
       isSpicy
       isVegetarian
       isDiscountable
+      imageUpdatedAt
       vatCategory
       name
       description
@@ -632,6 +628,7 @@ const CREATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
       isSpicy
       isVegetarian
       isDiscountable
+      imageUpdatedAt
       vatCategory
       name
       description
@@ -676,6 +673,7 @@ const UPDATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
       isSpicy
       isVegetarian
       isDiscountable
+      imageUpdatedAt
       vatCategory
       name
       description
@@ -730,6 +728,7 @@ const SUB_PRODUCT_UPDATED = withHubrise(/* GraphQL */ `
       isSpicy
       isVegetarian
       isDiscountable
+      imageUpdatedAt
       vatCategory
       name
       slug
@@ -995,7 +994,6 @@ const handleUpdate = async (updateReq: UpdateProductRequest) => {
       }
 
       updated = res.data.updateProduct
-      imageCacheBust[updated.id] = Date.now()
     } else {
       const { mutate: mutationUpdateProduct } = useGqlMutation<{ updateProduct: Product }>(
         UPDATE_PRODUCT_MUTATION,

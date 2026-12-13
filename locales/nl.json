@@ -124,7 +124,6 @@
     "orderDetailsDescription": "Bekijk en beheer de bestelgegevens",
     "status": {
       "pending": "In afwachting",
-      "confirmed": "Bevestigd",
       "preparing": "In bereiding",
       "awaiting_pick_up": "Klaar voor afhaling",
       "picked_up": "Afgehaald",
@@ -136,7 +135,6 @@
     "statusShort": {
       "new": "Nieuwe",
       "pending": "Wacht",
-      "confirmed": "Bevestigd",
       "preparing": "Bereid.",
       "awaiting_pick_up": "Afhaling",
       "out_for_delivery": "Bezorging",
@@ -193,8 +191,7 @@
     "detailTitle": "Bestelling",
     "notFound": "Bestelling niet gevonden",
     "nextAction": {
-      "confirmed": "Bevestigen",
-      "preparing": "Bereiding starten",
+      "preparing": "Bevestigen",
       "awaiting_pick_up": "Markeer als klaar",
       "out_for_delivery": "Onderweg",
       "picked_up": "Markeer als afgehaald",
@@ -406,7 +403,8 @@
     "logout": "Uitloggen",
     "more": "Meer",
     "assistant": "Assistent",
-    "hubrise": "HubRise"
+    "hubrise": "HubRise",
+    "terminals": "Terminals"
   },
   "settings": {
     "security": {
@@ -922,6 +920,48 @@
       "authError": "HubRise weigerde de toegang: de uitwisselingen zijn gestopt.",
       "parked": "{count} verzending naar HubRise is geblokkeerd | {count} verzendingen naar HubRise zijn geblokkeerd",
       "action": "Openen"
+    }
+  },
+  "terminals": {
+    "title": "Terminals",
+    "description": "De handterminals (Sunmi) die de bestellingen van dit restaurant ontvangen. Een ingetrokken terminal wordt meteen afgesloten.",
+    "loading": "Terminals laden…",
+    "loadFailed": "De terminals konden niet worden geladen.",
+    "retry": "Opnieuw proberen",
+    "empty": "Nog geen terminal geregistreerd. Voeg er een toe om hem aan dit restaurant te koppelen.",
+    "registered": "Toegevoegd op {date}",
+    "lastSeen": "Gezien {time}",
+    "neverSeen": "Nooit verbonden",
+    "status": {
+      "active": "Actief",
+      "revoked": "Ingetrokken op {date}"
+    },
+    "add": {
+      "button": "Terminal toevoegen",
+      "title": "Terminal toevoegen",
+      "label": "Naam van de terminal",
+      "labelPlaceholder": "Toog",
+      "labelHint": "Geef de terminal een naam om hem in de lijst te herkennen.",
+      "createCode": "Code aanmaken",
+      "instructions": "Tik op de terminal op \"QR-code scannen\" en richt op deze code, of typ de server en de code met de hand. De code werkt maar één keer.",
+      "code": "Code",
+      "server": "Server",
+      "qrAlt": "QR-code om de terminal te registreren",
+      "expiresIn": "Verloopt over {time}",
+      "expired": "Code verlopen",
+      "newCode": "Nieuwe code"
+    },
+    "revoke": {
+      "button": "Intrekken",
+      "title": "\"{label}\" intrekken?",
+      "message": "De terminal wordt meteen afgesloten en ontvangt geen bestellingen meer. Om hem opnieuw te gebruiken, moet hij opnieuw worden geregistreerd.",
+      "confirm": "Intrekken"
+    },
+    "errors": {
+      "invalidLabel": "De naam moet 1 tot 64 tekens lang zijn.",
+      "createFailed": "De code kon niet worden aangemaakt. Probeer opnieuw.",
+      "notFound": "Deze terminal bestaat niet meer.",
+      "revokeFailed": "De terminal kon niet worden ingetrokken. Probeer opnieuw."
     }
   }
 }

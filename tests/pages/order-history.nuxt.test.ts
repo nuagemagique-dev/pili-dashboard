@@ -64,9 +64,9 @@ beforeEach(() => {
 
 describe('order history: HubRise', () => {
   const sentQuery = () =>
-    (gqlFetch.mock.calls.find(([query]) => (query as string).includes('orderHistory(')) ?? [
-      '',
-    ])[0] as string
+    (
+      gqlFetch.mock.calls.find(([query]) => (query as string).includes('orderHistory(')) ?? ['']
+    )[0] as string
 
   it('asks for nothing about HubRise where the server has none', async () => {
     api.answer('HubriseStatus', { hubriseStatus: makeStatus({ available: false }) })

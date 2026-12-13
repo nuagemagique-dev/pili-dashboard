@@ -127,6 +127,7 @@ export function productOf(seed: ProductSeed): Json {
     isSpicy: false,
     isVegetarian: false,
     isDiscountable: true,
+    imageUpdatedAt: '2026-11-27T10:00:00Z',
     vatCategory: 'food',
     name: seed.name,
     description: null,
@@ -223,8 +224,8 @@ export const DEFAULT_ORDERS: OrderSeed[] = [
     lines: [{ product: 'prod-saumon', quantity: 4 }],
   },
   {
-    id: 'order-confirmed',
-    status: 'CONFIRMED',
+    id: 'order-pending-delivery',
+    status: 'PENDING',
     type: 'DELIVERY',
     customer: 'Bob Dupont',
     minutesAgo: 9,
