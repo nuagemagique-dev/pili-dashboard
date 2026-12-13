@@ -104,6 +104,7 @@ onMounted(async () => {
 })
 
 const items = computed(() => [
+  { to: '/stats', label: t('navigation.stats'), hint: '' },
   {
     to: '/customers',
     label: t('navigation.customers'),

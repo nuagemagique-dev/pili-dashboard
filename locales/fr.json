@@ -404,7 +404,8 @@
     "more": "Plus",
     "assistant": "Assistant",
     "hubrise": "HubRise",
-    "terminals": "Terminaux"
+    "terminals": "Terminaux",
+    "stats": "Statistiques"
   },
   "settings": {
     "security": {
@@ -963,5 +964,80 @@
       "notFound": "Ce terminal n'existe plus.",
       "revokeFailed": "Impossible de révoquer le terminal. Réessayez."
     }
+  },
+  "stats": {
+    "title": "Statistiques",
+    "subtitle": "Les ventes du POS, reçues après chaque Z : un jour de retard.",
+    "period": "Période",
+    "periods": {
+      "yesterday": "Hier",
+      "last7": "7 jours",
+      "last30": "30 jours",
+      "thisMonth": "Ce mois",
+      "lastMonth": "Mois dernier"
+    },
+    "lastZ": "Dernier Z reçu :",
+    "none": "Aucun",
+    "loadFailed": "Les statistiques n'ont pas pu être chargées. Réessaie dans un instant.",
+    "empty": {
+      "title": "Pas de ventes reçues pour cette période",
+      "period": "Le POS n'a envoyé aucun Z pour ces dates.",
+      "never": "Le POS n'a encore envoyé aucun Z. Vérifie que l'export du POS est réglé vers pili-api."
+    },
+    "cards": {
+      "turnover": "Chiffre d'affaires",
+      "tickets": "Tickets",
+      "average": "Ticket moyen",
+      "refunds": "Remboursements",
+      "vat": "TVA"
+    },
+    "sections": {
+      "origin": "Online et offline",
+      "channels": "Sur place, à emporter, livraison",
+      "hours": "Heures de pointe",
+      "products": "Meilleures ventes",
+      "payments": "Paiements",
+      "days": "Par jour",
+      "platforms": "Plateformes en ligne"
+    },
+    "origins": {
+      "online": "Online",
+      "offline": "Offline",
+      "other": "Autre"
+    },
+    "originHints": {
+      "online": "webshop et plateformes",
+      "offline": "ventes au POS",
+      "other": "canal inconnu"
+    },
+    "channels": {
+      "table": "Sur place",
+      "takeaway": "À emporter",
+      "delivery": "Livraison",
+      "online": "Commande en ligne",
+      "other": "Autre"
+    },
+    "payments": {
+      "cash": "Espèces",
+      "card": "Carte",
+      "meal_voucher": "Chèques-repas",
+      "app": "Payé dans l'app",
+      "online": "Payé sur le webshop",
+      "other": "Autre"
+    },
+    "platforms": {
+      "takeaway_com": "Takeaway.com",
+      "deliveroo": "Deliveroo",
+      "uber_eats": "Uber Eats",
+      "webshop": "Webshop",
+      "other": "Autre"
+    },
+    "tickets": "{count} ticket | {count} tickets",
+    "orders": "{count} commande | {count} commandes",
+    "peak": "Pointe : {hour}",
+    "noHours": "Aucune heure connue pour ces tickets.",
+    "untimed": "{count} ticket sans heure n'est pas compté ici. | {count} tickets sans heure ne sont pas comptés ici.",
+    "platformsNote": "D'après les commandes en ligne terminées que pili-api a envoyées au POS. Peut différer un peu des tickets.",
+    "footnote": "Montants TVA comprise. Copie pour les statistiques : la référence légale reste le POS."
   }
 }
