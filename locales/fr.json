@@ -438,7 +438,7 @@
     "hubrise": "HubRise",
     "terminals": "Terminaux",
     "stats": "Statistiques",
-    "posLink": "Clés du POS",
+    "posLink": "Liaison POS",
     "catalogSync": "Synchronisation du catalogue"
   },
   "settings": {
@@ -1198,8 +1198,8 @@
     "footnote": "Montants TVA comprise. Copie pour les statistiques : la référence légale reste le POS."
   },
   "posLink": {
-    "title": "Clés du POS",
-    "description": "Les clés avec lesquelles le POS Pili se connecte à ce serveur : commandes en ligne, catalogue et export des ventes chaque nuit. Une clé révoquée est coupée tout de suite. Les terminaux de poche Sunmi ont leur propre page.",
+    "title": "Liaison POS",
+    "description": "Ce qui relie le POS Pili à ce serveur : les commandes du webshop, le catalogue et l'export des ventes chaque nuit.",
     "loading": "Chargement des clés…",
     "loadFailed": "Impossible de charger les clés.",
     "retry": "Réessayer",
@@ -1215,7 +1215,7 @@
       "button": "Créer une clé",
       "title": "Créer une clé POS",
       "label": "Nom du POS",
-      "labelPlaceholder": "Caisse du comptoir",
+      "labelPlaceholder": "POS du comptoir",
       "labelHint": "Donnez un nom au POS pour le reconnaître dans la liste.",
       "create": "Créer la clé",
       "onceTitle": "Copiez cette clé maintenant.",
@@ -1236,6 +1236,48 @@
       "createFailed": "Impossible de créer la clé. Réessayez.",
       "notFound": "Cette clé n'existe plus.",
       "revokeFailed": "Impossible de révoquer la clé. Réessayez."
+    },
+    "keysTitle": "Clés du POS",
+    "keysDescription": "Les clés avec lesquelles le POS se connecte à ce serveur. Une clé révoquée est coupée tout de suite. Les terminaux de poche Sunmi ont leur propre page.",
+    "webshop": {
+      "title": "Commandes du webshop sur le POS",
+      "intro": "Les commandes passées sur votre webshop arrivent sur le POS, et les statuts que le POS renvoie (acceptée, prête, annulée) mettent à jour la commande : e-mails, notifications et remboursements suivent. Ne peut pas être actif en même temps que l'envoi des commandes par HubRise.",
+      "switch": "Envoyer les commandes du webshop au POS",
+      "loading": "Chargement des réglages…",
+      "loadFailed": "Impossible de charger les réglages des commandes du webshop.",
+      "since": "Envoyées au POS depuis le {date}. L'historique d'avant n'est jamais renvoyé.",
+      "offHint": "Désactivé. En l'activant, seules les commandes à partir de ce moment (et celles encore ouvertes de l'heure précédente) sont envoyées.",
+      "unkeyed": "{count} commande des 7 derniers jours avait des frais sans article du POS : le POS l'a retenue pour vérification. Indiquez les articles de frais ci-dessous. | {count} commandes des 7 derniers jours avaient des frais sans article du POS : le POS les a retenues pour vérification. Indiquez les articles de frais ci-dessous.",
+      "phase": {
+        "off": "Désactivé",
+        "attention": "À vérifier",
+        "on": "Actif"
+      },
+      "charges": {
+        "title": "Articles de frais",
+        "intro": "La clé de l'article de frais du catalogue du POS que chaque frais devient. Laissez vide pour le choix automatique. Une clé n'est utilisée que si elle existe dans le dernier catalogue du POS.",
+        "effective": "Utilisée maintenant : {key}",
+        "noEffective": "Aucun article trouvé : le POS retiendra la commande pour vérification.",
+        "deliveryChargeKey": {
+          "label": "Frais de livraison",
+          "placeholder": "Automatique : l'article « livraison » du POS"
+        },
+        "paymentFeeChargeKey": {
+          "label": "Frais de paiement en ligne",
+          "placeholder": "Aucun"
+        },
+        "otherChargeKey": {
+          "label": "Autres frais",
+          "placeholder": "Aucun",
+          "hint": "Utilisée pour tout frais sans article du POS, y compris les deux ci-dessus."
+        }
+      },
+      "errors": {
+        "keyTooLong": "La clé compte au plus 200 caractères.",
+        "keyInvalid": "Cette clé n'est pas valide.",
+        "relayConflict": "L'envoi des commandes par HubRise est actif. Désactivez-le d'abord sur la page HubRise.",
+        "saveFailed": "Impossible d'enregistrer. Réessayez."
+      }
     }
   },
   "catalogSync": {

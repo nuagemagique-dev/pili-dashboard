@@ -1,4 +1,5 @@
-// pages/pos-link.vue: the POS keys list (status, last used), the create dialog that shows the key once and forgets it
+// pages/pos-link.vue: the webshop orders panel (loaded on its own, saved through updatePosLinkWebshopSettings), the
+// POS keys list (status, last used), the create dialog that shows the key once and forgets it
 // when it closes, the revoke flow behind its confirmation, and the admin gate.
 // Run: `vp test run tests/pages/pos-link.nuxt.test.ts`.
 import type * as VueI18NModule from 'vue-i18n'
@@ -7,6 +8,7 @@ import { nextTick, ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import type { User } from '~/types'
 import type { PosLinkToken } from '~/utils/posLink'
+import { makeWebshopSettings } from '../fixtures/posLink'
 import { bodyText } from '../helpers/dom'
 import { settle } from '../helpers/settle'
 
@@ -66,12 +68,27 @@ const operations = () =>
   gqlFetch.mock.calls.map(([query]) => /(?:query|mutation) (\w+)/u.exec(String(query))?.[1])
 
 let list: PosLinkToken[] = []
+let webshopFails = false
 
 beforeEach(() => {
   vi.resetAllMocks()
   setUser(true)
   list = [active, revoked]
-  gqlFetch.mockImplementation((query: string) => {
+  webshopFails = false
+  gqlFetch.mockImplementation((query: string, options?: { variables?: { input?: object } }) => {
+    if (query.includes('updatePosLinkWebshopSettings')) {
+      return Promise.resolve({
+        updatePosLinkWebshopSettings: makeWebshopSettings({
+          ...options?.variables?.input,
+          since: '2026-12-14T10:00:00Z',
+        }),
+      })
+    }
+    if (query.includes('posLinkWebshopSettings')) {
+      return webshopFails
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve({ posLinkWebshopSettings: makeWebshopSettings() })
+    }
     if (query.includes('revokePosLinkToken')) {
       list = list.map((tk) => (tk.id === 't-1' ? { ...tk, revokedAt: '2026-11-03T12:00:00Z' } : tk))
       return Promise.resolve({ revokePosLinkToken: true })
@@ -146,6 +163,32 @@ describe('POS keys page', () => {
     await settle()
     expect(vm.created).toBeNull()
     expect(bodyText()).not.toContain(SECRET)
+  })
+
+  it('shows the webshop orders panel and saves the switch', async () => {
+    const { wrapper } = await mountPage()
+    const panel = wrapper.find('[data-testid="pos-link-webshop"]')
+    expect(panel.text()).toContain('posLink.webshop.phase.off')
+    wrapper.findComponent({ name: 'USwitch' }).vm.$emit('update:modelValue', true)
+    await settle()
+    expect(operations()).toContain('UpdatePosLinkWebshopSettings')
+    expect(wrapper.find('[data-testid="pos-link-webshop-phase"]').text()).toBe(
+      'posLink.webshop.phase.attention',
+    )
+    expect(wrapper.find('[data-testid="pos-link-webshop-since"]').text()).toContain(
+      'posLink.webshop.since',
+    )
+  })
+
+  it('keeps the keys usable when the webshop settings fail to load, and retries', async () => {
+    webshopFails = true
+    const { wrapper } = await mountPage()
+    expect(wrapper.text()).toContain('posLink.webshop.loadFailed')
+    expect(wrapper.findAll('[data-testid="pos-link-row"]')).toHaveLength(2)
+    webshopFails = false
+    await wrapper.find('[data-testid="pos-link-webshop-retry"]').trigger('click')
+    await settle()
+    expect(wrapper.find('[data-testid="pos-link-webshop"]').exists()).toBe(true)
   })
 
   it('sends anyone but an admin back to the orders', async () => {

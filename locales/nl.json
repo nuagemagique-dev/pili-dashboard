@@ -438,7 +438,7 @@
     "hubrise": "HubRise",
     "terminals": "Terminals",
     "stats": "Statistieken",
-    "posLink": "POS-sleutels",
+    "posLink": "POS-koppeling",
     "catalogSync": "Catalogussynchronisatie"
   },
   "settings": {
@@ -1198,8 +1198,8 @@
     "footnote": "Bedragen inclusief btw. Een kopie voor statistieken: de wettelijke referentie blijft de POS."
   },
   "posLink": {
-    "title": "POS-sleutels",
-    "description": "De sleutels waarmee de Pili-POS verbinding maakt met deze server: online bestellingen, catalogus en de nachtelijke verkoopexport. Een ingetrokken sleutel wordt meteen afgesloten. De Sunmi-handterminals hebben hun eigen pagina.",
+    "title": "POS-koppeling",
+    "description": "Wat de Pili-POS met deze server verbindt: de webshopbestellingen, de catalogus en de nachtelijke verkoopexport.",
     "loading": "Sleutels laden…",
     "loadFailed": "De sleutels konden niet worden geladen.",
     "retry": "Opnieuw proberen",
@@ -1215,7 +1215,7 @@
       "button": "Sleutel aanmaken",
       "title": "POS-sleutel aanmaken",
       "label": "Naam van de POS",
-      "labelPlaceholder": "Kassa aan de toog",
+      "labelPlaceholder": "POS aan de toog",
       "labelHint": "Geef de POS een naam om hem in de lijst te herkennen.",
       "create": "Sleutel aanmaken",
       "onceTitle": "Kopieer deze sleutel nu.",
@@ -1236,6 +1236,48 @@
       "createFailed": "De sleutel kon niet worden aangemaakt. Probeer opnieuw.",
       "notFound": "Deze sleutel bestaat niet meer.",
       "revokeFailed": "De sleutel kon niet worden ingetrokken. Probeer opnieuw."
+    },
+    "keysTitle": "POS-sleutels",
+    "keysDescription": "De sleutels waarmee de POS verbinding maakt met deze server. Een ingetrokken sleutel wordt meteen afgesloten. De Sunmi-handterminals hebben hun eigen pagina.",
+    "webshop": {
+      "title": "Webshopbestellingen op de POS",
+      "intro": "De bestellingen op uw webshop komen op de POS, en de statussen die de POS terugstuurt (aanvaard, klaar, geannuleerd) werken de bestelling bij: e-mails, meldingen en terugbetalingen volgen. Kan niet samen aan staan met het doorsturen van bestellingen via HubRise.",
+      "switch": "Webshopbestellingen naar de POS sturen",
+      "loading": "Instellingen laden…",
+      "loadFailed": "Kon de instellingen van de webshopbestellingen niet laden.",
+      "since": "Naar de POS gestuurd sinds {date}. Eerdere bestellingen worden nooit gestuurd.",
+      "offHint": "Uit. Eenmaal aan worden alleen de bestellingen vanaf dat moment gestuurd (en die van het uur ervoor die nog open zijn).",
+      "unkeyed": "{count} bestelling in de laatste 7 dagen had kosten zonder POS-artikel: de POS hield ze vast ter controle. Stel hieronder de kostenartikelen in. | {count} bestellingen in de laatste 7 dagen hadden kosten zonder POS-artikel: de POS hield ze vast ter controle. Stel hieronder de kostenartikelen in.",
+      "phase": {
+        "off": "Uit",
+        "attention": "Na te kijken",
+        "on": "Aan"
+      },
+      "charges": {
+        "title": "Kostenartikelen",
+        "intro": "De sleutel van het kostenartikel uit de POS-catalogus dat elke kost wordt. Laat leeg voor de automatische keuze. Een sleutel wordt alleen gebruikt zolang hij in de laatste POS-catalogus staat.",
+        "effective": "Nu gebruikt: {key}",
+        "noEffective": "Geen artikel gevonden: de POS houdt de bestelling vast ter controle.",
+        "deliveryChargeKey": {
+          "label": "Leveringskosten",
+          "placeholder": "Automatisch: het leveringsartikel van de POS"
+        },
+        "paymentFeeChargeKey": {
+          "label": "Kosten online betaling",
+          "placeholder": "Geen"
+        },
+        "otherChargeKey": {
+          "label": "Andere kosten",
+          "placeholder": "Geen",
+          "hint": "Gebruikt voor elke kost zonder POS-artikel, ook de twee hierboven."
+        }
+      },
+      "errors": {
+        "keyTooLong": "Een sleutel telt hoogstens 200 tekens.",
+        "keyInvalid": "Deze sleutel is niet geldig.",
+        "relayConflict": "Het doorsturen van bestellingen via HubRise staat aan. Zet het eerst uit op de HubRise-pagina.",
+        "saveFailed": "Kon niet opslaan. Probeer opnieuw."
+      }
     }
   },
   "catalogSync": {

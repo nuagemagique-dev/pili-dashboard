@@ -1,9 +1,10 @@
 // The catalog sync screens (the catalog sync page, the VAT letters and the POS block of the product dialog, the POS
-// keys page): every literal key their sources use and every key the logic picks has a message in each language.
+// link page and its webshop orders panel): every literal key their sources use and every key the logic picks has a message in each language.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { CATALOG_ENTITIES } from '../utils/catalogSync'
+import { CHARGE_KEY_FIELDS } from '../utils/posLink'
 import { vatOptions } from '../utils/vat'
 
 const root = resolve(import.meta.dirname, '..')
@@ -69,12 +70,22 @@ describe.each(LOCALES)('catalog sync messages in %s', (name) => {
       has(`products.catalog.badges.${badge}`)
     }
     for (const option of vatOptions()) has(option.key)
+    for (const phase of ['off', 'attention', 'on']) has(`posLink.webshop.phase.${phase}`)
+    for (const field of CHARGE_KEY_FIELDS) {
+      has(`posLink.webshop.charges.${field}.label`)
+      has(`posLink.webshop.charges.${field}.placeholder`)
+    }
+    for (const error of ['keyTooLong', 'keyInvalid', 'relayConflict', 'saveFailed']) {
+      has(`posLink.webshop.errors.${error}`)
+    }
     has('catalogSync.errors.generic')
     has('catalogSync.errors.refused')
   })
 
   it('says POS for the till', () => {
-    const text = JSON.stringify(lookup(messages, 'catalogSync'))
-    expect(text).not.toMatch(/caisse enregistreuse|cash register/iu)
+    for (const section of ['catalogSync', 'posLink', 'products.vat', 'products.catalog']) {
+      const text = JSON.stringify(lookup(messages, section))
+      expect(text, section).not.toMatch(/caisse|cash register|\btill\b|kassa|收银/iu)
+    }
   })
 })

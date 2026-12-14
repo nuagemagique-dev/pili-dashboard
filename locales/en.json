@@ -438,7 +438,7 @@
     "hubrise": "HubRise",
     "terminals": "Terminals",
     "stats": "Statistics",
-    "posLink": "POS keys",
+    "posLink": "POS link",
     "catalogSync": "Catalog sync"
   },
   "settings": {
@@ -1198,8 +1198,8 @@
     "footnote": "Amounts include VAT. A copy for statistics: the legal record stays the POS."
   },
   "posLink": {
-    "title": "POS keys",
-    "description": "The keys the Pili POS uses to connect to this server: online orders, catalog and the nightly sales export. A revoked key is cut off at once. The Sunmi handhelds have their own page.",
+    "title": "POS link",
+    "description": "What links the Pili POS to this server: the webshop orders, the catalog and the nightly sales export.",
     "loading": "Loading keys…",
     "loadFailed": "Could not load the keys.",
     "retry": "Retry",
@@ -1215,7 +1215,7 @@
       "button": "Create a key",
       "title": "Create a POS key",
       "label": "POS name",
-      "labelPlaceholder": "Counter till",
+      "labelPlaceholder": "Counter POS",
       "labelHint": "Give the POS a name to recognise it in the list.",
       "create": "Create key",
       "onceTitle": "Copy this key now.",
@@ -1236,6 +1236,48 @@
       "createFailed": "Could not create the key. Try again.",
       "notFound": "This key no longer exists.",
       "revokeFailed": "Could not revoke the key. Try again."
+    },
+    "keysTitle": "POS keys",
+    "keysDescription": "The keys the POS uses to connect to this server. A revoked key is cut off at once. The Sunmi handhelds have their own page.",
+    "webshop": {
+      "title": "Webshop orders on the POS",
+      "intro": "The orders placed on your webshop reach the POS, and the statuses the POS sends back (accepted, ready, cancelled) update the order: e-mails, notifications and refunds follow. Cannot be on together with the HubRise order push.",
+      "switch": "Send the webshop orders to the POS",
+      "loading": "Loading the settings…",
+      "loadFailed": "Could not load the webshop order settings.",
+      "since": "Sent to the POS since {date}. Earlier orders are never sent.",
+      "offHint": "Off. Once on, only the orders from then on (and those still open from the hour before) are sent.",
+      "unkeyed": "{count} order in the last 7 days had a fee with no POS item: the POS held it for review. Set the fee items below. | {count} orders in the last 7 days had a fee with no POS item: the POS held them for review. Set the fee items below.",
+      "phase": {
+        "off": "Off",
+        "attention": "Needs a look",
+        "on": "On"
+      },
+      "charges": {
+        "title": "Fee items",
+        "intro": "The key of the POS catalog charge item each fee becomes. Leave empty for the automatic choice. A key is only used while it exists in the latest POS catalog.",
+        "effective": "Used now: {key}",
+        "noEffective": "No item found: the POS will hold the order for review.",
+        "deliveryChargeKey": {
+          "label": "Delivery fee",
+          "placeholder": "Automatic: the POS's delivery item"
+        },
+        "paymentFeeChargeKey": {
+          "label": "Online payment fee",
+          "placeholder": "None"
+        },
+        "otherChargeKey": {
+          "label": "Other fees",
+          "placeholder": "None",
+          "hint": "Used for any fee with no POS item, the two above included."
+        }
+      },
+      "errors": {
+        "keyTooLong": "A key has at most 200 characters.",
+        "keyInvalid": "This key is not valid.",
+        "relayConflict": "The HubRise order push is on. Switch it off first on the HubRise page.",
+        "saveFailed": "Could not save. Try again."
+      }
     }
   },
   "catalogSync": {

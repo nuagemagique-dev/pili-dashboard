@@ -438,7 +438,7 @@
     "hubrise": "HubRise",
     "terminals": "终端",
     "stats": "统计",
-    "posLink": "POS 密钥",
+    "posLink": "POS 连接",
     "catalogSync": "目录同步"
   },
   "settings": {
@@ -1198,8 +1198,8 @@
     "footnote": "金额含增值税。这是统计用副本：法定记录以 POS 为准。"
   },
   "posLink": {
-    "title": "POS 密钥",
-    "description": "Pili POS 连接本服务器所用的密钥：在线订单、菜单目录和每晚的销售导出。被吊销的密钥会立即失效。Sunmi 手持终端有自己的页面。",
+    "title": "POS 连接",
+    "description": "Pili POS 与本服务器之间的连接：网店订单、菜单目录和每晚的销售导出。",
     "loading": "正在加载密钥…",
     "loadFailed": "无法加载密钥。",
     "retry": "重试",
@@ -1215,7 +1215,7 @@
       "button": "创建密钥",
       "title": "创建 POS 密钥",
       "label": "POS 名称",
-      "labelPlaceholder": "柜台收银",
+      "labelPlaceholder": "前台 POS",
       "labelHint": "给 POS 起个名字，方便在列表中识别。",
       "create": "创建密钥",
       "onceTitle": "请立即复制此密钥。",
@@ -1236,6 +1236,48 @@
       "createFailed": "无法创建密钥，请重试。",
       "notFound": "此密钥已不存在。",
       "revokeFailed": "无法吊销密钥，请重试。"
+    },
+    "keysTitle": "POS 密钥",
+    "keysDescription": "POS 连接本服务器所用的密钥。被吊销的密钥会立即失效。Sunmi 手持终端有自己的页面。",
+    "webshop": {
+      "title": "网店订单发送到 POS",
+      "intro": "网店上的订单会发送到 POS，POS 回传的状态（已接受、已备好、已取消）会更新订单：邮件、通知和退款随之进行。不能与 HubRise 订单推送同时开启。",
+      "switch": "将网店订单发送到 POS",
+      "loading": "正在加载设置…",
+      "loadFailed": "无法加载网店订单设置。",
+      "since": "自 {date} 起发送到 POS。之前的订单不会发送。",
+      "offHint": "已关闭。开启后，只发送从那时起的订单（以及前一小时内仍未完成的订单）。",
+      "unkeyed": "最近 7 天有 {count} 个订单含有没有 POS 项目的费用：POS 已将其保留待审核。请在下方设置费用项目。 | 最近 7 天有 {count} 个订单含有没有 POS 项目的费用：POS 已将其保留待审核。请在下方设置费用项目。",
+      "phase": {
+        "off": "已关闭",
+        "attention": "需要检查",
+        "on": "已开启"
+      },
+      "charges": {
+        "title": "费用项目",
+        "intro": "每项费用对应的 POS 目录费用项目的键。留空则自动选择。只有当该键存在于最新的 POS 目录中时才会使用。",
+        "effective": "当前使用：{key}",
+        "noEffective": "未找到项目：POS 将保留订单待审核。",
+        "deliveryChargeKey": {
+          "label": "配送费",
+          "placeholder": "自动：POS 的配送项目"
+        },
+        "paymentFeeChargeKey": {
+          "label": "在线支付手续费",
+          "placeholder": "无"
+        },
+        "otherChargeKey": {
+          "label": "其他费用",
+          "placeholder": "无",
+          "hint": "用于任何没有 POS 项目的费用，包括上面两项。"
+        }
+      },
+      "errors": {
+        "keyTooLong": "键最多 200 个字符。",
+        "keyInvalid": "该键无效。",
+        "relayConflict": "HubRise 订单推送已开启。请先在 HubRise 页面关闭它。",
+        "saveFailed": "无法保存。请重试。"
+      }
     }
   },
   "catalogSync": {
