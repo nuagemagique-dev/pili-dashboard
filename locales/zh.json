@@ -1067,9 +1067,7 @@
       "token": "密钥",
       "copy": "复制",
       "copied": "已复制",
-      "where": "在 POS 上，把密钥放入 pili_api.token_file 指定的文件（每晚导出读取同一文件）。pos.json 中的地址：",
-      "apiUrl": "API",
-      "exportUrl": "每晚导出"
+      "where": "在 POS 上，把密钥放入一个文件，并在 pos.json 的 pili_api.token_file 和 export.token_file 中填写该文件（同一个文件）。pos.json 中的地址："
     },
     "revoke": {
       "button": "吊销",

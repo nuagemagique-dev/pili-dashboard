@@ -3,6 +3,7 @@ import {
   createTokenErrorKey,
   exportUrl,
   isActiveToken,
+  posLinkUrl,
   sortTokens,
   type PosLinkToken,
 } from '~/utils/posLink'
@@ -26,7 +27,8 @@ describe('POS keys', () => {
     expect(isActiveToken(sorted[2]!)).toBe(false)
   })
 
-  it('gives the POS its export address', () => {
+  it('gives the POS its addresses', () => {
+    expect(posLinkUrl('https://tsb.example/api/v1/')).toBe('https://tsb.example/api/v1/pos/v1')
     expect(exportUrl('https://tsb.example/api/v1/')).toBe(
       'https://tsb.example/api/v1/pos/v1/exports',
     )

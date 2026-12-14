@@ -7,6 +7,7 @@ import { nextTick, ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import type { User } from '~/types'
 import type { PosLinkToken } from '~/utils/posLink'
+import { bodyText } from '../helpers/dom'
 import { settle } from '../helpers/settle'
 
 const gqlFetch = vi.hoisted(() => vi.fn())
@@ -128,14 +129,23 @@ describe('POS keys page', () => {
     vm.showAdd = true
     await nextTick()
     expect(await vm.createToken('Bar')).toBe(true)
+    await settle()
     expect(vm.created?.token).toBe(SECRET)
     expect(wrapper.findAll('[data-testid="pos-link-row"]')).toHaveLength(3)
+    // The dialog (teleported to the body) shows the key and the pos.json addresses, and cannot be closed by accident.
+    expect(bodyText()).toContain(SECRET)
+    expect(bodyText()).toContain('/pos/v1/exports')
+    const modal = wrapper
+      .findAllComponents({ name: 'UModal' })
+      .find((m) => m.props('open') === true)
+    expect(modal?.props('dismissible')).toBe(false)
+    expect(modal?.props('close')).toBe(false)
 
     vm.showAdd = false
     await nextTick()
     await settle()
     expect(vm.created).toBeNull()
-    expect(wrapper.text()).not.toContain(SECRET)
+    expect(bodyText()).not.toContain(SECRET)
   })
 
   it('sends anyone but an admin back to the orders', async () => {

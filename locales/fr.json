@@ -1067,9 +1067,7 @@
       "token": "Clé",
       "copy": "Copier",
       "copied": "Copiée",
-      "where": "Sur le POS, mettez la clé dans le fichier indiqué par pili_api.token_file (l'export de nuit lit le même fichier). Adresses à mettre dans pos.json :",
-      "apiUrl": "API",
-      "exportUrl": "Export de nuit"
+      "where": "Sur le POS, mettez la clé dans un fichier et indiquez-le dans pos.json, à pili_api.token_file et export.token_file (le même fichier). Les adresses à mettre dans pos.json :"
     },
     "revoke": {
       "button": "Révoquer",

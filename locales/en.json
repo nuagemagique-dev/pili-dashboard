@@ -1067,9 +1067,7 @@
       "token": "Key",
       "copy": "Copy",
       "copied": "Copied",
-      "where": "On the POS, put the key in the file named by pili_api.token_file (the nightly export reads the same file). Addresses for pos.json:",
-      "apiUrl": "API",
-      "exportUrl": "Nightly export"
+      "where": "On the POS, put the key in a file and name it in pos.json, under pili_api.token_file and export.token_file (the same file). The addresses for pos.json:"
     },
     "revoke": {
       "button": "Revoke",

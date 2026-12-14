@@ -91,7 +91,13 @@
     </div>
 
     <!-- Create a key: bottom sheet on phones, modal from md -->
-    <PiliBottomSheet v-if="isMobile" v-model:open="showAdd" :title="t('posLink.add.title')" full>
+    <PiliBottomSheet
+      v-if="isMobile"
+      v-model:open="showAdd"
+      :title="t('posLink.add.title')"
+      :dismissible="!created"
+      full
+    >
       <PosLinkCreatePanel
         :created="created"
         :api-base-url="apiBaseUrl"
@@ -106,6 +112,7 @@
       v-model:open="showAdd"
       :title="t('posLink.add.title')"
       :dismissible="!created"
+      :close="!created"
       :ui="{ content: 'max-w-xl' }"
     >
       <template #body>

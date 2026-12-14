@@ -27,15 +27,16 @@
 
   <!-- Step 2: the key, shown this once, and where the POS needs it -->
   <div v-else class="flex flex-col gap-4" aria-live="polite">
-    <p class="text-sm leading-snug" role="alert">
+    <p class="text-sm leading-snug">
       <span class="font-bold">{{ t('posLink.add.onceTitle') }}</span>
       {{ t('posLink.add.onceHint') }}
     </p>
 
     <div class="flex flex-col gap-1">
-      <span class="text-xs text-muted">{{ t('posLink.add.token') }}</span>
+      <span id="pos-link-token-label" class="text-xs text-muted">{{ t('posLink.add.token') }}</span>
       <div class="flex items-start gap-2">
         <code
+          aria-labelledby="pos-link-token-label"
           class="flex-1 min-w-0 font-mono text-sm break-all select-all rounded-[10px] bg-default border border-default p-3"
           data-testid="pos-link-token"
           >{{ created.token }}</code
@@ -54,9 +55,9 @@
     <div class="flex flex-col gap-2 text-sm">
       <p class="text-muted leading-snug">{{ t('posLink.add.where') }}</p>
       <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        <dt class="text-muted">{{ t('posLink.add.apiUrl') }}</dt>
+        <dt class="font-mono text-muted">pili_api.url</dt>
         <dd class="font-mono break-all" data-testid="pos-link-api">{{ apiUrl }}</dd>
-        <dt class="text-muted">{{ t('posLink.add.exportUrl') }}</dt>
+        <dt class="font-mono text-muted">export.url</dt>
         <dd class="font-mono break-all" data-testid="pos-link-export">{{ exportsUrl }}</dd>
       </dl>
     </div>
@@ -68,8 +69,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { exportUrl, type CreatedPosLinkToken } from '~/utils/posLink'
-import { POS_LABEL_MAX_LENGTH, isValidPosLabel, normalizeApiBaseUrl } from '~/utils/posTerminals'
+import { exportUrl, posLinkUrl, type CreatedPosLinkToken } from '~/utils/posLink'
+import { POS_LABEL_MAX_LENGTH, isValidPosLabel } from '~/utils/posTerminals'
 
 const {
   created,
@@ -94,7 +95,7 @@ const { t } = useI18n()
 const label = ref('')
 const copied = ref(false)
 
-const apiUrl = computed(() => normalizeApiBaseUrl(apiBaseUrl))
+const apiUrl = computed(() => posLinkUrl(apiBaseUrl))
 const exportsUrl = computed(() => exportUrl(apiBaseUrl))
 
 // A new key starts uncopied.

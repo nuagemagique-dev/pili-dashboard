@@ -1067,9 +1067,7 @@
       "token": "Sleutel",
       "copy": "Kopiëren",
       "copied": "Gekopieerd",
-      "where": "Zet de sleutel op de POS in het bestand van pili_api.token_file (de nachtelijke export leest hetzelfde bestand). Adressen voor pos.json:",
-      "apiUrl": "API",
-      "exportUrl": "Nachtelijke export"
+      "where": "Zet de sleutel op de POS in een bestand en geef het op in pos.json, bij pili_api.token_file en export.token_file (hetzelfde bestand). De adressen voor pos.json:"
     },
     "revoke": {
       "button": "Intrekken",

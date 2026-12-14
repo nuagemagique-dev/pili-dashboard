@@ -32,9 +32,12 @@ export const sortTokens = (tokens: PosLinkToken[]): PosLinkToken[] =>
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   })
 
+/** The `pili_api.url` of the POS's pos.json: the whole base URL of the POS link. */
+export const posLinkUrl = (apiBaseUrl: string): string =>
+  `${normalizeApiBaseUrl(apiBaseUrl)}/pos/v1`
+
 /** The `export.url` of the POS's pos.json: where it sends its nightly export after each Z. */
-export const exportUrl = (apiBaseUrl: string): string =>
-  `${normalizeApiBaseUrl(apiBaseUrl)}/pos/v1/exports`
+export const exportUrl = (apiBaseUrl: string): string => `${posLinkUrl(apiBaseUrl)}/exports`
 
 /** The message key for a failed createPosLinkToken. */
 export const createTokenErrorKey = (error: unknown): string =>
