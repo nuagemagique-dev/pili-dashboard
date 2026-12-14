@@ -610,7 +610,7 @@
   },
   "hubrise": {
     "title": "HubRise",
-    "description": "后台是菜单的唯一来源。HubRise 接收菜单并同步给收银系统。",
+    "description": "菜单由管理后台和 POS 共享。HubRise 接收菜单并转给外卖平台（Deliveroo、Uber Eats、Just Eat）。",
     "loading": "正在加载 HubRise...",
     "loadFailed": "无法读取 HubRise 状态。",
     "notAvailable": "此服务器未配置 HubRise。",
@@ -632,7 +632,7 @@
       "authError": "自 {since} 起 HubRise 拒绝访问，请重新连接账户。",
       "relinkRequired": "商品关联属于另一个目录。请清除后重新开始。",
       "reconnectForWrite": "当前连接无法写入目录。请重新连接 HubRise 以授予该权限。",
-      "accountCatalog": "该目录在 HubRise 账户层级共享，无法从这里发布。",
+      "accountCatalog": "HubRise 拒绝了上一次发布：此目录属于 HubRise 账户，而不是门店。请使用门店目录，或以账户权限连接。",
       "pendingReview": "有一个导入等待您确认。",
       "externalChange": "目录于 {at} 在 HubRise 中被修改。下次发布将覆盖这些更改。",
       "removalsConfirm": "此次发布会删除 HubRise 中的内容，需要输入确认。",
@@ -661,7 +661,9 @@
       "publishBlocked": "发布被阻止，请先处理所提示的问题。",
       "publishPendingChanges": "菜单更改仍在处理中，请稍后重试。",
       "rateLimited": "HubRise 限制了请求频率，请 {seconds} 秒后重试。",
-      "emptyMenu": "菜单为空，没有可发布的内容。"
+      "emptyMenu": "菜单为空，没有可发布的内容。",
+      "catalogSyncActive": "POS 已在与管理后台同步菜单：无法再从 HubRise 导入。",
+      "relayConflict": "两种向 POS 发送订单的方式不能同时开启。请先关闭另一种。"
     },
     "publish": {
       "errors": {
@@ -674,14 +676,18 @@
         "unavailable": "HubRise 暂不可用，将自动重试。{detail}",
         "auth": "HubRise 拒绝访问，请重新连接账户。"
       },
-      "intro": "每次菜单修改都会发布到 HubRise 目录，收银系统读取该目录。",
+      "intro": "菜单的每次修改都会发布到 HubRise 目录，外卖平台从中接收。",
       "statusTitle": "发布",
       "phase": {
         "awaitingFirst": "待首次发布",
         "paused": "已暂停",
         "publishing": "发布中",
         "pending": "有待发布的更改",
-        "upToDate": "已是最新"
+        "upToDate": "已是最新",
+        "heldFirst": "首次发布待确认",
+        "heldRemovals": "删除待确认",
+        "queued": "请求排队中",
+        "unpublished": "有未发布的修改"
       },
       "nextIn": "下次发布：{time} 后",
       "nextUnknown": "即将发布",
@@ -692,7 +698,38 @@
       "productsCount": "已发布 {published}，待发布 {pending}",
       "previewButton": "预览并发布",
       "queued": "发布已排队",
-      "published": "菜单已发布"
+      "published": "菜单已发布",
+      "introMerged": "POS 和管理后台共享菜单。菜单以 POS 的键发布到 HubRise，且仅在请求时发布：POS 上的“导出目录”，或下方按钮。",
+      "hint": {
+        "heldFirst": "与 POS 共享的菜单尚未发布。请打开预览，检查引用（POS 的键）并确认。在此之前不会向 HubRise 发送任何内容。",
+        "heldRemovals": "最近的请求会从 HubRise 删除大量商品。请打开预览并确认后发布。",
+        "queued": "{count} 个发布请求排队中，几秒内发布。",
+        "unpublished": "自上次发布以来菜单已更改。请从 POS 发布，或使用下方按钮。"
+      },
+      "queuedRequests": "排队的请求",
+      "request": {
+        "title": "最近的请求",
+        "states": {
+          "QUEUED": "排队中",
+          "HELD": "等待中",
+          "PUBLISHED": "已发布",
+          "FAILED": "失败"
+        },
+        "origins": {
+          "pos": "来自 POS",
+          "posExport": "POS 导出",
+          "other": "其他来源"
+        },
+        "held": {
+          "firstPublish": "它在等待此处确认首次发布。",
+          "removals": "它会删除大量商品，正在等待您在此处确认。",
+          "other": "它在等待管理后台中的操作。"
+        },
+        "failedOther": "HubRise 拒绝了发布（{code}）。",
+        "requestedAt": "请求时间",
+        "publishedAt": "发布时间",
+        "changesVersion": "菜单版本"
+      }
     },
     "direction": {
       "title": "目录方向",
@@ -800,13 +837,26 @@
       "typedPrompt": "要确认删除 {count} 个项目，请输入该数字。",
       "typedLabel": "确认",
       "confirm": "发布",
-      "confirmFirst": "发布菜单"
+      "confirmFirst": "发布菜单",
+      "firstPublishMerged": "与 POS 共享的菜单首次发布：HubRise 的引用将变为 POS 的键，旧的引用会被删除。",
+      "openCatalogSync": "在“目录同步”页面关联这些项目",
+      "warningCodes": {
+        "noPosKey": "{count} 个项目没有 POS 键，未发布",
+        "hiddenCategory": "{count} 个分类在网站和 POS 上都已隐藏，未发布",
+        "openPrice": "{count} 个商品为自定价格，未发布：平台需要固定价格",
+        "soldByWeight": "{count} 个商品按重量出售，未发布：平台需要固定价格",
+        "unpublishableGroup": "{count} 个选项组无法发布",
+        "vatNotExpressible": "{count} 个商品不在增值税范围内，发布时不带税率",
+        "imageFailed": "{count} 张图片未发送",
+        "other": "{count} 条其他警告"
+      }
     },
     "entities": {
       "CATEGORY": "分类",
       "PRODUCT": "商品",
       "CHOICE_GROUP": "选项组",
-      "CHOICE": "选项"
+      "CHOICE": "选项",
+      "CHARGE": "费用"
     },
     "connection": {
       "title": "连接",
@@ -882,8 +932,7 @@
       "languages": {
         "fr": "法语",
         "en": "英语",
-        "nl": "荷兰语",
-        "zh": "中文"
+        "nl": "荷兰语"
       }
     },
     "outbox": {

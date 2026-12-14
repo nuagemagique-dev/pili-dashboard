@@ -36,7 +36,11 @@ import {
   publishCountRows,
   publishErrorKey,
   publishPhase,
+  publishRequestView,
   publishVariables,
+  groupWarnings,
+  KNOWN_WARNING_CODES,
+  CATALOG_LANGUAGES,
   secondsUntil,
   settingsFormFrom,
   settingsPatch,
@@ -395,6 +399,78 @@ describe('publish status', () => {
     expect(phase({ active: true, pending: true })).toEqual({ phase: 'pending', seconds: null })
     expect(phase({ active: true })).toEqual({ phase: 'upToDate', seconds: null })
   })
+
+  it('never counts down in merged mode: a publish runs only on request', () => {
+    const merged = (over: Parameters<typeof makePublish>[0]) =>
+      publishPhase(makePublish({ mergedCatalog: true, active: true, ...over }), now).phase
+    expect(merged({ heldReason: 'FIRST_PUBLISH', active: false, awaitingFirstPublish: true })).toBe(
+      'heldFirst',
+    )
+    expect(merged({ heldReason: 'REMOVALS', active: false })).toBe('heldRemovals')
+    expect(merged({ active: false })).toBe('paused')
+    expect(merged({ publishing: true, queuedRequests: 1 })).toBe('publishing')
+    expect(merged({ queuedRequests: 2, pending: true })).toBe('queued')
+    expect(
+      merged({ pending: true, nextPublishAt: '2026-10-24T10:00:20Z' }),
+      'edits nobody asked to publish',
+    ).toBe('unpublished')
+    expect(merged({})).toBe('upToDate')
+  })
+
+  it('ignores a held reason outside merged mode', () => {
+    expect(publishPhase(makePublish({ heldReason: 'REMOVALS', active: true }), now).phase).toBe(
+      'upToDate',
+    )
+  })
+
+  const request = (over: Partial<NonNullable<ReturnType<typeof makePublish>['lastRequest']>>) => ({
+    publishId: 'p1',
+    origin: 'pos',
+    state: 'QUEUED' as const,
+    reason: null,
+    changesVersion: 12,
+    requestedAt: '2026-10-24T10:00:00Z',
+    publishedAt: null,
+    ...over,
+  })
+
+  it('tells a publish request: its state, its origin and why it stopped', () => {
+    expect(publishRequestView(request({}))).toEqual({
+      tone: 'info',
+      stateKey: 'hubrise.publish.request.states.QUEUED',
+      originKey: 'hubrise.publish.request.origins.pos',
+      reasonKey: null,
+      reasonParams: {},
+    })
+    expect(publishRequestView(request({ origin: 'pos_export', state: 'PUBLISHED' }))).toMatchObject(
+      { tone: 'success', originKey: 'hubrise.publish.request.origins.posExport', reasonKey: null },
+    )
+    expect(publishRequestView(request({ origin: 'mcp' })).originKey).toBe(
+      'hubrise.publish.request.origins.other',
+    )
+    expect(publishRequestView(request({ state: 'HELD', reason: 'first_publish' }))).toMatchObject({
+      tone: 'warning',
+      reasonKey: 'hubrise.publish.request.held.firstPublish',
+    })
+    expect(publishRequestView(request({ state: 'HELD', reason: 'removals' })).reasonKey).toBe(
+      'hubrise.publish.request.held.removals',
+    )
+    expect(publishRequestView(request({ state: 'HELD', reason: null })).reasonKey).toBe(
+      'hubrise.publish.request.held.other',
+    )
+    expect(publishRequestView(request({ state: 'FAILED', reason: 'REJECTED' }))).toMatchObject({
+      tone: 'danger',
+      reasonKey: 'hubrise.publish.errors.rejected',
+      reasonParams: { detail: '' },
+    })
+    expect(publishRequestView(request({ state: 'FAILED', reason: 'SOMETHING' }))).toMatchObject({
+      reasonKey: 'hubrise.publish.request.failedOther',
+      reasonParams: { code: 'SOMETHING' },
+    })
+    expect(publishRequestView(request({ state: 'FAILED', reason: null })).reasonParams).toEqual({
+      code: '',
+    })
+  })
 })
 
 describe('publish preview', () => {
@@ -444,6 +520,35 @@ describe('publish preview', () => {
     expect(canConfirmPublish(mass, ' 7 ', false)).toBe(true)
   })
 
+  it('groups the warnings by code, the merged-catalog ones first', () => {
+    const issue = (code: string, key: string) => ({ code, key, message: `${code} ${key}` })
+    const groups = groupWarnings([
+      issue('SOMETHING_NEW', 'x'),
+      issue('OPEN_PRICE', 'pos-i1'),
+      issue('NO_POS_KEY', 'p1'),
+      issue('NO_POS_KEY', 'p2'),
+      issue('PRICE_WINDOW_IGNORED', 'y'),
+    ])
+    expect(groups.map((g) => g.code)).toEqual([
+      'NO_POS_KEY',
+      'OPEN_PRICE',
+      'SOMETHING_NEW',
+      'PRICE_WINDOW_IGNORED',
+    ])
+    expect(groups[0]).toMatchObject({
+      key: 'hubrise.preview.warningCodes.noPosKey',
+      linkToCatalogSync: true,
+    })
+    expect(groups[0]?.issues.map((i) => i.key)).toEqual(['p1', 'p2'])
+    expect(groups[1]).toMatchObject({
+      key: 'hubrise.preview.warningCodes.openPrice',
+      linkToCatalogSync: false,
+    })
+    expect(groups[2]?.key).toBe('hubrise.preview.warningCodes.other')
+    expect(groupWarnings([])).toEqual([])
+    expect(KNOWN_WARNING_CODES).toContain('UNPUBLISHABLE_GROUP')
+  })
+
   it('publishes exactly the plan that was shown', () => {
     expect(publishVariables(makePreview({ planHash: 'h' }), true)).toEqual({
       confirmRemovals: true,
@@ -468,6 +573,10 @@ describe('import diff', () => {
 })
 
 describe('settings', () => {
+  it('offers no Chinese catalog language: Chinese is never sent to HubRise', () => {
+    expect([...CATALOG_LANGUAGES]).toEqual(['fr', 'en', 'nl'])
+  })
+
   it('fills the form with the stored options, empty text for none', () => {
     expect(settingsFormFrom(makeStatus({ catalogLanguage: 'nl' }))).toEqual({
       catalogLanguage: 'nl',

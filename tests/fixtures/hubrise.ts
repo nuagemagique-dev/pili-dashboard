@@ -31,6 +31,10 @@ export function makePublish(overrides: Partial<HubrisePublishStatus> = {}): Hubr
     publishImages: false,
     publishedProducts: 0,
     pendingProducts: 0,
+    mergedCatalog: false,
+    heldReason: null,
+    queuedRequests: 0,
+    lastRequest: null,
     ...overrides,
   }
 }

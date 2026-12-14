@@ -13,6 +13,9 @@ import {
   publishErrorKey,
   statusBanners,
   planDirectionChange,
+  groupWarnings,
+  KNOWN_WARNING_CODES,
+  publishRequestView,
 } from '../utils/hubrise'
 import { makePublish, makeStatus } from './fixtures/hubrise'
 
@@ -118,6 +121,58 @@ describe.each(LOCALES)('HubRise messages in %s', (name) => {
         const plan = planDirectionChange(makeStatus({ catalogDirection: from }), to)
         if (plan.confirmKey) has(plan.confirmKey)
       }
+    }
+  })
+
+  it('has a message for every publish phase and its merged-mode hint', () => {
+    for (const phase of [
+      'awaitingFirst',
+      'heldFirst',
+      'heldRemovals',
+      'paused',
+      'publishing',
+      'queued',
+      'pending',
+      'unpublished',
+      'upToDate',
+    ]) {
+      has(`hubrise.publish.phase.${phase}`)
+    }
+    for (const phase of ['heldFirst', 'heldRemovals', 'queued', 'unpublished']) {
+      has(`hubrise.publish.hint.${phase}`)
+    }
+  })
+
+  it('has a message for every state, origin and reason of a publish request', () => {
+    const states = ['QUEUED', 'HELD', 'PUBLISHED', 'FAILED'] as const
+    const reasons = ['first_publish', 'removals', null, 'REJECTED', 'SOMETHING']
+    for (const state of states) {
+      for (const origin of ['pos', 'pos_export', 'other']) {
+        for (const reason of reasons) {
+          const view = publishRequestView({
+            publishId: 'p',
+            origin,
+            state,
+            reason,
+            changesVersion: 1,
+            requestedAt: '2026-10-24T10:00:00Z',
+            publishedAt: null,
+          })
+          has(view.stateKey)
+          has(view.originKey)
+          if (view.reasonKey) has(view.reasonKey)
+        }
+      }
+    }
+  })
+
+  it('has a heading for every warning code the preview explains, an entity name for each', () => {
+    const groups = groupWarnings(
+      [...KNOWN_WARNING_CODES, 'SOMETHING_NEW'].map((code) => ({ code, key: null, message: '' })),
+    )
+    for (const group of groups) has(group.key)
+    for (const entity of ['CATEGORY', 'PRODUCT', 'CHOICE_GROUP', 'CHOICE', 'CHARGE']) {
+      has(`hubrise.entities.${entity}`)
     }
   })
 

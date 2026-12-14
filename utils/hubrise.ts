@@ -23,7 +23,10 @@ export type HubrisePublishErrorCode =
 
 export type HubrisePublishAction = 'ADD' | 'UPDATE' | 'REMOVE'
 export type HubrisePublishState = 'PUBLISHED' | 'PENDING' | 'NOT_PUBLISHED'
-export type HubriseCatalogEntity = 'CATEGORY' | 'PRODUCT' | 'CHOICE_GROUP' | 'CHOICE'
+export type HubriseCatalogEntity = 'CATEGORY' | 'PRODUCT' | 'CHOICE_GROUP' | 'CHOICE' | 'CHARGE'
+/** Why the merged-catalog publish requests wait for the dashboard. */
+export type HubrisePublishHeldReason = 'FIRST_PUBLISH' | 'REMOVALS'
+export type HubrisePublishRequestState = 'QUEUED' | 'HELD' | 'PUBLISHED' | 'FAILED'
 export type HubriseSyncMode = 'DRY_RUN' | 'LINK_ONLY' | 'FULL'
 export type HubriseCatalogAction = 'CREATE' | 'UPDATE' | 'LINK' | 'RETIRE' | 'REVIVE'
 export type HubriseOutboxState = 'PENDING' | 'SENDING' | 'SENT' | 'PARKED' | 'SKIPPED'
@@ -66,6 +69,24 @@ export interface HubrisePublishStatus {
   publishImages: boolean
   publishedProducts: number
   pendingProducts: number
+  /** The POS made its first catalog sync: the merged catalog is published, with the POS keys, on request only. */
+  mergedCatalog: boolean
+  heldReason: HubrisePublishHeldReason | null
+  queuedRequests: number
+  lastRequest: HubrisePublishRequest | null
+}
+
+/** A publish request of the merged catalog (the POS's "Export catalog", or a stored POS export). */
+export interface HubrisePublishRequest {
+  publishId: string
+  /** `pos` or `pos_export`. */
+  origin: string
+  state: HubrisePublishRequestState
+  /** For HELD `first_publish` / `removals`, for FAILED the error code. */
+  reason: string | null
+  changesVersion: number
+  requestedAt: string
+  publishedAt: string | null
 }
 
 export interface HubriseStatus {
@@ -335,6 +356,8 @@ export const HUBRISE_ERROR_CODES = [
   'HUBRISE_PUBLISH_PENDING_CHANGES',
   'HUBRISE_RATE_LIMITED',
   'HUBRISE_EMPTY_MENU',
+  'HUBRISE_CATALOG_SYNC_ACTIVE',
+  'HUBRISE_RELAY_CONFLICT',
 ] as const
 
 export type HubriseErrorCode = (typeof HUBRISE_ERROR_CODES)[number]
@@ -614,7 +637,16 @@ export const planDirectionChange = (
 
 // ─── Publish status and preview ─────────────────────────────────────────────────
 
-export type PublishPhase = 'awaitingFirst' | 'paused' | 'publishing' | 'pending' | 'upToDate'
+export type PublishPhase =
+  | 'awaitingFirst'
+  | 'heldFirst'
+  | 'heldRemovals'
+  | 'paused'
+  | 'publishing'
+  | 'queued'
+  | 'pending'
+  | 'unpublished'
+  | 'upToDate'
 
 export interface PublishPhaseInfo {
   phase: PublishPhase
@@ -634,13 +666,75 @@ export const formatCountdown = (totalSeconds: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+/**
+ * Where the publisher stands. Before the POS's first catalog sync (dashboard mode) every edit is published after a short
+ * wait (`pending` with its countdown). In merged mode nothing publishes by itself: a request of the POS is `queued`, a
+ * request held for the dashboard is `heldFirst` / `heldRemovals`, and edits nobody asked to publish are `unpublished`.
+ */
 export const publishPhase = (publish: HubrisePublishStatus, now: number): PublishPhaseInfo => {
-  if (publish.awaitingFirstPublish) return { phase: 'awaitingFirst', seconds: null }
-  if (!publish.active) return { phase: 'paused', seconds: null }
-  if (publish.publishing) return { phase: 'publishing', seconds: null }
+  const phase = (name: PublishPhase): PublishPhaseInfo => ({ phase: name, seconds: null })
+  if (publish.mergedCatalog) {
+    if (publish.heldReason === 'FIRST_PUBLISH') return phase('heldFirst')
+    if (publish.heldReason === 'REMOVALS') return phase('heldRemovals')
+  }
+  if (publish.awaitingFirstPublish) return phase('awaitingFirst')
+  if (!publish.active) return phase('paused')
+  if (publish.publishing) return phase('publishing')
+  if (publish.mergedCatalog) {
+    if (publish.queuedRequests > 0) return phase('queued')
+    return phase(publish.pending ? 'unpublished' : 'upToDate')
+  }
   if (publish.pending)
     return { phase: 'pending', seconds: secondsUntil(publish.nextPublishAt, now) }
-  return { phase: 'upToDate', seconds: null }
+  return phase('upToDate')
+}
+
+const REQUEST_STATE_TONES: Record<HubrisePublishRequestState, ChipTone> = {
+  QUEUED: 'info',
+  HELD: 'warning',
+  PUBLISHED: 'success',
+  FAILED: 'danger',
+}
+
+export interface PublishRequestView {
+  tone: ChipTone
+  stateKey: string
+  originKey: string
+  /** The i18n key of why it waits or failed, null when it did neither. */
+  reasonKey: string | null
+  reasonParams: Record<string, string>
+}
+
+const REQUEST_ORIGINS: readonly string[] = ['pos', 'pos_export']
+const HELD_REASONS: readonly string[] = ['first_publish', 'removals']
+
+/** How the panel tells the last publish request: a chip for its state, where it came from and why it stopped. */
+export const publishRequestView = (request: HubrisePublishRequest): PublishRequestView => {
+  const origin = REQUEST_ORIGINS.includes(request.origin) ? lowerCamel(request.origin) : 'other'
+  let reasonKey: string | null = null
+  const reasonParams: Record<string, string> = {}
+  if (request.state === 'HELD') {
+    reasonKey =
+      request.reason !== null && HELD_REASONS.includes(request.reason)
+        ? `hubrise.publish.request.held.${lowerCamel(request.reason)}`
+        : 'hubrise.publish.request.held.other'
+  } else if (request.state === 'FAILED') {
+    const code = HUBRISE_PUBLISH_ERROR_CODES.find((known) => known === request.reason)
+    if (code === undefined) {
+      reasonKey = 'hubrise.publish.request.failedOther'
+      reasonParams.code = request.reason ?? ''
+    } else {
+      reasonKey = publishErrorKey(code)
+      reasonParams.detail = ''
+    }
+  }
+  return {
+    tone: REQUEST_STATE_TONES[request.state],
+    stateKey: `hubrise.publish.request.states.${request.state}`,
+    originKey: `hubrise.publish.request.origins.${origin}`,
+    reasonKey,
+    reasonParams,
+  }
 }
 
 /** Removals first: that is what the admin must read before confirming. */
@@ -692,6 +786,46 @@ export const publishVariables = (
   removeForeign: boolean,
 ): PublishVariables => ({ confirmRemovals: true, removeForeign, planHash: preview.planHash })
 
+/**
+ * The warning codes the preview explains in the admin's language; any other code is listed with the server's message
+ * under a generic heading. The merged-catalog ones each name a row the platforms will not sell.
+ */
+export const KNOWN_WARNING_CODES = [
+  'NO_POS_KEY',
+  'HIDDEN_CATEGORY',
+  'OPEN_PRICE',
+  'SOLD_BY_WEIGHT',
+  'UNPUBLISHABLE_GROUP',
+  'VAT_NOT_EXPRESSIBLE',
+  'IMAGE_FAILED',
+] as const
+
+export interface WarningGroup {
+  code: string
+  /** The i18n key of the heading (pluralised by the number of issues). */
+  key: string
+  /** The rows waiting for a manual link on the catalog sync page. */
+  linkToCatalogSync: boolean
+  issues: HubriseCatalogIssue[]
+}
+
+/** The warnings of a preview, one group per code, the known codes first in their order, then the others as they came. */
+export const groupWarnings = (warnings: readonly HubriseCatalogIssue[]): WarningGroup[] => {
+  const known = KNOWN_WARNING_CODES as readonly string[]
+  const codes = [...new Set(warnings.map((issue) => issue.code))].toSorted((a, b) => {
+    const rank = (code: string) => (known.includes(code) ? known.indexOf(code) : known.length)
+    return rank(a) - rank(b)
+  })
+  return codes.map((code) => ({
+    code,
+    key: known.includes(code)
+      ? `hubrise.preview.warningCodes.${lowerCamel(code)}`
+      : 'hubrise.preview.warningCodes.other',
+    linkToCatalogSync: code === 'NO_POS_KEY',
+    issues: warnings.filter((issue) => issue.code === code),
+  }))
+}
+
 // ─── Import ─────────────────────────────────────────────────────────────────────
 
 export interface ImportChangeGroup {
@@ -720,7 +854,8 @@ export const groupImportChanges = (changes: readonly HubriseCatalogChange[]): Im
 
 // ─── Settings ───────────────────────────────────────────────────────────────────
 
-export const CATALOG_LANGUAGES = ['fr', 'en', 'nl', 'zh'] as const
+/** Chinese is the webshop's alone: it is never sent to HubRise. */
+export const CATALOG_LANGUAGES = ['fr', 'en', 'nl'] as const
 
 export interface HubriseSettingsForm {
   catalogLanguage: string

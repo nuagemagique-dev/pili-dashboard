@@ -33,8 +33,12 @@
     />
 
     <template v-if="plan">
-      <p v-if="plan.firstPublish" class="p-3 rounded-[10px] bg-accented text-sm leading-snug">
-        {{ t('hubrise.preview.firstPublish') }}
+      <p
+        v-if="plan.firstPublish"
+        class="p-3 rounded-[10px] bg-accented text-sm leading-snug"
+        data-testid="hubrise-preview-first"
+      >
+        {{ merged ? t('hubrise.preview.firstPublishMerged') : t('hubrise.preview.firstPublish') }}
       </p>
 
       <ul class="grid grid-cols-2 sm:grid-cols-5 gap-2" data-testid="hubrise-preview-counts">
@@ -136,11 +140,27 @@
         <h4 class="font-mono text-xs font-bold tracking-[0.06em] uppercase text-warning">
           {{ t('hubrise.preview.warnings') }}
         </h4>
-        <ul class="text-sm flex flex-col gap-1">
-          <li v-for="issue in plan.warnings" :key="`${issue.code}|${issue.key}`">
-            {{ issue.message }}
-          </li>
-        </ul>
+        <div
+          v-for="group in warningGroups"
+          :key="group.code"
+          class="flex flex-col gap-1"
+          :data-warning="group.code"
+        >
+          <p class="text-sm font-bold leading-snug">
+            {{ t(group.key, { count: group.issues.length }, group.issues.length) }}
+          </p>
+          <ul class="max-h-40 overflow-y-auto text-xs text-muted flex flex-col gap-0.5">
+            <li v-for="issue in group.issues" :key="`${issue.code}|${issue.key}`">
+              {{ issue.message }}
+            </li>
+          </ul>
+          <NuxtLink
+            v-if="group.linkToCatalogSync"
+            :to="localePath('/catalog-sync')"
+            class="text-sm underline self-start"
+            >{{ t('hubrise.preview.openCatalogSync') }}</NuxtLink
+          >
+        </div>
       </section>
 
       <section
@@ -202,6 +222,7 @@ import {
   canConfirmPublish,
   formatCountdown,
   groupPublishChanges,
+  groupWarnings,
   previewHasChanges,
   publishCountRows,
   typedConfirmation,
@@ -212,7 +233,10 @@ const { open } = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ 'update:open': [open: boolean]; published: [queued: boolean] }>()
 
 const { t } = useI18n()
+const localePath = useLocalePath()
 const publish = useHubrisePublish()
+const { status } = useHubriseStatusState()
+const merged = computed(() => status.value?.publish.mergedCatalog === true)
 
 const COUNTS = ['added', 'updated', 'removed', 'unchanged', 'foreign'] as const
 
@@ -222,6 +246,7 @@ const typed = ref('')
 const plan = computed(() => publish.preview.value)
 const busy = computed(() => publish.loadingPreview.value || publish.publishing.value)
 const groups = computed(() => (plan.value ? groupPublishChanges(plan.value.changes) : []))
+const warningGroups = computed(() => (plan.value ? groupWarnings(plan.value.warnings) : []))
 const rows = computed(() => (plan.value ? publishCountRows(plan.value) : []))
 const hasChanges = computed(() => (plan.value ? previewHasChanges(plan.value) : false))
 const expected = computed(() => (plan.value ? typedConfirmation(plan.value) : null))

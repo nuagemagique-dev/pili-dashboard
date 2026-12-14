@@ -610,7 +610,7 @@
   },
   "hubrise": {
     "title": "HubRise",
-    "description": "Het dashboard is de enige bron van het menu. HubRise ontvangt het en geeft het door aan de kassa.",
+    "description": "Het menu wordt gedeeld door het dashboard en de POS. HubRise ontvangt het en geeft het door aan de bezorgplatforms (Deliveroo, Uber Eats, Just Eat).",
     "loading": "HubRise laden...",
     "loadFailed": "De HubRise-status kon niet worden gelezen.",
     "notAvailable": "HubRise is niet geconfigureerd op deze server.",
@@ -632,7 +632,7 @@
       "authError": "HubRise weigert de toegang sinds {since}. Verbind het account opnieuw.",
       "relinkRequired": "De productkoppelingen horen bij een andere catalogus. Vergeet ze om opnieuw te beginnen.",
       "reconnectForWrite": "De verbinding kan de catalogus niet schrijven. Verbind HubRise opnieuw om die toestemming te geven.",
-      "accountCatalog": "Deze catalogus wordt op accountniveau gedeeld in HubRise: hij kan hier niet worden gepubliceerd.",
+      "accountCatalog": "HubRise weigerde de laatste publicatie: deze catalogus hoort bij het HubRise-account, niet bij de vestiging. Gebruik een catalogus van de vestiging of verbind met accounttoegang.",
       "pendingReview": "Een import wacht op uw goedkeuring.",
       "externalChange": "De catalogus is op {at} in HubRise gewijzigd. De volgende publicatie overschrijft die wijzigingen.",
       "removalsConfirm": "Deze publicatie verwijdert items in HubRise. Een getypte bevestiging is vereist.",
@@ -661,7 +661,9 @@
       "publishBlocked": "De publicatie is geblokkeerd: los eerst de gemelde punten op.",
       "publishPendingChanges": "Menuwijzigingen worden nog verwerkt. Probeer het zo opnieuw.",
       "rateLimited": "HubRise beperkt het aantal verzoeken. Probeer het over {seconds} s opnieuw.",
-      "emptyMenu": "Het menu is leeg: er valt niets te publiceren."
+      "emptyMenu": "Het menu is leeg: er valt niets te publiceren.",
+      "catalogSyncActive": "De POS synchroniseert het menu al met het dashboard: importeren uit HubRise kan niet meer.",
+      "relayConflict": "Twee manieren om bestellingen naar de POS te sturen kunnen niet samen aan staan. Zet eerst de andere uit."
     },
     "publish": {
       "errors": {
@@ -674,14 +676,18 @@
         "unavailable": "HubRise is niet beschikbaar, automatische nieuwe poging. {detail}",
         "auth": "HubRise weigerde de toegang. Verbind het account opnieuw."
       },
-      "intro": "Elke menuwijziging wordt naar de HubRise-catalogus gepubliceerd. De kassa leest die catalogus.",
+      "intro": "Elke wijziging van het menu wordt gepubliceerd naar de HubRise-catalogus, die de bezorgplatforms ontvangen.",
       "statusTitle": "Publicatie",
       "phase": {
         "awaitingFirst": "Eerste publicatie nog te doen",
         "paused": "Gepauzeerd",
         "publishing": "Bezig met publiceren",
         "pending": "Wijzigingen in afwachting",
-        "upToDate": "Up-to-date"
+        "upToDate": "Up-to-date",
+        "heldFirst": "Eerste publicatie te bevestigen",
+        "heldRemovals": "Verwijderingen te bevestigen",
+        "queued": "Verzoek in de wachtrij",
+        "unpublished": "Niet-gepubliceerde wijzigingen"
       },
       "nextIn": "Volgende publicatie over {time}",
       "nextUnknown": "Volgende publicatie binnenkort",
@@ -692,7 +698,38 @@
       "productsCount": "{published} gepubliceerd, {pending} in afwachting",
       "previewButton": "Voorbeeld en publicatie",
       "queued": "Publicatie in de wachtrij",
-      "published": "Menu gepubliceerd"
+      "published": "Menu gepubliceerd",
+      "introMerged": "De POS en het dashboard delen het menu. Het wordt naar HubRise gepubliceerd met de POS-sleutels, alleen op verzoek: \"Catalogus exporteren\" op de POS, of de knop hieronder.",
+      "hint": {
+        "heldFirst": "Het menu dat met de POS gedeeld wordt, is nog niet gepubliceerd. Open de voorvertoning, controleer de referenties (de POS-sleutels) en bevestig. Tot dan wordt niets naar HubRise gestuurd.",
+        "heldRemovals": "Het laatste verzoek verwijdert veel producten uit HubRise. Open de voorvertoning en bevestig om het te publiceren.",
+        "queued": "{count} publicatieverzoek in de wachtrij, binnen enkele seconden gepubliceerd. | {count} publicatieverzoeken in de wachtrij, binnen enkele seconden gepubliceerd.",
+        "unpublished": "Het menu is gewijzigd sinds de laatste publicatie. Publiceer vanaf de POS of met de knop hieronder."
+      },
+      "queuedRequests": "Verzoeken in de wachtrij",
+      "request": {
+        "title": "Laatste verzoek",
+        "states": {
+          "QUEUED": "In de wachtrij",
+          "HELD": "Wacht",
+          "PUBLISHED": "Gepubliceerd",
+          "FAILED": "Mislukt"
+        },
+        "origins": {
+          "pos": "Vanaf de POS",
+          "posExport": "Export van de POS",
+          "other": "Andere herkomst"
+        },
+        "held": {
+          "firstPublish": "Het wacht op de bevestiging van de eerste publicatie, hier.",
+          "removals": "Het verwijdert veel producten en wacht op uw bevestiging, hier.",
+          "other": "Het wacht op een actie in het dashboard."
+        },
+        "failedOther": "HubRise weigerde de publicatie ({code}).",
+        "requestedAt": "Gevraagd op",
+        "publishedAt": "Gepubliceerd op",
+        "changesVersion": "Menuversie"
+      }
     },
     "direction": {
       "title": "Richting van de catalogus",
@@ -800,13 +837,26 @@
       "typedPrompt": "Typ dat aantal om het verwijderen van {count} items te bevestigen.",
       "typedLabel": "Bevestiging",
       "confirm": "Publiceren",
-      "confirmFirst": "Het menu publiceren"
+      "confirmFirst": "Het menu publiceren",
+      "firstPublishMerged": "Eerste publicatie van het menu dat met de POS gedeeld wordt: de HubRise-referenties worden de POS-sleutels, en de oude referenties worden verwijderd.",
+      "openCatalogSync": "Koppel deze items op de pagina Catalogussynchronisatie",
+      "warningCodes": {
+        "noPosKey": "{count} item zonder POS-sleutel, niet gepubliceerd | {count} items zonder POS-sleutel, niet gepubliceerd",
+        "hiddenCategory": "{count} categorie verborgen op de website en op de POS, niet gepubliceerd | {count} categorieën verborgen op de website en op de POS, niet gepubliceerd",
+        "openPrice": "{count} product met vrije prijs, niet gepubliceerd: een platform heeft een vaste prijs nodig | {count} producten met vrije prijs, niet gepubliceerd: een platform heeft een vaste prijs nodig",
+        "soldByWeight": "{count} product verkocht per gewicht, niet gepubliceerd: een platform heeft een vaste prijs nodig | {count} producten verkocht per gewicht, niet gepubliceerd: een platform heeft een vaste prijs nodig",
+        "unpublishableGroup": "{count} optiegroep die niet gepubliceerd kan worden | {count} optiegroepen die niet gepubliceerd kunnen worden",
+        "vatNotExpressible": "{count} product buiten het btw-toepassingsgebied, gepubliceerd zonder tarief | {count} producten buiten het btw-toepassingsgebied, gepubliceerd zonder tarief",
+        "imageFailed": "{count} afbeelding niet verzonden | {count} afbeeldingen niet verzonden",
+        "other": "{count} andere waarschuwing | {count} andere waarschuwingen"
+      }
     },
     "entities": {
       "CATEGORY": "Categorie",
       "PRODUCT": "Product",
       "CHOICE_GROUP": "Keuzegroep",
-      "CHOICE": "Keuze"
+      "CHOICE": "Keuze",
+      "CHARGE": "Toeslag"
     },
     "connection": {
       "title": "Verbinding",
@@ -882,8 +932,7 @@
       "languages": {
         "fr": "Frans",
         "en": "Engels",
-        "nl": "Nederlands",
-        "zh": "Chinees"
+        "nl": "Nederlands"
       }
     },
     "outbox": {

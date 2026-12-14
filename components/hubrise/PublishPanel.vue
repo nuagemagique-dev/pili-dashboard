@@ -1,6 +1,8 @@
 <template>
   <div class="flex flex-col gap-3" data-testid="hubrise-publish">
-    <p class="text-[13px] sm:text-sm text-muted leading-snug">{{ t('hubrise.publish.intro') }}</p>
+    <p class="text-[13px] sm:text-sm text-muted leading-snug" data-testid="hubrise-publish-intro">
+      {{ publish.mergedCatalog ? t('hubrise.publish.introMerged') : t('hubrise.publish.intro') }}
+    </p>
 
     <HubriseBanners :banners="banners" @action="onBannerAction" />
 
@@ -21,6 +23,19 @@
       <p v-else-if="phase.phase === 'awaitingFirst'" class="text-sm leading-snug">
         {{ t('hubrise.publish.awaitingFirst') }}
       </p>
+      <p
+        v-else-if="PHASE_HINTS.includes(phase.phase)"
+        class="text-sm leading-snug"
+        data-testid="hubrise-publish-hint"
+      >
+        {{
+          t(
+            `hubrise.publish.hint.${phase.phase}`,
+            { count: publish.queuedRequests },
+            publish.queuedRequests,
+          )
+        }}
+      </p>
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt class="text-muted">{{ t('hubrise.publish.lastPublished') }}</dt>
         <dd data-testid="hubrise-publish-last">
@@ -39,7 +54,38 @@
             })
           }}
         </dd>
+        <template v-if="publish.mergedCatalog">
+          <dt class="text-muted">{{ t('hubrise.publish.queuedRequests') }}</dt>
+          <dd class="font-mono tabular-nums" data-testid="hubrise-publish-queued">
+            {{ publish.queuedRequests }}
+          </dd>
+        </template>
       </dl>
+
+      <div
+        v-if="publish.mergedCatalog && lastRequest && request"
+        class="p-3 rounded-[10px] bg-accented flex flex-col gap-1.5"
+        data-testid="hubrise-publish-request"
+      >
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-sm font-bold">{{ t('hubrise.publish.request.title') }}</span>
+          <PiliChip :tone="request.tone" size="sm">{{ t(request.stateKey) }}</PiliChip>
+          <span class="text-xs text-muted">{{ t(request.originKey) }}</span>
+        </div>
+        <p v-if="request.reasonKey" class="text-sm leading-snug">
+          {{ t(request.reasonKey, request.reasonParams) }}
+        </p>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+          <dt class="text-muted">{{ t('hubrise.publish.request.requestedAt') }}</dt>
+          <dd>{{ formatInstant(lastRequest.requestedAt, locale) }}</dd>
+          <template v-if="lastRequest.publishedAt">
+            <dt class="text-muted">{{ t('hubrise.publish.request.publishedAt') }}</dt>
+            <dd>{{ formatInstant(lastRequest.publishedAt, locale) }}</dd>
+          </template>
+          <dt class="text-muted">{{ t('hubrise.publish.request.changesVersion') }}</dt>
+          <dd class="font-mono tabular-nums">{{ lastRequest.changesVersion }}</dd>
+        </dl>
+      </div>
       <div class="flex flex-wrap gap-2 pt-1">
         <UButton
           :label="t('hubrise.publish.previewButton')"
@@ -87,6 +133,7 @@ import {
   formatInstant,
   hubriseError,
   publishPhase,
+  publishRequestView,
   splitBanners,
   statusBanners,
 } from '~/utils/hubrise'
@@ -123,13 +170,22 @@ const canPreview = computed(
   () => status.enabled && status.connected && !status.publish.needsReconnectForWrite,
 )
 
+const lastRequest = computed(() => status.publish.lastRequest)
+const request = computed(() => (lastRequest.value ? publishRequestView(lastRequest.value) : null))
+
 const PHASE_TONES: Record<string, PiliChipTone> = {
   awaitingFirst: 'warning',
+  heldFirst: 'warning',
+  heldRemovals: 'warning',
   paused: 'neutral',
   publishing: 'info',
+  queued: 'info',
   pending: 'warning',
+  unpublished: 'warning',
   upToDate: 'success',
 }
+/** The merged-mode phases that say what the admin can do. */
+const PHASE_HINTS: readonly string[] = ['heldFirst', 'heldRemovals', 'queued', 'unpublished']
 const phaseTone = computed(() => PHASE_TONES[phase.value.phase] ?? 'neutral')
 
 const onBannerAction = async (banner: HubriseBanner) => {
