@@ -44,6 +44,16 @@ const publishing = (publish = {}, rest = {}) =>
     ...rest,
   })
 
+const request = () => ({
+  publishId: 'pub-1',
+  origin: 'pos_export',
+  state: 'QUEUED' as const,
+  reason: null,
+  changesVersion: 1842,
+  requestedAt: NOW,
+  publishedAt: null,
+})
+
 const mountPanel = async (status = publishing()) => {
   const wrapper = await mountSuspended(Panel, { props: { status } })
   await settle()
@@ -121,6 +131,91 @@ describe('status', () => {
     const before = vi.getTimerCount()
     wrapper.unmount()
     expect(vi.getTimerCount()).toBeLessThan(before)
+  })
+})
+
+describe('merged catalog', () => {
+  const merged = (publish = {}) =>
+    publishing({ mergedCatalog: true, awaitingFirstPublish: false, ...publish })
+
+  it('says the menu is shared with the POS and published on request only', async () => {
+    const wrapper = await mountPanel(merged())
+    expect(wrapper.find('[data-testid="hubrise-publish-intro"]').text()).toBe(
+      'hubrise.publish.introMerged',
+    )
+    expect(wrapper.find('[data-testid="hubrise-publish-queued"]').text()).toBe('0')
+    expect(wrapper.find('[data-testid="hubrise-publish-request"]').exists()).toBe(false)
+  })
+
+  it('keeps the dashboard-mode intro and no request block before the first sync', async () => {
+    const wrapper = await mountPanel(
+      publishing({ lastRequest: { ...request(), state: 'PUBLISHED' } }),
+    )
+    expect(wrapper.find('[data-testid="hubrise-publish-intro"]').text()).toBe(
+      'hubrise.publish.intro',
+    )
+    expect(wrapper.find('[data-testid="hubrise-publish-queued"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="hubrise-publish-request"]').exists()).toBe(false)
+  })
+
+  it('explains a first merged publish held for the dashboard', async () => {
+    const wrapper = await mountPanel(
+      merged({ heldReason: 'FIRST_PUBLISH', active: false, awaitingFirstPublish: true }),
+    )
+    expect(wrapper.text()).toContain('hubrise.publish.phase.heldFirst')
+    expect(wrapper.find('[data-testid="hubrise-publish-hint"]').text()).toBe(
+      'hubrise.publish.hint.heldFirst{"count":0}#0',
+    )
+  })
+
+  it('explains a mass removal held for the dashboard', async () => {
+    const wrapper = await mountPanel(merged({ heldReason: 'REMOVALS', active: false }))
+    expect(wrapper.text()).toContain('hubrise.publish.phase.heldRemovals')
+    expect(wrapper.text()).toContain('hubrise.publish.hint.heldRemovals')
+  })
+
+  it('counts the queued requests', async () => {
+    const wrapper = await mountPanel(merged({ queuedRequests: 2, pending: true }))
+    expect(wrapper.text()).toContain('hubrise.publish.phase.queued')
+    expect(wrapper.find('[data-testid="hubrise-publish-hint"]').text()).toBe(
+      'hubrise.publish.hint.queued{"count":2}#2',
+    )
+    expect(wrapper.find('[data-testid="hubrise-publish-queued"]').text()).toBe('2')
+  })
+
+  it('never counts down: edits wait for a request', async () => {
+    const wrapper = await mountPanel(
+      merged({ pending: true, nextPublishAt: '2026-10-24T10:01:15Z' }),
+    )
+    expect(wrapper.text()).toContain('hubrise.publish.phase.unpublished')
+    expect(wrapper.find('[data-testid="hubrise-publish-next"]').exists()).toBe(false)
+  })
+
+  it('shows the last request, where it came from and why it waits', async () => {
+    const wrapper = await mountPanel(
+      merged({
+        heldReason: 'REMOVALS',
+        active: false,
+        lastRequest: { ...request(), state: 'HELD', reason: 'removals' },
+      }),
+    )
+    const block = wrapper.find('[data-testid="hubrise-publish-request"]').text()
+    expect(block).toContain('hubrise.publish.request.states.HELD')
+    expect(block).toContain('hubrise.publish.request.origins.posExport')
+    expect(block).toContain('hubrise.publish.request.held.removals')
+    expect(block).toContain('1842')
+    expect(block).not.toContain('hubrise.publish.request.publishedAt')
+  })
+
+  it('shows when the last request was published', async () => {
+    const wrapper = await mountPanel(
+      merged({
+        lastRequest: { ...request(), state: 'PUBLISHED', publishedAt: '2026-10-24T10:00:30Z' },
+      }),
+    )
+    const block = wrapper.find('[data-testid="hubrise-publish-request"]').text()
+    expect(block).toContain('hubrise.publish.request.states.PUBLISHED')
+    expect(block).toContain('hubrise.publish.request.publishedAt')
   })
 })
 

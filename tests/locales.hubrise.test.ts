@@ -13,6 +13,14 @@ import {
   publishErrorKey,
   statusBanners,
   planDirectionChange,
+  groupWarnings,
+  KNOWN_WARNING_CODES,
+  publishRequestView,
+  OPENING_HOURS_WARNING_CODES,
+  openingHoursView,
+  openingHoursWarningKey,
+  relayRefsError,
+  toggleRows,
 } from '../utils/hubrise'
 import { makePublish, makeStatus } from './fixtures/hubrise'
 
@@ -119,6 +127,92 @@ describe.each(LOCALES)('HubRise messages in %s', (name) => {
         if (plan.confirmKey) has(plan.confirmKey)
       }
     }
+  })
+
+  it('has a message for every publish phase and its merged-mode hint', () => {
+    for (const phase of [
+      'awaitingFirst',
+      'heldFirst',
+      'heldRemovals',
+      'paused',
+      'publishing',
+      'queued',
+      'pending',
+      'unpublished',
+      'upToDate',
+    ]) {
+      has(`hubrise.publish.phase.${phase}`)
+    }
+    for (const phase of ['heldFirst', 'heldRemovals', 'queued', 'unpublished']) {
+      has(`hubrise.publish.hint.${phase}`)
+    }
+  })
+
+  it('has a message for every state, origin and reason of a publish request', () => {
+    const states = ['QUEUED', 'HELD', 'PUBLISHED', 'FAILED'] as const
+    const reasons = ['first_publish', 'removals', null, 'REJECTED', 'SOMETHING']
+    for (const state of states) {
+      for (const origin of ['pos', 'pos_export', 'other']) {
+        for (const reason of reasons) {
+          const view = publishRequestView({
+            publishId: 'p',
+            origin,
+            state,
+            reason,
+            changesVersion: 1,
+            requestedAt: '2026-10-24T10:00:00Z',
+            publishedAt: null,
+          })
+          has(view.stateKey)
+          has(view.originKey)
+          if (view.reasonKey) has(view.reasonKey)
+        }
+      }
+    }
+  })
+
+  it('has a heading for every warning code the preview explains, an entity name for each', () => {
+    const groups = groupWarnings(
+      [...KNOWN_WARNING_CODES, 'SOMETHING_NEW'].map((code) => ({ code, key: null, message: '' })),
+    )
+    for (const group of groups) has(group.key)
+    for (const entity of ['CATEGORY', 'PRODUCT', 'CHOICE_GROUP', 'CHOICE', 'CHARGE']) {
+      has(`hubrise.entities.${entity}`)
+    }
+  })
+
+  it('has a label and a hint for every switch, the relay one included', () => {
+    for (const direction of ['NONE', 'IMPORT', 'PUBLISH'] as const) {
+      for (const row of toggleRows(makeStatus({ catalogDirection: direction }))) {
+        has(`hubrise.toggles.${row.id}`)
+        has(row.hintKey)
+      }
+    }
+  })
+
+  it('has the texts of the relay lists and of the opening hours states and warnings', () => {
+    for (const list of ['relayCashRefs', 'relayCardRefs', 'relayOwnDeliveryRefs']) {
+      has(`hubrise.relay.lists.${list}.label`)
+      has(`hubrise.relay.lists.${list}.hint`)
+    }
+    for (const text of ['x'.repeat(101), Array.from({ length: 21 }, (_, i) => i).join(',')]) {
+      has(relayRefsError(text)!)
+    }
+    const on = { enabled: true, active: true }
+    for (const status of [
+      makeStatus(),
+      makeStatus({ catalogDirection: 'IMPORT', openingHours: on }),
+      makeStatus({ openingHours: { enabled: true } }),
+      makeStatus({ openingHours: { ...on, lastError: 'x' } }),
+      makeStatus({ openingHours: { ...on, pending: true } }),
+      makeStatus({ openingHours: { ...on, pausedAt: 'x' } }),
+      makeStatus({ openingHours: on }),
+    ]) {
+      const view = openingHoursView(status)
+      has(view.key)
+      has(`hubrise.openingHours.hints.${view.state}`)
+    }
+    for (const code of [...OPENING_HOURS_WARNING_CODES, 'NEW']) has(openingHoursWarningKey(code))
   })
 
   it('has every literal key the HubRise screens use', () => {

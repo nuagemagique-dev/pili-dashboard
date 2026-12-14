@@ -60,7 +60,8 @@
       "none": "Aucune option définie",
       "new": "Nouvelle option",
       "priceModifier": "Modificateur de prix (€)",
-      "sortOrder": "Ordre d'affichage"
+      "sortOrder": "Ordre d'affichage",
+      "soldOut": "Épuisé"
     },
     "vatCategory": {
       "label": "Catégorie TVA",
@@ -85,6 +86,37 @@
       "publishedAt": "Publié le {time}",
       "neverPublished": "Pas encore publié",
       "publishNow": "Ouvrir la publication"
+    },
+    "vat": {
+      "eatIn": "TVA sur place",
+      "takeaway": "TVA à emporter et en livraison",
+      "help": "Nourriture : B sur place, C à emporter. Boisson : A sur place ; à emporter, C sans alcool et A avec alcool.",
+      "review": "Ces lettres TVA ont été devinées à partir de l'ancienne catégorie. Vérifiez-les : une boisson sans alcool à emporter est en C.",
+      "reviewConfirm": "J'ai vérifié la TVA de ce produit",
+      "letters": {
+        "rate": "{letter} : {rate} %",
+        "outOfScope": "{letter} : hors champ TVA"
+      }
+    },
+    "catalog": {
+      "title": "POS",
+      "posKey": "Clé POS",
+      "noPosKey": "Pas encore liée au POS",
+      "rates": "Taux appliqués",
+      "ratesValue": "{eatIn} % sur place, {takeaway} % à emporter",
+      "onPos": "Vendu sur le POS",
+      "sortOrder": "Ordre sur le POS",
+      "unlink": "Délier du POS",
+      "unlinkHint": "À utiliser après une mauvaise association : le produit et ses options perdent leur clé POS et attendent un nouveau lien sur la page Synchronisation du catalogue.",
+      "unlinkConfirm": "Oui, délier",
+      "unlinked": "Produit délié du POS",
+      "unlinkFailed": "Impossible de délier le produit.",
+      "badges": {
+        "charge": "Frais du POS",
+        "retired": "Retiré",
+        "vatReview": "TVA à vérifier",
+        "notOnPos": "Pas sur le POS"
+      }
     }
   },
   "orders": {
@@ -406,7 +438,8 @@
     "hubrise": "HubRise",
     "terminals": "Terminaux",
     "stats": "Statistiques",
-    "posLink": "Clés du POS"
+    "posLink": "Liaison POS",
+    "catalogSync": "Synchronisation du catalogue"
   },
   "settings": {
     "security": {
@@ -539,7 +572,9 @@
     "choiceGroupNameRequired": "Le groupe #{index} doit avoir au moins un nom renseigné",
     "choiceGroupRangeInvalid": "Le groupe #{index} a des valeurs min/max invalides",
     "choiceSaveFailed": "Impossible d'enregistrer les groupes/options du produit",
-    "vatCategoryRequired": "La catégorie TVA est requise et doit être : nourriture, boisson, taux zéro ou hors champ"
+    "vatCategoryRequired": "La catégorie TVA est requise et doit être : nourriture, boisson, taux zéro ou hors champ",
+    "vatLettersRequired": "Choisissez la TVA sur place et à emporter.",
+    "sortOrderInvalid": "L'ordre sur le POS est un nombre entier à partir de 0."
   },
   "notifications": {
     "productCreated": "Produit créé avec succès",
@@ -610,7 +645,7 @@
   },
   "hubrise": {
     "title": "HubRise",
-    "description": "Le tableau de bord est la source unique du menu. HubRise le reçoit et le distribue à la caisse.",
+    "description": "Le menu est partagé entre le tableau de bord et le POS. HubRise le reçoit et le transmet aux plateformes de livraison (Deliveroo, Uber Eats, Just Eat).",
     "loading": "Chargement de HubRise...",
     "loadFailed": "Impossible de lire l'état de HubRise.",
     "notAvailable": "HubRise n'est pas configuré sur ce serveur.",
@@ -632,7 +667,7 @@
       "authError": "HubRise a refusé l'accès depuis le {since}. Reconnectez le compte.",
       "relinkRequired": "Les liens des produits appartiennent à un autre catalogue. Oubliez-les pour repartir de zéro.",
       "reconnectForWrite": "La connexion ne permet pas d'écrire le catalogue. Reconnectez HubRise pour accorder ce droit.",
-      "accountCatalog": "Ce catalogue est partagé au niveau du compte HubRise : il ne peut pas être publié depuis ici.",
+      "accountCatalog": "HubRise a refusé la dernière publication : ce catalogue appartient au compte HubRise, pas à l'établissement. Utilisez un catalogue d'établissement ou connectez un accès au compte.",
       "pendingReview": "Un import attend votre validation.",
       "externalChange": "Le catalogue a été modifié dans HubRise le {at}. La prochaine publication écrasera ces changements.",
       "removalsConfirm": "Cette publication supprime des éléments dans HubRise. Une confirmation écrite est nécessaire.",
@@ -661,7 +696,9 @@
       "publishBlocked": "La publication est bloquée : corrigez d'abord les points signalés.",
       "publishPendingChanges": "Des modifications du menu sont encore en cours de traitement. Réessayez dans un instant.",
       "rateLimited": "HubRise limite les requêtes. Réessayez dans {seconds} s.",
-      "emptyMenu": "Le menu est vide : rien à publier."
+      "emptyMenu": "Le menu est vide : rien à publier.",
+      "catalogSyncActive": "Le POS synchronise déjà le menu avec le tableau de bord : l'import depuis HubRise n'est plus possible.",
+      "relayConflict": "Deux façons d'envoyer les commandes au POS ne peuvent pas être actives ensemble. Désactivez d'abord l'autre."
     },
     "publish": {
       "errors": {
@@ -674,14 +711,18 @@
         "unavailable": "HubRise est indisponible, nouvelle tentative automatique. {detail}",
         "auth": "HubRise a refusé l'accès. Reconnectez le compte."
       },
-      "intro": "Chaque modification du menu est publiée vers le catalogue HubRise. La caisse lit ce catalogue.",
+      "intro": "Chaque modification du menu est publiée vers le catalogue HubRise, que les plateformes de livraison reçoivent.",
       "statusTitle": "Publication",
       "phase": {
         "awaitingFirst": "Première publication à faire",
         "paused": "En pause",
         "publishing": "Publication en cours",
         "pending": "Modifications en attente",
-        "upToDate": "À jour"
+        "upToDate": "À jour",
+        "heldFirst": "Première publication à confirmer",
+        "heldRemovals": "Suppressions à confirmer",
+        "queued": "Demande en file",
+        "unpublished": "Modifications non publiées"
       },
       "nextIn": "Prochaine publication dans {time}",
       "nextUnknown": "Prochaine publication bientôt",
@@ -692,7 +733,38 @@
       "productsCount": "{published} publiés, {pending} en attente",
       "previewButton": "Aperçu et publication",
       "queued": "Publication mise en file",
-      "published": "Menu publié"
+      "published": "Menu publié",
+      "introMerged": "Le POS et le tableau de bord partagent le menu. Il est publié vers HubRise avec les clés du POS, uniquement sur demande : « Exporter le catalogue » sur le POS, ou le bouton ci-dessous.",
+      "hint": {
+        "heldFirst": "Le menu partagé avec le POS n'a pas encore été publié. Ouvrez l'aperçu, vérifiez les références (les clés du POS) et confirmez. Rien n'est envoyé à HubRise d'ici là.",
+        "heldRemovals": "La dernière demande retire beaucoup de produits de HubRise. Ouvrez l'aperçu et confirmez pour la publier.",
+        "queued": "{count} demande de publication en file, publiée dans quelques secondes. | {count} demandes de publication en file, publiées dans quelques secondes.",
+        "unpublished": "Le menu a changé depuis la dernière publication. Publiez depuis le POS ou avec le bouton ci-dessous."
+      },
+      "queuedRequests": "Demandes en file",
+      "request": {
+        "title": "Dernière demande",
+        "states": {
+          "QUEUED": "En file",
+          "HELD": "En attente",
+          "PUBLISHED": "Publiée",
+          "FAILED": "Échouée"
+        },
+        "origins": {
+          "pos": "Depuis le POS",
+          "posExport": "Export du POS",
+          "other": "Autre origine"
+        },
+        "held": {
+          "firstPublish": "Elle attend la confirmation de la première publication, ici.",
+          "removals": "Elle retire beaucoup de produits et attend votre confirmation, ici.",
+          "other": "Elle attend une action dans le tableau de bord."
+        },
+        "failedOther": "HubRise a refusé la publication ({code}).",
+        "requestedAt": "Demandée le",
+        "publishedAt": "Publiée le",
+        "changesVersion": "Version du menu"
+      }
     },
     "direction": {
       "title": "Sens du catalogue",
@@ -800,13 +872,26 @@
       "typedPrompt": "Pour confirmer la suppression de {count} éléments, saisissez ce nombre.",
       "typedLabel": "Confirmation",
       "confirm": "Publier",
-      "confirmFirst": "Publier le menu"
+      "confirmFirst": "Publier le menu",
+      "firstPublishMerged": "Première publication du menu partagé avec le POS : les références HubRise deviennent les clés du POS, et les anciennes références sont retirées.",
+      "openCatalogSync": "Lier ces éléments sur la page Synchronisation du catalogue",
+      "warningCodes": {
+        "noPosKey": "{count} élément sans clé POS, non publié | {count} éléments sans clé POS, non publiés",
+        "hiddenCategory": "{count} catégorie masquée sur le site et sur le POS, non publiée | {count} catégories masquées sur le site et sur le POS, non publiées",
+        "openPrice": "{count} produit à prix libre, non publié : une plateforme a besoin d'un prix fixe | {count} produits à prix libre, non publiés : une plateforme a besoin d'un prix fixe",
+        "soldByWeight": "{count} produit vendu au poids, non publié : une plateforme a besoin d'un prix fixe | {count} produits vendus au poids, non publiés : une plateforme a besoin d'un prix fixe",
+        "unpublishableGroup": "{count} groupe d'options impossible à publier | {count} groupes d'options impossibles à publier",
+        "vatNotExpressible": "{count} produit hors champ TVA, publié sans taux | {count} produits hors champ TVA, publiés sans taux",
+        "imageFailed": "{count} image non envoyée | {count} images non envoyées",
+        "other": "{count} autre avertissement | {count} autres avertissements"
+      }
     },
     "entities": {
       "CATEGORY": "Catégorie",
       "PRODUCT": "Produit",
       "CHOICE_GROUP": "Groupe de choix",
-      "CHOICE": "Choix"
+      "CHOICE": "Choix",
+      "CHARGE": "Frais"
     },
     "connection": {
       "title": "Connexion",
@@ -844,7 +929,8 @@
       "autoRefundOnCancel": "Rembourser automatiquement à l'annulation",
       "catalogAutoImport": "Importer le catalogue automatiquement",
       "importImages": "Importer les images",
-      "publishImages": "Publier les images"
+      "publishImages": "Publier les images",
+      "relayOrders": "Recevoir les commandes des plateformes sur le POS"
     },
     "hints": {
       "pushOrders": "Les nouvelles commandes sont envoyées à HubRise.",
@@ -855,7 +941,8 @@
       "autoRefundOnCancel": "Une commande annulée dans HubRise est remboursée sans action manuelle.",
       "catalogAutoImport": "Les changements du catalogue HubRise sont importés sans validation.",
       "importImages": "Les images du catalogue HubRise sont reprises.",
-      "publishImages": "Les images des produits sont publiées avec le menu."
+      "publishImages": "Les images des produits sont publiées avec le menu.",
+      "relayOrders": "Les commandes Deliveroo, Uber Eats et Just Eat arrivent sur le POS, et ce que le POS en fait repart vers les plateformes. Ne peut pas être actif en même temps que l'envoi des commandes."
     },
     "catalog": {
       "title": "Catalogue"
@@ -882,8 +969,7 @@
       "languages": {
         "fr": "Français",
         "en": "Anglais",
-        "nl": "Néerlandais",
-        "zh": "Chinois"
+        "nl": "Néerlandais"
       }
     },
     "outbox": {
@@ -922,6 +1008,76 @@
       "authError": "HubRise a refusé l'accès : les échanges sont arrêtés.",
       "parked": "{count} envoi vers HubRise est bloqué | {count} envois vers HubRise sont bloqués",
       "action": "Ouvrir"
+    },
+    "relay": {
+      "title": "Commandes des plateformes",
+      "summaryOn": "Reçues sur le POS",
+      "summaryOff": "Non reçues sur le POS",
+      "intro": "Ces références sont celles que vous choisissez dans la configuration de chaque bridge HubRise (Deliveroo, Uber Eats, Just Eat). Mettez les mêmes valeurs partout.",
+      "ownDeliveryMissing": "Aucune référence de livraison par vos propres livreurs : une commande Uber Eats ou Just Eat avec une adresse est comptée comme livrée par le restaurant, une commande Deliveroo jamais. Ajoutez own_delivery ici et dans les bridges.",
+      "separator": "Séparées par des virgules",
+      "lists": {
+        "relayCashRefs": {
+          "label": "Références de paiement en espèces",
+          "hint": "Recommandé : CASH. Tout autre paiement est compté comme payé en ligne."
+        },
+        "relayCardRefs": {
+          "label": "Références de paiement par carte à la porte",
+          "hint": "Laissez vide si aucun bridge ne propose la carte à la livraison. Sinon, par exemple CARD."
+        },
+        "relayOwnDeliveryRefs": {
+          "label": "Références de livraison par le restaurant",
+          "hint": "Recommandé : own_delivery, le type de service quand vos propres livreurs livrent."
+        }
+      },
+      "useRecommended": "Valeurs recommandées",
+      "errors": {
+        "tooMany": "Au plus 20 références.",
+        "tooLong": "Une référence compte au plus 100 caractères."
+      },
+      "bridges": {
+        "title": "Configuration des bridges",
+        "serviceTypes": "Types de service : platform_delivery (livreur de la plateforme), own_delivery (vos livreurs), collection (à emporter), eat_in (sur place, si le bridge le propose).",
+        "charges": "Frais : la clé POS de vos frais de livraison pour les livraisons du restaurant. Les frais de la plateforme (service, sac, petite commande, pourboire) reçoivent la clé POS correspondante, sinon service_fee, bag_fee, small_order_fee, tip ou other_fee.",
+        "payments": "Paiements : ONLINE pour le paiement en ligne, CASH pour les espèces, CARD pour une carte payée à la porte si le bridge le propose.",
+        "accept": "Acceptation : sur le statut accepted. Le POS envoie received de lui-même dès qu'il a reçu la commande."
+      },
+      "attention": "{count} commande de plateforme à vérifier | {count} commandes de plateforme à vérifier",
+      "attentionHint": "Livraison échouée, commande pas prise par le POS après 5 minutes, POS sans catalogue au moment de la commande, ou paiement inconnu. Vérifiez sur le POS."
+    },
+    "openingHours": {
+      "title": "Horaires sur les plateformes",
+      "switch": "Envoyer les horaires à HubRise",
+      "explain": "Remplace les horaires affichés sur Deliveroo, Uber Eats et Just Eat par ceux du site (les heures de commande, sinon les heures d'ouverture). Une fermeture du jour met les plateformes en pause jusqu'à sa fin. Désactivé par défaut.",
+      "statusTitle": "Synchronisation",
+      "states": {
+        "off": "Désactivée",
+        "importMode": "Sans effet",
+        "inactive": "En attente",
+        "error": "En erreur",
+        "pending": "Envoi en cours",
+        "paused": "Fermé aujourd'hui",
+        "inSync": "À jour"
+      },
+      "hints": {
+        "off": "Les plateformes gardent les horaires saisis dans HubRise.",
+        "importMode": "HubRise est la source du menu : les horaires se gèrent du côté de HubRise.",
+        "inactive": "L'intégration est en pause ou la connexion doit être rétablie. Les horaires partiront dès qu'elle reprend.",
+        "error": "Le dernier envoi a échoué. Il est retenté automatiquement.",
+        "pending": "Une modification des horaires part vers HubRise.",
+        "paused": "Une fermeture du jour met la prise de commandes en pause chez HubRise.",
+        "inSync": "HubRise affiche les mêmes horaires que le site."
+      },
+      "pausedUntil": "En pause jusqu'au {at}.",
+      "lastSent": "Dernier envoi",
+      "lastChecked": "Dernière vérification",
+      "warnings": {
+        "hoursEmptyWeek": "Aucun créneau dans la semaine : rien n'est envoyé, HubRise garde ses horaires.",
+        "hoursInvalidSlot": "Un créneau illisible a été ignoré.",
+        "hoursCutoffUnreadable": "L'heure de fin de journée de HubRise est illisible : 06:00 est utilisé.",
+        "other": "Avertissement"
+      },
+      "editHours": "Modifier les horaires dans les réglages"
     }
   },
   "terminals": {
@@ -1042,8 +1198,8 @@
     "footnote": "Montants TVA comprise. Copie pour les statistiques : la référence légale reste le POS."
   },
   "posLink": {
-    "title": "Clés du POS",
-    "description": "Les clés avec lesquelles le POS Pili se connecte à ce serveur : commandes en ligne, catalogue et export des ventes chaque nuit. Une clé révoquée est coupée tout de suite. Les terminaux de poche Sunmi ont leur propre page.",
+    "title": "Liaison POS",
+    "description": "Ce qui relie le POS Pili à ce serveur : les commandes du webshop, le catalogue et l'export des ventes chaque nuit.",
     "loading": "Chargement des clés…",
     "loadFailed": "Impossible de charger les clés.",
     "retry": "Réessayer",
@@ -1059,7 +1215,7 @@
       "button": "Créer une clé",
       "title": "Créer une clé POS",
       "label": "Nom du POS",
-      "labelPlaceholder": "Caisse du comptoir",
+      "labelPlaceholder": "POS du comptoir",
       "labelHint": "Donnez un nom au POS pour le reconnaître dans la liste.",
       "create": "Créer la clé",
       "onceTitle": "Copiez cette clé maintenant.",
@@ -1080,6 +1236,116 @@
       "createFailed": "Impossible de créer la clé. Réessayez.",
       "notFound": "Cette clé n'existe plus.",
       "revokeFailed": "Impossible de révoquer la clé. Réessayez."
+    },
+    "keysTitle": "Clés du POS",
+    "keysDescription": "Les clés avec lesquelles le POS se connecte à ce serveur. Une clé révoquée est coupée tout de suite. Les terminaux de poche Sunmi ont leur propre page.",
+    "webshop": {
+      "title": "Commandes du webshop sur le POS",
+      "intro": "Les commandes passées sur votre webshop arrivent sur le POS, et les statuts que le POS renvoie (acceptée, prête, annulée) mettent à jour la commande : e-mails, notifications et remboursements suivent. Ne peut pas être actif en même temps que l'envoi des commandes par HubRise.",
+      "switch": "Envoyer les commandes du webshop au POS",
+      "loading": "Chargement des réglages…",
+      "loadFailed": "Impossible de charger les réglages des commandes du webshop.",
+      "since": "Envoyées au POS depuis le {date}. L'historique d'avant n'est jamais renvoyé.",
+      "offHint": "Désactivé. En l'activant, seules les commandes à partir de ce moment (et celles encore ouvertes de l'heure précédente) sont envoyées.",
+      "unkeyed": "{count} commande des 7 derniers jours avait des frais sans article du POS : le POS l'a retenue pour vérification. Indiquez les articles de frais ci-dessous. | {count} commandes des 7 derniers jours avaient des frais sans article du POS : le POS les a retenues pour vérification. Indiquez les articles de frais ci-dessous.",
+      "phase": {
+        "off": "Désactivé",
+        "attention": "À vérifier",
+        "on": "Actif"
+      },
+      "charges": {
+        "title": "Articles de frais",
+        "intro": "La clé de l'article de frais du catalogue du POS que chaque frais devient. Laissez vide pour le choix automatique. Une clé n'est utilisée que si elle existe dans le dernier catalogue du POS.",
+        "effective": "Utilisée maintenant : {key}",
+        "noEffective": "Aucun article trouvé : le POS retiendra la commande pour vérification.",
+        "deliveryChargeKey": {
+          "label": "Frais de livraison",
+          "placeholder": "Automatique : l'article « livraison » du POS"
+        },
+        "paymentFeeChargeKey": {
+          "label": "Frais de paiement en ligne",
+          "placeholder": "Aucun"
+        },
+        "otherChargeKey": {
+          "label": "Autres frais",
+          "placeholder": "Aucun",
+          "hint": "Utilisée pour tout frais sans article du POS, y compris les deux ci-dessus."
+        }
+      },
+      "errors": {
+        "keyTooLong": "La clé compte au plus 200 caractères.",
+        "keyInvalid": "Cette clé n'est pas valide.",
+        "relayConflict": "L'envoi des commandes par HubRise est actif. Désactivez-le d'abord sur la page HubRise.",
+        "saveFailed": "Impossible d'enregistrer. Réessayez."
+      }
+    }
+  },
+  "catalogSync": {
+    "title": "Synchronisation du catalogue",
+    "description": "Le menu est partagé entre le tableau de bord et le POS : une modification d'un côté arrive de l'autre. La présentation (noms, catégories, photos) vient du tableau de bord, les prix, la TVA et les réglages propres au POS viennent du POS.",
+    "loading": "Chargement de la synchronisation…",
+    "loadFailed": "Impossible de lire l'état de la synchronisation.",
+    "retry": "Réessayer",
+    "never": "Jamais",
+    "linked": "Élément lié. {pending} élément reste à lier. | Élément lié. {pending} éléments restent à lier.",
+    "status": {
+      "title": "Synchronisation",
+      "phase": {
+        "beforeFirstSync": "Pas encore commencée",
+        "pending": "Éléments à lier",
+        "inSync": "À jour"
+      },
+      "hint": {
+        "beforeFirstSync": "Le POS n'a pas encore fait sa première synchronisation. Rien n'est synchronisé avant : lancez « Exporter le catalogue » sur le POS.",
+        "pending": "Certains éléments n'ont pas pu être associés automatiquement. Liez-les ci-dessous : tant qu'ils attendent, les modifications du POS sur eux sont retenues.",
+        "inSync": "Chaque élément du menu est associé au POS."
+      },
+      "baselineAt": "Première synchronisation",
+      "lastPosChange": "Dernière modification du POS",
+      "pending": "À lier",
+      "superseded": "Modifications du POS écrasées (7 jours)",
+      "version": "Version du menu"
+    },
+    "vatReview": {
+      "title": "{count} produit a une TVA à vérifier | {count} produits ont une TVA à vérifier",
+      "hint": "Leurs lettres TVA ont été devinées à partir de l'ancienne catégorie (boisson : A sur place et à emporter). Ouvrez chaque produit et enregistrez les deux lettres : une boisson sans alcool à emporter est en C."
+    },
+    "pending": {
+      "title": "{count} élément à lier | {count} éléments à lier",
+      "empty": "Rien à lier.",
+      "hint": "Choisissez l'élément qui correspond. Une catégorie se lie avant ses produits, un produit avant ses options.",
+      "side": {
+        "dashboard": "Dans le tableau de bord",
+        "pos": "Sur le POS"
+      },
+      "candidates": "Correspondances possibles",
+      "typeKey": "Clé POS",
+      "typeKeyPlaceholder": "pos-i123",
+      "link": "Lier",
+      "noCandidate": "Aucune correspondance proposée."
+    },
+    "categories": {
+      "title": "Catégories sur le site",
+      "hint": "Une catégorie créée par le POS est masquée sur le site jusqu'à ce que vous l'affichiez. Les catégories masquées sont en tête.",
+      "visible": "Affichée sur le site",
+      "hidden": "Masquée sur le site",
+      "toggle": "Afficher {name} sur le site"
+    },
+    "confirm": {
+      "title": "Lier ces éléments",
+      "message": "Lier « {name} » à « {other} » ?",
+      "rules": "Le POS garde ses prix, ses lettres TVA, son code et ses réglages propres ; les noms, la catégorie et les photos du tableau de bord sont conservés.",
+      "button": "Lier"
+    },
+    "entities": {
+      "CATEGORY": "Catégorie",
+      "ITEM": "Produit",
+      "GROUP": "Groupe d'options",
+      "OPTION": "Option"
+    },
+    "errors": {
+      "generic": "L'opération a échoué. Réessayez.",
+      "refused": "Le serveur a refusé l'opération."
     }
   }
 }

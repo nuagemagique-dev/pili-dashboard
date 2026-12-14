@@ -15,15 +15,50 @@
             {{ t('posLink.description') }}
           </p>
         </div>
+      </div>
+
+      <div class="rounded-[14px] bg-elevated border border-default">
+        <div v-if="webshopLoading" class="p-4 flex items-center gap-2 text-sm text-muted">
+          <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" />
+          {{ t('posLink.webshop.loading') }}
+        </div>
+        <div v-else-if="webshopLoadError" class="p-4 flex items-center gap-3 flex-wrap">
+          <p class="flex-1 text-sm text-error">{{ t('posLink.webshop.loadFailed') }}</p>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-refresh-cw"
+            :label="t('posLink.retry')"
+            data-testid="pos-link-webshop-retry"
+            @click="refreshWebshop"
+          />
+        </div>
+        <PosLinkWebshopPanel
+          v-else-if="webshop"
+          :settings="webshop"
+          :saving="webshopSaving"
+          :error="webshopError"
+          @save="saveWebshop"
+        />
+      </div>
+
+      <div class="flex items-center gap-3 flex-wrap pt-2">
+        <div class="flex-1 min-w-0 flex flex-col gap-1">
+          <h2 class="text-base font-bold">{{ t('posLink.keysTitle') }}</h2>
+          <p class="text-[13px] sm:text-sm text-muted leading-snug">
+            {{ t('posLink.keysDescription') }}
+          </p>
+        </div>
         <UButton
           icon="i-lucide-plus"
           size="lg"
+          color="neutral"
+          variant="outline"
           :label="t('posLink.add.button')"
           data-testid="add-pos-link"
           @click="showAdd = true"
         />
       </div>
-
       <p v-if="revokeError" class="text-sm text-error" role="alert">{{ t(revokeError) }}</p>
 
       <div class="rounded-[14px] bg-elevated border border-default">
@@ -191,6 +226,16 @@ const {
   revokeError,
   revoke,
 } = usePosLinkTokens()
+
+const {
+  settings: webshop,
+  loading: webshopLoading,
+  loadError: webshopLoadError,
+  refresh: refreshWebshop,
+  saving: webshopSaving,
+  saveError: webshopError,
+  save: saveWebshop,
+} = usePosLinkWebshop()
 
 const showAdd = ref(false)
 const revokeTarget = ref<PosLinkToken | null>(null)

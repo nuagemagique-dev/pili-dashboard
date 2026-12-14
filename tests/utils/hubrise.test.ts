@@ -36,7 +36,21 @@ import {
   publishCountRows,
   publishErrorKey,
   publishPhase,
+  publishRequestView,
   publishVariables,
+  groupWarnings,
+  KNOWN_WARNING_CODES,
+  CATALOG_LANGUAGES,
+  formatRefList,
+  openingHoursView,
+  openingHoursWarningKey,
+  parseRefList,
+  RELAY_RECOMMENDED,
+  recommendedRelayForm,
+  relayFormFrom,
+  relayNeedsOwnDeliveryRefs,
+  relayPatch,
+  relayRefsError,
   secondsUntil,
   settingsFormFrom,
   settingsPatch,
@@ -395,6 +409,78 @@ describe('publish status', () => {
     expect(phase({ active: true, pending: true })).toEqual({ phase: 'pending', seconds: null })
     expect(phase({ active: true })).toEqual({ phase: 'upToDate', seconds: null })
   })
+
+  it('never counts down in merged mode: a publish runs only on request', () => {
+    const merged = (over: Parameters<typeof makePublish>[0]) =>
+      publishPhase(makePublish({ mergedCatalog: true, active: true, ...over }), now).phase
+    expect(merged({ heldReason: 'FIRST_PUBLISH', active: false, awaitingFirstPublish: true })).toBe(
+      'heldFirst',
+    )
+    expect(merged({ heldReason: 'REMOVALS', active: false })).toBe('heldRemovals')
+    expect(merged({ active: false })).toBe('paused')
+    expect(merged({ publishing: true, queuedRequests: 1 })).toBe('publishing')
+    expect(merged({ queuedRequests: 2, pending: true })).toBe('queued')
+    expect(
+      merged({ pending: true, nextPublishAt: '2026-10-24T10:00:20Z' }),
+      'edits nobody asked to publish',
+    ).toBe('unpublished')
+    expect(merged({})).toBe('upToDate')
+  })
+
+  it('ignores a held reason outside merged mode', () => {
+    expect(publishPhase(makePublish({ heldReason: 'REMOVALS', active: true }), now).phase).toBe(
+      'upToDate',
+    )
+  })
+
+  const request = (over: Partial<NonNullable<ReturnType<typeof makePublish>['lastRequest']>>) => ({
+    publishId: 'p1',
+    origin: 'pos',
+    state: 'QUEUED' as const,
+    reason: null,
+    changesVersion: 12,
+    requestedAt: '2026-10-24T10:00:00Z',
+    publishedAt: null,
+    ...over,
+  })
+
+  it('tells a publish request: its state, its origin and why it stopped', () => {
+    expect(publishRequestView(request({}))).toEqual({
+      tone: 'info',
+      stateKey: 'hubrise.publish.request.states.QUEUED',
+      originKey: 'hubrise.publish.request.origins.pos',
+      reasonKey: null,
+      reasonParams: {},
+    })
+    expect(publishRequestView(request({ origin: 'pos_export', state: 'PUBLISHED' }))).toMatchObject(
+      { tone: 'success', originKey: 'hubrise.publish.request.origins.posExport', reasonKey: null },
+    )
+    expect(publishRequestView(request({ origin: 'mcp' })).originKey).toBe(
+      'hubrise.publish.request.origins.other',
+    )
+    expect(publishRequestView(request({ state: 'HELD', reason: 'first_publish' }))).toMatchObject({
+      tone: 'warning',
+      reasonKey: 'hubrise.publish.request.held.firstPublish',
+    })
+    expect(publishRequestView(request({ state: 'HELD', reason: 'removals' })).reasonKey).toBe(
+      'hubrise.publish.request.held.removals',
+    )
+    expect(publishRequestView(request({ state: 'HELD', reason: null })).reasonKey).toBe(
+      'hubrise.publish.request.held.other',
+    )
+    expect(publishRequestView(request({ state: 'FAILED', reason: 'REJECTED' }))).toMatchObject({
+      tone: 'danger',
+      reasonKey: 'hubrise.publish.errors.rejected',
+      reasonParams: { detail: '' },
+    })
+    expect(publishRequestView(request({ state: 'FAILED', reason: 'SOMETHING' }))).toMatchObject({
+      reasonKey: 'hubrise.publish.request.failedOther',
+      reasonParams: { code: 'SOMETHING' },
+    })
+    expect(publishRequestView(request({ state: 'FAILED', reason: null })).reasonParams).toEqual({
+      code: '',
+    })
+  })
 })
 
 describe('publish preview', () => {
@@ -444,6 +530,35 @@ describe('publish preview', () => {
     expect(canConfirmPublish(mass, ' 7 ', false)).toBe(true)
   })
 
+  it('groups the warnings by code, the merged-catalog ones first', () => {
+    const issue = (code: string, key: string) => ({ code, key, message: `${code} ${key}` })
+    const groups = groupWarnings([
+      issue('SOMETHING_NEW', 'x'),
+      issue('OPEN_PRICE', 'pos-i1'),
+      issue('NO_POS_KEY', 'p1'),
+      issue('NO_POS_KEY', 'p2'),
+      issue('PRICE_WINDOW_IGNORED', 'y'),
+    ])
+    expect(groups.map((g) => g.code)).toEqual([
+      'NO_POS_KEY',
+      'OPEN_PRICE',
+      'SOMETHING_NEW',
+      'PRICE_WINDOW_IGNORED',
+    ])
+    expect(groups[0]).toMatchObject({
+      key: 'hubrise.preview.warningCodes.noPosKey',
+      linkToCatalogSync: true,
+    })
+    expect(groups[0]?.issues.map((i) => i.key)).toEqual(['p1', 'p2'])
+    expect(groups[1]).toMatchObject({
+      key: 'hubrise.preview.warningCodes.openPrice',
+      linkToCatalogSync: false,
+    })
+    expect(groups[2]?.key).toBe('hubrise.preview.warningCodes.other')
+    expect(groupWarnings([])).toEqual([])
+    expect(KNOWN_WARNING_CODES).toContain('UNPUBLISHABLE_GROUP')
+  })
+
   it('publishes exactly the plan that was shown', () => {
     expect(publishVariables(makePreview({ planHash: 'h' }), true)).toEqual({
       confirmRemovals: true,
@@ -468,6 +583,10 @@ describe('import diff', () => {
 })
 
 describe('settings', () => {
+  it('offers no Chinese catalog language: Chinese is never sent to HubRise', () => {
+    expect([...CATALOG_LANGUAGES]).toEqual(['fr', 'en', 'nl'])
+  })
+
   it('fills the form with the stored options, empty text for none', () => {
     expect(settingsFormFrom(makeStatus({ catalogLanguage: 'nl' }))).toEqual({
       catalogLanguage: 'nl',
@@ -517,6 +636,7 @@ describe('feature toggles', () => {
   it('lists the switches in rollout order', () => {
     expect(ids(makeStatus())).toEqual([
       'pushOrders',
+      'relayOrders',
       'syncStatus',
       'syncCustomers',
       'syncInventory',
@@ -527,6 +647,7 @@ describe('feature toggles', () => {
   it('adds the import switches in IMPORT and the image switch in PUBLISH', () => {
     expect(ids(makeStatus({ catalogDirection: 'IMPORT' }))).toEqual([
       'pushOrders',
+      'relayOrders',
       'syncStatus',
       'syncCustomers',
       'syncInventory',
@@ -541,7 +662,7 @@ describe('feature toggles', () => {
     const rows = toggleRows(
       makeStatus({
         catalogDirection: 'PUBLISH',
-        features: { pushOrders: true, syncStatus: true, syncInventory: true },
+        features: { pushOrders: true, relayOrders: true, syncStatus: true, syncInventory: true },
         syncCustomers: true,
         autoRefundOnCancel: true,
         publish: { publishImages: true },
@@ -574,6 +695,96 @@ describe('feature toggles', () => {
       hintKey: 'hubrise.hints.pushOrders',
       hintParams: {},
     })
+  })
+})
+
+describe('order relay', () => {
+  it('reads the refs typed in a field: split, trimmed, each once whatever its case', () => {
+    expect(parseRefList(' CASH, cash ,\nCARD,, ')).toEqual(['CASH', 'CARD'])
+    expect(parseRefList('')).toEqual([])
+    expect(formatRefList(['CASH', 'CARD'])).toBe('CASH, CARD')
+  })
+
+  it('fills the form from the status and with the recommended values', () => {
+    const status = makeStatus({ relayCardRefs: ['CARD', 'CB'], relayOwnDeliveryRefs: [] })
+    expect(relayFormFrom(status)).toEqual({
+      relayCashRefs: 'CASH',
+      relayCardRefs: 'CARD, CB',
+      relayOwnDeliveryRefs: '',
+    })
+    expect(recommendedRelayForm()).toEqual({
+      relayCashRefs: 'CASH',
+      relayCardRefs: '',
+      relayOwnDeliveryRefs: 'own_delivery',
+    })
+    expect(RELAY_RECOMMENDED.relayOwnDeliveryRefs).toEqual(['own_delivery'])
+  })
+
+  it('sends only the lists that changed, an empty field clearing its list', () => {
+    const status = makeStatus({ relayCardRefs: ['CARD'] })
+    expect(
+      relayPatch(status, {
+        relayCashRefs: 'CASH',
+        relayCardRefs: '',
+        relayOwnDeliveryRefs: ' own_delivery ',
+      }),
+    ).toEqual({ relayCardRefs: [], relayOwnDeliveryRefs: ['own_delivery'] })
+    expect(relayPatch(status, relayFormFrom(status))).toEqual({})
+  })
+
+  it('refuses more than 20 refs or a ref over 100 characters', () => {
+    expect(relayRefsError('CASH')).toBeNull()
+    expect(relayRefsError(Array.from({ length: 21 }, (_, i) => `R${i}`).join(','))).toBe(
+      'hubrise.relay.errors.tooMany',
+    )
+    expect(relayRefsError('x'.repeat(101))).toBe('hubrise.relay.errors.tooLong')
+  })
+
+  it('warns about the missing own-delivery ref only while the relay is on', () => {
+    expect(relayNeedsOwnDeliveryRefs(makeStatus())).toBe(false)
+    expect(relayNeedsOwnDeliveryRefs(makeStatus({ features: { relayOrders: true } }))).toBe(true)
+    expect(
+      relayNeedsOwnDeliveryRefs(
+        makeStatus({ features: { relayOrders: true }, relayOwnDeliveryRefs: ['own_delivery'] }),
+      ),
+    ).toBe(false)
+  })
+})
+
+describe('opening hours', () => {
+  const state = (over: Parameters<typeof makeStatus>[0]) => openingHoursView(makeStatus(over))
+
+  it('says the sync is off by default', () => {
+    expect(state({})).toEqual({
+      state: 'off',
+      tone: 'neutral',
+      key: 'hubrise.openingHours.states.off',
+    })
+  })
+
+  it('tells each state, the most pressing first', () => {
+    const on = { enabled: true, active: true }
+    expect(state({ catalogDirection: 'IMPORT', openingHours: on }).state).toBe('importMode')
+    expect(state({ openingHours: { enabled: true, active: false } }).state).toBe('inactive')
+    expect(
+      state({ openingHours: { ...on, lastError: '422', pending: true, pausedAt: 'x' } }),
+    ).toMatchObject({ state: 'error', tone: 'danger' })
+    expect(state({ openingHours: { ...on, pending: true, pausedAt: 'x' } }).state).toBe('pending')
+    expect(state({ openingHours: { ...on, pausedAt: '2026-10-24T08:00:00Z' } })).toMatchObject({
+      state: 'paused',
+      tone: 'warning',
+    })
+    expect(state({ openingHours: on })).toMatchObject({ state: 'inSync', tone: 'success' })
+  })
+
+  it('names each warning, a generic one for an unknown code', () => {
+    expect(openingHoursWarningKey('HOURS_EMPTY_WEEK')).toBe(
+      'hubrise.openingHours.warnings.hoursEmptyWeek',
+    )
+    expect(openingHoursWarningKey('HOURS_CUTOFF_UNREADABLE')).toBe(
+      'hubrise.openingHours.warnings.hoursCutoffUnreadable',
+    )
+    expect(openingHoursWarningKey('NEW')).toBe('hubrise.openingHours.warnings.other')
   })
 })
 

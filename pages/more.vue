@@ -54,6 +54,7 @@
 <script setup lang="ts">
 import type { AppLocale } from '~/composables/useLocaleSwitch'
 import { stateKey } from '~/utils/assistant'
+import { catalogSyncNavVisible } from '~/utils/catalogSync'
 import { hubriseNavHintKey, hubriseNavVisible } from '~/utils/hubrise'
 
 const { t, locale } = useI18n()
@@ -133,6 +134,9 @@ const items = computed(() => [
         { to: '/terminals', label: t('navigation.terminals'), hint: '' },
         { to: '/pos-link', label: t('navigation.posLink'), hint: '' },
       ]
+    : []),
+  ...(catalogSyncNavVisible(authStore.user?.isAdmin === true, hubrise.value)
+    ? [{ to: '/catalog-sync', label: t('navigation.catalogSync'), hint: '' }]
     : []),
   {
     to: '/assistant',

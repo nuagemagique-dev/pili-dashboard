@@ -23,7 +23,10 @@ export type HubrisePublishErrorCode =
 
 export type HubrisePublishAction = 'ADD' | 'UPDATE' | 'REMOVE'
 export type HubrisePublishState = 'PUBLISHED' | 'PENDING' | 'NOT_PUBLISHED'
-export type HubriseCatalogEntity = 'CATEGORY' | 'PRODUCT' | 'CHOICE_GROUP' | 'CHOICE'
+export type HubriseCatalogEntity = 'CATEGORY' | 'PRODUCT' | 'CHOICE_GROUP' | 'CHOICE' | 'CHARGE'
+/** Why the merged-catalog publish requests wait for the dashboard. */
+export type HubrisePublishHeldReason = 'FIRST_PUBLISH' | 'REMOVALS'
+export type HubrisePublishRequestState = 'QUEUED' | 'HELD' | 'PUBLISHED' | 'FAILED'
 export type HubriseSyncMode = 'DRY_RUN' | 'LINK_ONLY' | 'FULL'
 export type HubriseCatalogAction = 'CREATE' | 'UPDATE' | 'LINK' | 'RETIRE' | 'REVIVE'
 export type HubriseOutboxState = 'PENDING' | 'SENDING' | 'SENT' | 'PARKED' | 'SKIPPED'
@@ -40,6 +43,26 @@ export interface HubriseFeatures {
   syncInventory: boolean
   syncCatalog: boolean
   publishCatalog: boolean
+  /** pili-api is the EPOS connector: the platform orders go to the POS feed, the POS statuses back to HubRise. */
+  relayOrders: boolean
+}
+
+/** The opening hours pili-api keeps equal at the HubRise location (and so on the delivery platforms). */
+export interface HubriseOpeningHoursStatus {
+  /** The switch (`syncOpeningHours`), off by default. */
+  enabled: boolean
+  /** The hours may be sent now: connected, enabled, and HubRise does not own the menu. */
+  active: boolean
+  /** A change waits to be sent. */
+  pending: boolean
+  lastSentAt: string | null
+  lastCheckedAt: string | null
+  lastError: string | null
+  lastErrorAt: string | null
+  warnings: HubriseCatalogIssue[]
+  /** The location is paused by the sync for a closure of today, until `pauseResumeAt`. */
+  pausedAt: string | null
+  pauseResumeAt: string | null
 }
 
 export interface HubriseBacklog {
@@ -66,6 +89,24 @@ export interface HubrisePublishStatus {
   publishImages: boolean
   publishedProducts: number
   pendingProducts: number
+  /** The POS made its first catalog sync: the merged catalog is published, with the POS keys, on request only. */
+  mergedCatalog: boolean
+  heldReason: HubrisePublishHeldReason | null
+  queuedRequests: number
+  lastRequest: HubrisePublishRequest | null
+}
+
+/** A publish request of the merged catalog (the POS's "Export catalog", or a stored POS export). */
+export interface HubrisePublishRequest {
+  publishId: string
+  /** `pos` or `pos_export`. */
+  origin: string
+  state: HubrisePublishRequestState
+  /** For HELD `first_publish` / `removals`, for FAILED the error code. */
+  reason: string | null
+  changesVersion: number
+  requestedAt: string
+  publishedAt: string | null
 }
 
 export interface HubriseStatus {
@@ -101,6 +142,13 @@ export interface HubriseStatus {
   backlog: HubriseBacklog
   unlinkedProducts: number
   attention: number
+  /** Payment refs read as cash and as card, and the service type refs of the restaurant's own driver (relay). */
+  relayCashRefs: string[]
+  relayCardRefs: string[]
+  relayOwnDeliveryRefs: string[]
+  /** The relayed platform orders with a flag (failed delivery, not taken by the POS, no POS catalog, payment unknown). */
+  relayAttention: number
+  openingHours: HubriseOpeningHoursStatus
   catalogDirection: HubriseCatalogDirection
   publish: HubrisePublishStatus
 }
@@ -135,6 +183,11 @@ export interface HubriseSettingsInput {
   deliveryChargeRef?: string
   paymentFeeChargeRef?: string
   platformPrices?: HubrisePlatformPrice[]
+  relayOrders?: boolean
+  relayCashRefs?: string[]
+  relayCardRefs?: string[]
+  relayOwnDeliveryRefs?: string[]
+  syncOpeningHours?: boolean
 }
 
 /** A delivery platform's price list: a HubRise variant with the published prices plus a markup. */
@@ -335,6 +388,8 @@ export const HUBRISE_ERROR_CODES = [
   'HUBRISE_PUBLISH_PENDING_CHANGES',
   'HUBRISE_RATE_LIMITED',
   'HUBRISE_EMPTY_MENU',
+  'HUBRISE_CATALOG_SYNC_ACTIVE',
+  'HUBRISE_RELAY_CONFLICT',
 ] as const
 
 export type HubriseErrorCode = (typeof HUBRISE_ERROR_CODES)[number]
@@ -614,7 +669,16 @@ export const planDirectionChange = (
 
 // ─── Publish status and preview ─────────────────────────────────────────────────
 
-export type PublishPhase = 'awaitingFirst' | 'paused' | 'publishing' | 'pending' | 'upToDate'
+export type PublishPhase =
+  | 'awaitingFirst'
+  | 'heldFirst'
+  | 'heldRemovals'
+  | 'paused'
+  | 'publishing'
+  | 'queued'
+  | 'pending'
+  | 'unpublished'
+  | 'upToDate'
 
 export interface PublishPhaseInfo {
   phase: PublishPhase
@@ -634,13 +698,75 @@ export const formatCountdown = (totalSeconds: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+/**
+ * Where the publisher stands. Before the POS's first catalog sync (dashboard mode) every edit is published after a short
+ * wait (`pending` with its countdown). In merged mode nothing publishes by itself: a request of the POS is `queued`, a
+ * request held for the dashboard is `heldFirst` / `heldRemovals`, and edits nobody asked to publish are `unpublished`.
+ */
 export const publishPhase = (publish: HubrisePublishStatus, now: number): PublishPhaseInfo => {
-  if (publish.awaitingFirstPublish) return { phase: 'awaitingFirst', seconds: null }
-  if (!publish.active) return { phase: 'paused', seconds: null }
-  if (publish.publishing) return { phase: 'publishing', seconds: null }
+  const phase = (name: PublishPhase): PublishPhaseInfo => ({ phase: name, seconds: null })
+  if (publish.mergedCatalog) {
+    if (publish.heldReason === 'FIRST_PUBLISH') return phase('heldFirst')
+    if (publish.heldReason === 'REMOVALS') return phase('heldRemovals')
+  }
+  if (publish.awaitingFirstPublish) return phase('awaitingFirst')
+  if (!publish.active) return phase('paused')
+  if (publish.publishing) return phase('publishing')
+  if (publish.mergedCatalog) {
+    if (publish.queuedRequests > 0) return phase('queued')
+    return phase(publish.pending ? 'unpublished' : 'upToDate')
+  }
   if (publish.pending)
     return { phase: 'pending', seconds: secondsUntil(publish.nextPublishAt, now) }
-  return { phase: 'upToDate', seconds: null }
+  return phase('upToDate')
+}
+
+const REQUEST_STATE_TONES: Record<HubrisePublishRequestState, ChipTone> = {
+  QUEUED: 'info',
+  HELD: 'warning',
+  PUBLISHED: 'success',
+  FAILED: 'danger',
+}
+
+export interface PublishRequestView {
+  tone: ChipTone
+  stateKey: string
+  originKey: string
+  /** The i18n key of why it waits or failed, null when it did neither. */
+  reasonKey: string | null
+  reasonParams: Record<string, string>
+}
+
+const REQUEST_ORIGINS: readonly string[] = ['pos', 'pos_export']
+const HELD_REASONS: readonly string[] = ['first_publish', 'removals']
+
+/** How the panel tells the last publish request: a chip for its state, where it came from and why it stopped. */
+export const publishRequestView = (request: HubrisePublishRequest): PublishRequestView => {
+  const origin = REQUEST_ORIGINS.includes(request.origin) ? lowerCamel(request.origin) : 'other'
+  let reasonKey: string | null = null
+  const reasonParams: Record<string, string> = {}
+  if (request.state === 'HELD') {
+    reasonKey =
+      request.reason !== null && HELD_REASONS.includes(request.reason)
+        ? `hubrise.publish.request.held.${lowerCamel(request.reason)}`
+        : 'hubrise.publish.request.held.other'
+  } else if (request.state === 'FAILED') {
+    const code = HUBRISE_PUBLISH_ERROR_CODES.find((known) => known === request.reason)
+    if (code === undefined) {
+      reasonKey = 'hubrise.publish.request.failedOther'
+      reasonParams.code = request.reason ?? ''
+    } else {
+      reasonKey = publishErrorKey(code)
+      reasonParams.detail = ''
+    }
+  }
+  return {
+    tone: REQUEST_STATE_TONES[request.state],
+    stateKey: `hubrise.publish.request.states.${request.state}`,
+    originKey: `hubrise.publish.request.origins.${origin}`,
+    reasonKey,
+    reasonParams,
+  }
 }
 
 /** Removals first: that is what the admin must read before confirming. */
@@ -692,6 +818,46 @@ export const publishVariables = (
   removeForeign: boolean,
 ): PublishVariables => ({ confirmRemovals: true, removeForeign, planHash: preview.planHash })
 
+/**
+ * The warning codes the preview explains in the admin's language; any other code is listed with the server's message
+ * under a generic heading. The merged-catalog ones each name a row the platforms will not sell.
+ */
+export const KNOWN_WARNING_CODES = [
+  'NO_POS_KEY',
+  'HIDDEN_CATEGORY',
+  'OPEN_PRICE',
+  'SOLD_BY_WEIGHT',
+  'UNPUBLISHABLE_GROUP',
+  'VAT_NOT_EXPRESSIBLE',
+  'IMAGE_FAILED',
+] as const
+
+export interface WarningGroup {
+  code: string
+  /** The i18n key of the heading (pluralised by the number of issues). */
+  key: string
+  /** The rows waiting for a manual link on the catalog sync page. */
+  linkToCatalogSync: boolean
+  issues: HubriseCatalogIssue[]
+}
+
+/** The warnings of a preview, one group per code, the known codes first in their order, then the others as they came. */
+export const groupWarnings = (warnings: readonly HubriseCatalogIssue[]): WarningGroup[] => {
+  const known = KNOWN_WARNING_CODES as readonly string[]
+  const codes = [...new Set(warnings.map((issue) => issue.code))].toSorted((a, b) => {
+    const rank = (code: string) => (known.includes(code) ? known.indexOf(code) : known.length)
+    return rank(a) - rank(b)
+  })
+  return codes.map((code) => ({
+    code,
+    key: known.includes(code)
+      ? `hubrise.preview.warningCodes.${lowerCamel(code)}`
+      : 'hubrise.preview.warningCodes.other',
+    linkToCatalogSync: code === 'NO_POS_KEY',
+    issues: warnings.filter((issue) => issue.code === code),
+  }))
+}
+
 // ─── Import ─────────────────────────────────────────────────────────────────────
 
 export interface ImportChangeGroup {
@@ -720,7 +886,8 @@ export const groupImportChanges = (changes: readonly HubriseCatalogChange[]): Im
 
 // ─── Settings ───────────────────────────────────────────────────────────────────
 
-export const CATALOG_LANGUAGES = ['fr', 'en', 'nl', 'zh'] as const
+/** Chinese is the webshop's alone: it is never sent to HubRise. */
+export const CATALOG_LANGUAGES = ['fr', 'en', 'nl'] as const
 
 export interface HubriseSettingsForm {
   catalogLanguage: string
@@ -762,6 +929,7 @@ export const settingsPatch = (
 
 export type HubriseToggleId =
   | 'pushOrders'
+  | 'relayOrders'
   | 'syncStatus'
   | 'syncInventory'
   | 'syncCustomers'
@@ -799,6 +967,7 @@ export const toggleRows = (status: HubriseStatus): HubriseToggleRow[] => {
           params: { count: status.unlinkedProducts },
         })
       : row('pushOrders', status.features.pushOrders),
+    row('relayOrders', status.features.relayOrders),
     row('syncStatus', status.features.syncStatus),
     row('syncCustomers', status.syncCustomers),
     row('syncInventory', status.features.syncInventory),
@@ -813,6 +982,135 @@ export const toggleRows = (status: HubriseStatus): HubriseToggleRow[] => {
   if (direction === 'PUBLISH') rows.push(row('publishImages', status.publish.publishImages))
   return rows
 }
+
+// ─── Order relay ────────────────────────────────────────────────────────────────
+
+/** At most this many refs per list, of at most this many characters (pili-api refuses more). */
+export const RELAY_REFS_MAX = 20
+export const RELAY_REF_MAX_LENGTH = 100
+
+export type RelayRefList = 'relayCashRefs' | 'relayCardRefs' | 'relayOwnDeliveryRefs'
+
+export const RELAY_REF_LISTS: readonly RelayRefList[] = [
+  'relayCashRefs',
+  'relayCardRefs',
+  'relayOwnDeliveryRefs',
+]
+
+/**
+ * The values of the go-live checklist (bridge configuration, pili-api docs/hubrise/OVERVIEW.md): the cash payment ref
+ * `CASH`, no card ref until a bridge has a card paid at the door, the `own_delivery` service type ref. The same refs are
+ * set in every bridge.
+ */
+export const RELAY_RECOMMENDED: Record<RelayRefList, readonly string[]> = {
+  relayCashRefs: ['CASH'],
+  relayCardRefs: [],
+  relayOwnDeliveryRefs: ['own_delivery'],
+}
+
+export type RelayForm = Record<RelayRefList, string>
+
+/** The refs typed in one field, split on commas and new lines, trimmed, each once (pili-api ignores case). */
+export const parseRefList = (text: string): string[] => {
+  const seen = new Set<string>()
+  const refs: string[] = []
+  for (const part of text.split(/[,\n]/u)) {
+    const ref = part.trim()
+    if (ref === '' || seen.has(ref.toLowerCase())) continue
+    seen.add(ref.toLowerCase())
+    refs.push(ref)
+  }
+  return refs
+}
+
+export const formatRefList = (refs: readonly string[]): string => refs.join(', ')
+
+export const relayFormFrom = (status: HubriseStatus): RelayForm => ({
+  relayCashRefs: formatRefList(status.relayCashRefs),
+  relayCardRefs: formatRefList(status.relayCardRefs),
+  relayOwnDeliveryRefs: formatRefList(status.relayOwnDeliveryRefs),
+})
+
+/** The form filled with the recommended values. */
+export const recommendedRelayForm = (): RelayForm => ({
+  relayCashRefs: formatRefList(RELAY_RECOMMENDED.relayCashRefs),
+  relayCardRefs: formatRefList(RELAY_RECOMMENDED.relayCardRefs),
+  relayOwnDeliveryRefs: formatRefList(RELAY_RECOMMENDED.relayOwnDeliveryRefs),
+})
+
+/** Why a list cannot be saved, as an i18n key; null when it can. */
+export const relayRefsError = (text: string): string | null => {
+  const refs = parseRefList(text)
+  if (refs.length > RELAY_REFS_MAX) return 'hubrise.relay.errors.tooMany'
+  if (refs.some((ref) => ref.length > RELAY_REF_MAX_LENGTH)) return 'hubrise.relay.errors.tooLong'
+  return null
+}
+
+/** The lists that differ from the stored ones (an empty field clears the list). */
+export const relayPatch = (status: HubriseStatus, form: RelayForm): HubriseSettingsInput => {
+  const patch: HubriseSettingsInput = {}
+  for (const list of RELAY_REF_LISTS) {
+    const refs = parseRefList(form[list])
+    if (JSON.stringify(refs) !== JSON.stringify(status[list])) patch[list] = refs
+  }
+  return patch
+}
+
+/** The own-delivery list is empty: an Uber Eats or Just Eat delivery with an address is read as the restaurant's own. */
+export const relayNeedsOwnDeliveryRefs = (status: HubriseStatus): boolean =>
+  status.features.relayOrders && status.relayOwnDeliveryRefs.length === 0
+
+// ─── Opening hours ──────────────────────────────────────────────────────────────
+
+export type OpeningHoursState =
+  | 'off'
+  | 'importMode'
+  | 'inactive'
+  | 'error'
+  | 'pending'
+  | 'paused'
+  | 'inSync'
+
+const OPENING_HOURS_TONES: Record<OpeningHoursState, ChipTone> = {
+  off: 'neutral',
+  importMode: 'neutral',
+  inactive: 'warning',
+  error: 'danger',
+  pending: 'info',
+  paused: 'warning',
+  inSync: 'success',
+}
+
+export interface OpeningHoursView {
+  state: OpeningHoursState
+  tone: ChipTone
+  key: string
+}
+
+/** Where the opening hours sync stands, the most pressing first: a failure before a change waiting, before a pause. */
+export const openingHoursView = (status: HubriseStatus): OpeningHoursView => {
+  const hours = status.openingHours
+  let state: OpeningHoursState = 'inSync'
+  if (!hours.enabled) state = 'off'
+  else if (status.catalogDirection === 'IMPORT') state = 'importMode'
+  else if (!hours.active) state = 'inactive'
+  else if (hours.lastError !== null) state = 'error'
+  else if (hours.pending) state = 'pending'
+  else if (hours.pausedAt !== null) state = 'paused'
+  return { state, tone: OPENING_HOURS_TONES[state], key: `hubrise.openingHours.states.${state}` }
+}
+
+export const OPENING_HOURS_WARNING_CODES = [
+  'HOURS_EMPTY_WEEK',
+  'HOURS_INVALID_SLOT',
+  'HOURS_CUTOFF_UNREADABLE',
+] as const
+
+/** The i18n key of an opening hours warning; unknown codes get a generic one (the server's message follows it). */
+export const openingHoursWarningKey = (code: string): string =>
+  (OPENING_HOURS_WARNING_CODES as readonly string[]).includes(code)
+    ? `hubrise.openingHours.warnings.${lowerCamel(code)}`
+    : 'hubrise.openingHours.warnings.other'
 
 // ─── OAuth return ───────────────────────────────────────────────────────────────
 

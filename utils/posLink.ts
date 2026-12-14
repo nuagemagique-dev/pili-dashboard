@@ -44,3 +44,92 @@ export const createTokenErrorKey = (error: unknown): string =>
   gqlErrorCodes(error).includes('USER_ERROR')
     ? 'posLink.errors.invalidLabel'
     : 'posLink.errors.createFailed'
+
+/*
+ * The webshop orders on the POS link (posLinkWebshopSettings / updatePosLinkWebshopSettings): the shop's own
+ * orders go to the POS feed and the statuses the POS pushes drive them. Off by default, and never on together
+ * with the HubRise order push (HUBRISE_RELAY_CONFLICT). The charge keys say which POS charge item the delivery
+ * fee and the online payment fee become.
+ */
+export interface PosLinkWebshopSettings {
+  enabled: boolean
+  since: string | null
+  deliveryChargeKey: string | null
+  paymentFeeChargeKey: string | null
+  otherChargeKey: string | null
+  effectiveDeliveryChargeKey: string | null
+  effectivePaymentFeeChargeKey: string | null
+  ordersWithUnkeyedCharges: number
+}
+
+/** Null leaves a setting as it is; an empty charge key clears it. */
+export interface PosLinkWebshopSettingsInput {
+  enabled?: boolean
+  deliveryChargeKey?: string
+  paymentFeeChargeKey?: string
+  otherChargeKey?: string
+}
+
+export const CHARGE_KEY_FIELDS = [
+  'deliveryChargeKey',
+  'paymentFeeChargeKey',
+  'otherChargeKey',
+] as const
+
+export type ChargeKeyField = (typeof CHARGE_KEY_FIELDS)[number]
+
+export type ChargeKeyForm = Record<ChargeKeyField, string>
+
+/** The server refuses a key over 200 characters. */
+export const CHARGE_KEY_MAX = 200
+
+export const chargeFormFrom = (settings: PosLinkWebshopSettings): ChargeKeyForm => ({
+  deliveryChargeKey: settings.deliveryChargeKey ?? '',
+  paymentFeeChargeKey: settings.paymentFeeChargeKey ?? '',
+  otherChargeKey: settings.otherChargeKey ?? '',
+})
+
+/** The message key for a charge key the server would refuse, or '' when it is fine. */
+export const chargeKeyError = (value: string): string => {
+  if (value.trim().length > CHARGE_KEY_MAX) return 'posLink.webshop.errors.keyTooLong'
+  if (value.includes('\u0000')) return 'posLink.webshop.errors.keyInvalid'
+  return ''
+}
+
+/** The changed charge keys only, trimmed; an emptied key is sent as '' (cleared). */
+export const chargePatch = (
+  settings: PosLinkWebshopSettings,
+  form: ChargeKeyForm,
+): PosLinkWebshopSettingsInput => {
+  const input: PosLinkWebshopSettingsInput = {}
+  for (const field of CHARGE_KEY_FIELDS) {
+    const value = form[field].trim()
+    if (value !== (settings[field] ?? '')) input[field] = value
+  }
+  return input
+}
+
+/**
+ * off: the webshop orders do not go to the POS. attention: they do, but a fee has no POS key (the POS holds
+ * such an order for review) or some did in the last 7 days. on: they do and every fee has a key.
+ */
+export type WebshopLinkPhase = 'off' | 'attention' | 'on'
+
+export const webshopLinkPhase = (settings: PosLinkWebshopSettings): WebshopLinkPhase => {
+  if (!settings.enabled) return 'off'
+  if (
+    settings.ordersWithUnkeyedCharges > 0 ||
+    settings.effectiveDeliveryChargeKey === null ||
+    settings.effectivePaymentFeeChargeKey === null
+  )
+    return 'attention'
+  return 'on'
+}
+
+/** The message key for a failed updatePosLinkWebshopSettings. */
+export const webshopErrorKey = (error: unknown): string => {
+  const codes = gqlErrorCodes(error)
+  if (codes.includes('HUBRISE_RELAY_CONFLICT')) return 'posLink.webshop.errors.relayConflict'
+  if (codes.includes('USER_ERROR')) return 'posLink.webshop.errors.keyInvalid'
+  return 'posLink.webshop.errors.saveFailed'
+}

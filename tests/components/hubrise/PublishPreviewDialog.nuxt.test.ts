@@ -6,7 +6,7 @@ import type * as VueI18NModule from 'vue-i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { clearNuxtState } from '#imports'
+import { clearNuxtState, useHubriseStatusState } from '#imports'
 import { gqlFailure, makePreview, makePublishChange, makeStatus } from '../../fixtures/hubrise'
 import { bodyButton, bodyInput, bodySelector, bodyText } from '../../helpers/dom'
 import { hubriseApi } from '../../helpers/hubriseApi'
@@ -203,6 +203,42 @@ describe('the plan', () => {
       'Ramen has no code',
     )
     expect(confirmButton()!.disabled).toBe(false)
+  })
+
+  it('groups the warnings by code and sends the rows without a POS key to the catalog sync', async () => {
+    api.answer('PreviewHubriseCatalogPublish', {
+      previewHubriseCatalogPublish: makePreview({
+        warnings: [
+          { code: 'OPEN_PRICE', key: 'pos-i7', message: 'the product Wok has an open price' },
+          { code: 'NO_POS_KEY', key: 'p1', message: 'the product Ramen has no POS key yet' },
+          { code: 'NO_POS_KEY', key: 'p2', message: 'the product Udon has no POS key yet' },
+        ],
+      }),
+    })
+    await mountDialog()
+    const groups = [...document.body.querySelectorAll('[data-warning]')]
+    expect(groups.map((group) => group.getAttribute('data-warning'))).toEqual([
+      'NO_POS_KEY',
+      'OPEN_PRICE',
+    ])
+    expect(groups[0]!.textContent).toContain('hubrise.preview.warningCodes.noPosKey{"count":2}#2')
+    expect(groups[0]!.textContent).toContain('the product Udon has no POS key yet')
+    expect(groups[0]!.querySelector('a')!.getAttribute('href')).toMatch(/\/catalog-sync$/u)
+    expect(groups[1]!.querySelector('a')).toBeNull()
+    expect(confirmButton()!.disabled).toBe(false)
+  })
+
+  it('explains the first publish of the merged catalog: the refs become the POS keys', async () => {
+    useHubriseStatusState().setStatus(
+      makeStatus({ catalogDirection: 'PUBLISH', publish: { mergedCatalog: true } }),
+    )
+    api.answer('PreviewHubriseCatalogPublish', {
+      previewHubriseCatalogPublish: makePreview({ firstPublish: true }),
+    })
+    await mountDialog()
+    expect(bodySelector('[data-testid="hubrise-preview-first"]')!.textContent).toContain(
+      'hubrise.preview.firstPublishMerged',
+    )
   })
 
   it('shows the blockers and disables the confirmation', async () => {

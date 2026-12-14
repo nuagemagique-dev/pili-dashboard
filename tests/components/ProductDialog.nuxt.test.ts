@@ -271,3 +271,181 @@ describe('ProductDialog: HubRise', () => {
     expect(bodyText()).toContain('hubrise.errors.managed')
   })
 })
+
+describe('ProductDialog: VAT letters and the POS (catalog sync)', () => {
+  const catalogProduct = (extra: Record<string, unknown> = {}) =>
+    makeProduct({
+      id: 'p-1',
+      name: 'Saumon',
+      vatCategory: 'food',
+      translations: [{ language: 'fr', name: 'Saumon', description: null }],
+      choiceGroups: [
+        group('g-1', 'Base', [
+          { ...choice('c-rice', 'g-1', 'Riz'), isAvailable: false },
+          { ...choice('c-salad', 'g-1', 'Salade'), isAvailable: true },
+        ]),
+      ],
+      posKey: 'pos-i12',
+      kind: 'product',
+      active: true,
+      onPos: true,
+      sortOrder: 3,
+      vatEatIn: 'A',
+      vatTakeaway: 'A',
+      vatEatInRate: '21',
+      vatTakeawayRate: '21',
+      vatReviewNeeded: false,
+      ...extra,
+    } as never)
+
+  const mountCatalog = async (
+    props: Record<string, unknown> = { product: catalogProduct(), mode: 'edit' },
+  ) => {
+    const Dialog = (await import('~/components/ProductDialog.vue')).default
+    const wrapper = await mountSuspended(Dialog, { props: { catalogFields: true, ...props } })
+    await settle()
+    return { wrapper, vm: wrapper.vm as unknown as DialogVm & EditVm }
+  }
+
+  interface EditVm {
+    editedProduct: Record<string, unknown>
+    vatConfirmed: boolean
+  }
+
+  const updateInput = (wrapper: Awaited<ReturnType<typeof mountCatalog>>['wrapper']) => {
+    const vm = wrapper.vm as unknown as DialogVm
+    expect(vm.validationErrors).toEqual([])
+    return (wrapper.emitted('update')![0]![0] as unknown as { input: Record<string, unknown> })
+      .input
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('keeps the legacy VAT category on a server without the letters', async () => {
+    const Dialog = (await import('~/components/ProductDialog.vue')).default
+    await mountSuspended(Dialog, { props: { product: catalogProduct(), mode: 'edit' } })
+    await settle()
+    expect(bodySelector('[data-testid="product-vat-letters"]')).toBeNull()
+    expect(bodySelector('[data-testid="product-pos"]')).toBeNull()
+    expect(bodyText()).toContain('products.vatCategory.label')
+  })
+
+  it('shows the two letters, the POS key, the rates and the POS switches', async () => {
+    await mountCatalog()
+    expect(bodySelector('[data-testid="product-vat-letters"]')).not.toBeNull()
+    expect(bodyText()).not.toContain('products.vatCategory.label')
+    expect(bodySelector('[data-testid="product-pos-key"]')!.textContent.trim()).toBe('pos-i12')
+    expect(bodySelector('[data-testid="product-vat-rates"]')!.textContent).toContain(
+      'products.catalog.ratesValue{"eatIn":"21","takeaway":"21"}',
+    )
+    expect(bodySelector('[data-testid="product-on-pos"]')!.getAttribute('aria-checked')).toBe(
+      'true',
+    )
+    expect(bodySelector('[data-testid="product-vat-review"]')).toBeNull()
+  })
+
+  it('marks a sold-out option', async () => {
+    await mountCatalog()
+    expect(document.body.querySelectorAll('[data-testid="choice-sold-out"]')).toHaveLength(1)
+  })
+
+  it('creates food with B eaten in and C taken away, sold on the POS, without the legacy category', async () => {
+    const onCreate = vi.fn(() => Promise.resolve(null))
+    const { vm } = await mountCatalog({ mode: 'create', onCreate })
+    expect(vm.editedProduct).toMatchObject({
+      vatEatIn: 'B',
+      vatTakeaway: 'C',
+      onPos: true,
+      sortOrder: 0,
+    })
+    expect(vm.editedProduct).not.toHaveProperty('vatCategory')
+    expect(bodySelector('[data-testid="product-pos-key"]')!.textContent).toContain(
+      'products.catalog.noPosKey',
+    )
+    expect(bodySelector('[data-testid="product-unlink"]')).toBeNull()
+  })
+
+  it('sends no letters when only something else changed, so a review is never cleared by accident', async () => {
+    const { wrapper, vm } = await mountCatalog({
+      product: catalogProduct({ vatReviewNeeded: true }),
+      mode: 'edit',
+    })
+    expect(bodySelector('[data-testid="product-vat-review"]')).not.toBeNull()
+    vm.editedProduct.price = '12'
+    await vm.saveChanges()
+    const input = updateInput(wrapper)
+    expect(input).not.toHaveProperty('vatEatIn')
+    expect(input).not.toHaveProperty('vatTakeaway')
+    expect(input).not.toHaveProperty('vatCategory')
+    expect(input).toMatchObject({ onPos: true, sortOrder: 3 })
+  })
+
+  it('sends both letters once the owner confirmed them', async () => {
+    const { wrapper, vm } = await mountCatalog({
+      product: catalogProduct({ vatReviewNeeded: true }),
+      mode: 'edit',
+    })
+    vm.vatConfirmed = true
+    await vm.saveChanges()
+    expect(updateInput(wrapper)).toMatchObject({ vatEatIn: 'A', vatTakeaway: 'A' })
+  })
+
+  it('sends both letters when one changed', async () => {
+    const { wrapper, vm } = await mountCatalog()
+    vm.editedProduct.vatTakeaway = 'C'
+    vm.editedProduct.onPos = false
+    await vm.saveChanges()
+    expect(updateInput(wrapper)).toMatchObject({ vatEatIn: 'A', vatTakeaway: 'C', onPos: false })
+  })
+
+  it('refuses a missing letter and a negative POS order', async () => {
+    const { wrapper, vm } = await mountCatalog()
+    vm.editedProduct.vatEatIn = ''
+    vm.editedProduct.sortOrder = -1
+    await vm.saveChanges()
+    expect(vm.validationErrors).toEqual(
+      expect.arrayContaining(['validation.vatLettersRequired', 'validation.sortOrderInvalid']),
+    )
+    expect(wrapper.emitted('update')).toBeUndefined()
+  })
+
+  it('refuses an emptied POS order instead of sending it', async () => {
+    const { wrapper, vm } = await mountCatalog()
+    vm.editedProduct.sortOrder = ''
+    await vm.saveChanges()
+    expect(vm.validationErrors).toContain('validation.sortOrderInvalid')
+    expect(wrapper.emitted('update')).toBeUndefined()
+  })
+
+  it('unlinks a product that came from the POS after a confirmation', async () => {
+    h.gqlFetch.mockImplementation(() => Promise.resolve({ unlinkCatalogEntity: true }))
+    const { wrapper } = await mountCatalog()
+    bodySelector('[data-testid="product-unlink"]')!.click()
+    await settle()
+    bodySelector('[data-testid="product-unlink-confirm"]')!.click()
+    await settle()
+    expect(sentMutations()).toEqual([{ name: 'unlinkCatalogEntity', variables: { id: 'p-1' } }])
+    expect(wrapper.emitted('unlinked')).toEqual([['p-1']])
+    expect(bodySelector('[data-testid="product-pos-key"]')!.textContent).toContain(
+      'products.catalog.noPosKey',
+    )
+    expect(bodySelector('[data-testid="product-unlink"]')).toBeNull()
+  })
+
+  it('says when unlinking failed and keeps the key', async () => {
+    h.gqlFetch.mockRejectedValue(gqlFailure('INTERNAL'))
+    await mountCatalog()
+    bodySelector('[data-testid="product-unlink"]')!.click()
+    await settle()
+    bodySelector('[data-testid="product-unlink-confirm"]')!.click()
+    await settle()
+    expect(bodySelector('[data-testid="product-pos-key"]')!.textContent.trim()).toBe('pos-i12')
+  })
+
+  it('offers no unlink for a product made in the dashboard', async () => {
+    await mountCatalog({ product: catalogProduct({ posKey: 'd-8f2c' }), mode: 'edit' })
+    expect(bodySelector('[data-testid="product-unlink"]')).toBeNull()
+  })
+})

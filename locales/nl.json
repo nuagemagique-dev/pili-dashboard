@@ -59,7 +59,8 @@
       "groupName": "Naam van de groep",
       "choicesTitle": "Opties",
       "minSelections": "Min. selecties",
-      "maxSelections": "Max. selecties"
+      "maxSelections": "Max. selecties",
+      "soldOut": "Uitverkocht"
     },
     "vatCategory": {
       "label": "BTW-categorie",
@@ -85,6 +86,37 @@
       "publishedAt": "Gepubliceerd op {time}",
       "neverPublished": "Nog niet gepubliceerd",
       "publishNow": "Publicatie openen"
+    },
+    "vat": {
+      "eatIn": "Btw ter plaatse",
+      "takeaway": "Btw afhalen en bezorgen",
+      "help": "Eten: B ter plaatse, C om mee te nemen. Drank: A ter plaatse; om mee te nemen C zonder alcohol en A met alcohol.",
+      "review": "Deze btw-letters werden geraden uit de oude categorie. Controleer ze: een frisdrank om mee te nemen is C.",
+      "reviewConfirm": "Ik heb de btw van dit product gecontroleerd",
+      "letters": {
+        "rate": "{letter}: {rate} %",
+        "outOfScope": "{letter}: buiten het btw-toepassingsgebied"
+      }
+    },
+    "catalog": {
+      "title": "POS",
+      "posKey": "POS-sleutel",
+      "noPosKey": "Nog niet gekoppeld aan de POS",
+      "rates": "Toegepaste tarieven",
+      "ratesValue": "{eatIn} % ter plaatse, {takeaway} % om mee te nemen",
+      "onPos": "Verkocht op de POS",
+      "sortOrder": "Volgorde op de POS",
+      "unlink": "Loskoppelen van de POS",
+      "unlinkHint": "Gebruik dit na een verkeerde koppeling: het product en zijn opties verliezen hun POS-sleutel en wachten op een nieuwe koppeling op de pagina Catalogussynchronisatie.",
+      "unlinkConfirm": "Ja, loskoppelen",
+      "unlinked": "Product losgekoppeld van de POS",
+      "unlinkFailed": "Het product kon niet losgekoppeld worden.",
+      "badges": {
+        "charge": "POS-toeslag",
+        "retired": "Teruggetrokken",
+        "vatReview": "Btw te controleren",
+        "notOnPos": "Niet op de POS"
+      }
     }
   },
   "orders": {
@@ -406,7 +438,8 @@
     "hubrise": "HubRise",
     "terminals": "Terminals",
     "stats": "Statistieken",
-    "posLink": "POS-sleutels"
+    "posLink": "POS-koppeling",
+    "catalogSync": "Catalogussynchronisatie"
   },
   "settings": {
     "security": {
@@ -539,7 +572,9 @@
     "vatCategoryRequired": "BTW-categorie is vereist en moet zijn: voeding, drank, nultarief of buiten toepassingsgebied",
     "choiceGroupNameRequired": "Groep #{index} moet minstens één naam hebben",
     "choiceGroupRangeInvalid": "Groep #{index} heeft ongeldige min/max-waarden",
-    "choiceSaveFailed": "De groepen/opties van het product konden niet worden opgeslagen"
+    "choiceSaveFailed": "De groepen/opties van het product konden niet worden opgeslagen",
+    "vatLettersRequired": "Kies de btw ter plaatse en om mee te nemen.",
+    "sortOrderInvalid": "De volgorde op de POS is een geheel getal vanaf 0."
   },
   "notifications": {
     "productCreated": "Product succesvol aangemaakt",
@@ -610,7 +645,7 @@
   },
   "hubrise": {
     "title": "HubRise",
-    "description": "Het dashboard is de enige bron van het menu. HubRise ontvangt het en geeft het door aan de kassa.",
+    "description": "Het menu wordt gedeeld door het dashboard en de POS. HubRise ontvangt het en geeft het door aan de bezorgplatforms (Deliveroo, Uber Eats, Just Eat).",
     "loading": "HubRise laden...",
     "loadFailed": "De HubRise-status kon niet worden gelezen.",
     "notAvailable": "HubRise is niet geconfigureerd op deze server.",
@@ -632,7 +667,7 @@
       "authError": "HubRise weigert de toegang sinds {since}. Verbind het account opnieuw.",
       "relinkRequired": "De productkoppelingen horen bij een andere catalogus. Vergeet ze om opnieuw te beginnen.",
       "reconnectForWrite": "De verbinding kan de catalogus niet schrijven. Verbind HubRise opnieuw om die toestemming te geven.",
-      "accountCatalog": "Deze catalogus wordt op accountniveau gedeeld in HubRise: hij kan hier niet worden gepubliceerd.",
+      "accountCatalog": "HubRise weigerde de laatste publicatie: deze catalogus hoort bij het HubRise-account, niet bij de vestiging. Gebruik een catalogus van de vestiging of verbind met accounttoegang.",
       "pendingReview": "Een import wacht op uw goedkeuring.",
       "externalChange": "De catalogus is op {at} in HubRise gewijzigd. De volgende publicatie overschrijft die wijzigingen.",
       "removalsConfirm": "Deze publicatie verwijdert items in HubRise. Een getypte bevestiging is vereist.",
@@ -661,7 +696,9 @@
       "publishBlocked": "De publicatie is geblokkeerd: los eerst de gemelde punten op.",
       "publishPendingChanges": "Menuwijzigingen worden nog verwerkt. Probeer het zo opnieuw.",
       "rateLimited": "HubRise beperkt het aantal verzoeken. Probeer het over {seconds} s opnieuw.",
-      "emptyMenu": "Het menu is leeg: er valt niets te publiceren."
+      "emptyMenu": "Het menu is leeg: er valt niets te publiceren.",
+      "catalogSyncActive": "De POS synchroniseert het menu al met het dashboard: importeren uit HubRise kan niet meer.",
+      "relayConflict": "Twee manieren om bestellingen naar de POS te sturen kunnen niet samen aan staan. Zet eerst de andere uit."
     },
     "publish": {
       "errors": {
@@ -674,14 +711,18 @@
         "unavailable": "HubRise is niet beschikbaar, automatische nieuwe poging. {detail}",
         "auth": "HubRise weigerde de toegang. Verbind het account opnieuw."
       },
-      "intro": "Elke menuwijziging wordt naar de HubRise-catalogus gepubliceerd. De kassa leest die catalogus.",
+      "intro": "Elke wijziging van het menu wordt gepubliceerd naar de HubRise-catalogus, die de bezorgplatforms ontvangen.",
       "statusTitle": "Publicatie",
       "phase": {
         "awaitingFirst": "Eerste publicatie nog te doen",
         "paused": "Gepauzeerd",
         "publishing": "Bezig met publiceren",
         "pending": "Wijzigingen in afwachting",
-        "upToDate": "Up-to-date"
+        "upToDate": "Up-to-date",
+        "heldFirst": "Eerste publicatie te bevestigen",
+        "heldRemovals": "Verwijderingen te bevestigen",
+        "queued": "Verzoek in de wachtrij",
+        "unpublished": "Niet-gepubliceerde wijzigingen"
       },
       "nextIn": "Volgende publicatie over {time}",
       "nextUnknown": "Volgende publicatie binnenkort",
@@ -692,7 +733,38 @@
       "productsCount": "{published} gepubliceerd, {pending} in afwachting",
       "previewButton": "Voorbeeld en publicatie",
       "queued": "Publicatie in de wachtrij",
-      "published": "Menu gepubliceerd"
+      "published": "Menu gepubliceerd",
+      "introMerged": "De POS en het dashboard delen het menu. Het wordt naar HubRise gepubliceerd met de POS-sleutels, alleen op verzoek: \"Catalogus exporteren\" op de POS, of de knop hieronder.",
+      "hint": {
+        "heldFirst": "Het menu dat met de POS gedeeld wordt, is nog niet gepubliceerd. Open de voorvertoning, controleer de referenties (de POS-sleutels) en bevestig. Tot dan wordt niets naar HubRise gestuurd.",
+        "heldRemovals": "Het laatste verzoek verwijdert veel producten uit HubRise. Open de voorvertoning en bevestig om het te publiceren.",
+        "queued": "{count} publicatieverzoek in de wachtrij, binnen enkele seconden gepubliceerd. | {count} publicatieverzoeken in de wachtrij, binnen enkele seconden gepubliceerd.",
+        "unpublished": "Het menu is gewijzigd sinds de laatste publicatie. Publiceer vanaf de POS of met de knop hieronder."
+      },
+      "queuedRequests": "Verzoeken in de wachtrij",
+      "request": {
+        "title": "Laatste verzoek",
+        "states": {
+          "QUEUED": "In de wachtrij",
+          "HELD": "Wacht",
+          "PUBLISHED": "Gepubliceerd",
+          "FAILED": "Mislukt"
+        },
+        "origins": {
+          "pos": "Vanaf de POS",
+          "posExport": "Export van de POS",
+          "other": "Andere herkomst"
+        },
+        "held": {
+          "firstPublish": "Het wacht op de bevestiging van de eerste publicatie, hier.",
+          "removals": "Het verwijdert veel producten en wacht op uw bevestiging, hier.",
+          "other": "Het wacht op een actie in het dashboard."
+        },
+        "failedOther": "HubRise weigerde de publicatie ({code}).",
+        "requestedAt": "Gevraagd op",
+        "publishedAt": "Gepubliceerd op",
+        "changesVersion": "Menuversie"
+      }
     },
     "direction": {
       "title": "Richting van de catalogus",
@@ -800,13 +872,26 @@
       "typedPrompt": "Typ dat aantal om het verwijderen van {count} items te bevestigen.",
       "typedLabel": "Bevestiging",
       "confirm": "Publiceren",
-      "confirmFirst": "Het menu publiceren"
+      "confirmFirst": "Het menu publiceren",
+      "firstPublishMerged": "Eerste publicatie van het menu dat met de POS gedeeld wordt: de HubRise-referenties worden de POS-sleutels, en de oude referenties worden verwijderd.",
+      "openCatalogSync": "Koppel deze items op de pagina Catalogussynchronisatie",
+      "warningCodes": {
+        "noPosKey": "{count} item zonder POS-sleutel, niet gepubliceerd | {count} items zonder POS-sleutel, niet gepubliceerd",
+        "hiddenCategory": "{count} categorie verborgen op de website en op de POS, niet gepubliceerd | {count} categorieën verborgen op de website en op de POS, niet gepubliceerd",
+        "openPrice": "{count} product met vrije prijs, niet gepubliceerd: een platform heeft een vaste prijs nodig | {count} producten met vrije prijs, niet gepubliceerd: een platform heeft een vaste prijs nodig",
+        "soldByWeight": "{count} product verkocht per gewicht, niet gepubliceerd: een platform heeft een vaste prijs nodig | {count} producten verkocht per gewicht, niet gepubliceerd: een platform heeft een vaste prijs nodig",
+        "unpublishableGroup": "{count} optiegroep die niet gepubliceerd kan worden | {count} optiegroepen die niet gepubliceerd kunnen worden",
+        "vatNotExpressible": "{count} product buiten het btw-toepassingsgebied, gepubliceerd zonder tarief | {count} producten buiten het btw-toepassingsgebied, gepubliceerd zonder tarief",
+        "imageFailed": "{count} afbeelding niet verzonden | {count} afbeeldingen niet verzonden",
+        "other": "{count} andere waarschuwing | {count} andere waarschuwingen"
+      }
     },
     "entities": {
       "CATEGORY": "Categorie",
       "PRODUCT": "Product",
       "CHOICE_GROUP": "Keuzegroep",
-      "CHOICE": "Keuze"
+      "CHOICE": "Keuze",
+      "CHARGE": "Toeslag"
     },
     "connection": {
       "title": "Verbinding",
@@ -844,7 +929,8 @@
       "autoRefundOnCancel": "Automatisch terugbetalen bij annulering",
       "catalogAutoImport": "Catalogus automatisch importeren",
       "importImages": "Afbeeldingen importeren",
-      "publishImages": "Afbeeldingen publiceren"
+      "publishImages": "Afbeeldingen publiceren",
+      "relayOrders": "Bestellingen van de platforms op de POS ontvangen"
     },
     "hints": {
       "pushOrders": "Nieuwe bestellingen worden naar HubRise gestuurd.",
@@ -855,7 +941,8 @@
       "autoRefundOnCancel": "Een in HubRise geannuleerde bestelling wordt zonder handeling terugbetaald.",
       "catalogAutoImport": "Wijzigingen in de HubRise-catalogus worden zonder controle geïmporteerd.",
       "importImages": "Afbeeldingen van de HubRise-catalogus worden overgenomen.",
-      "publishImages": "Productafbeeldingen worden met het menu gepubliceerd."
+      "publishImages": "Productafbeeldingen worden met het menu gepubliceerd.",
+      "relayOrders": "Bestellingen van Deliveroo, Uber Eats en Just Eat komen op de POS binnen, en wat de POS ermee doet gaat terug naar de platforms. Kan niet samen aan staan met het verzenden van bestellingen."
     },
     "catalog": {
       "title": "Catalogus"
@@ -882,8 +969,7 @@
       "languages": {
         "fr": "Frans",
         "en": "Engels",
-        "nl": "Nederlands",
-        "zh": "Chinees"
+        "nl": "Nederlands"
       }
     },
     "outbox": {
@@ -922,6 +1008,76 @@
       "authError": "HubRise weigerde de toegang: de uitwisselingen zijn gestopt.",
       "parked": "{count} verzending naar HubRise is geblokkeerd | {count} verzendingen naar HubRise zijn geblokkeerd",
       "action": "Openen"
+    },
+    "relay": {
+      "title": "Bestellingen van de platforms",
+      "summaryOn": "Ontvangen op de POS",
+      "summaryOff": "Niet ontvangen op de POS",
+      "intro": "Deze referenties kiest u in de configuratie van elke HubRise-bridge (Deliveroo, Uber Eats, Just Eat). Gebruik overal dezelfde waarden.",
+      "ownDeliveryMissing": "Geen referentie voor eigen bezorging: een Uber Eats- of Just Eat-bestelling met een adres telt als bezorgd door het restaurant, een Deliveroo-bestelling nooit. Voeg own_delivery hier en in de bridges toe.",
+      "separator": "Gescheiden door komma's",
+      "lists": {
+        "relayCashRefs": {
+          "label": "Referenties voor contante betaling",
+          "hint": "Aanbevolen: CASH. Elke andere betaling telt als online betaald."
+        },
+        "relayCardRefs": {
+          "label": "Referenties voor kaartbetaling aan de deur",
+          "hint": "Laat leeg als geen bridge kaartbetaling bij levering heeft. Anders bijvoorbeeld CARD."
+        },
+        "relayOwnDeliveryRefs": {
+          "label": "Referenties voor bezorging door het restaurant",
+          "hint": "Aanbevolen: own_delivery, het servicetype wanneer uw eigen bezorgers leveren."
+        }
+      },
+      "useRecommended": "Aanbevolen waarden",
+      "errors": {
+        "tooMany": "Hoogstens 20 referenties.",
+        "tooLong": "Een referentie telt hoogstens 100 tekens."
+      },
+      "bridges": {
+        "title": "Configuratie van de bridges",
+        "serviceTypes": "Servicetypes: platform_delivery (bezorger van het platform), own_delivery (uw bezorgers), collection (afhalen), eat_in (ter plaatse, als de bridge het heeft).",
+        "charges": "Toeslagen: de POS-sleutel van uw bezorgkosten voor de bezorgingen van het restaurant. De kosten van het platform (service, tas, kleine bestelling, fooi) krijgen de overeenkomende POS-sleutel, anders service_fee, bag_fee, small_order_fee, tip of other_fee.",
+        "payments": "Betalingen: ONLINE voor online betaling, CASH voor contant, CARD voor een kaart aan de deur als de bridge het heeft.",
+        "accept": "Aanvaarding: op de status accepted. De POS stuurt zelf received zodra hij de bestelling heeft."
+      },
+      "attention": "{count} platformbestelling te controleren | {count} platformbestellingen te controleren",
+      "attentionHint": "Mislukte bezorging, bestelling na 5 minuten niet opgenomen door de POS, POS zonder catalogus bij de bestelling, of onbekende betaling. Controleer op de POS."
+    },
+    "openingHours": {
+      "title": "Openingsuren op de platforms",
+      "switch": "Openingsuren naar HubRise sturen",
+      "explain": "Vervangt de uren die Deliveroo, Uber Eats en Just Eat tonen door die van de website (de besteluren, anders de openingsuren). Een sluiting van vandaag pauzeert de platforms tot ze afloopt. Standaard uit.",
+      "statusTitle": "Synchronisatie",
+      "states": {
+        "off": "Uit",
+        "importMode": "Geen effect",
+        "inactive": "Wacht",
+        "error": "Mislukt",
+        "pending": "Wordt verzonden",
+        "paused": "Vandaag gesloten",
+        "inSync": "Bijgewerkt"
+      },
+      "hints": {
+        "off": "De platforms houden de uren die in HubRise zijn ingevoerd.",
+        "importMode": "HubRise is de bron van het menu: de uren worden aan de kant van HubRise beheerd.",
+        "inactive": "De integratie is gepauzeerd of de verbinding moet hersteld worden. De uren worden verzonden zodra ze hervat.",
+        "error": "De laatste verzending is mislukt. Ze wordt automatisch opnieuw geprobeerd.",
+        "pending": "Een wijziging van de uren is onderweg naar HubRise.",
+        "paused": "Een sluiting van vandaag pauzeert het aannemen van bestellingen bij HubRise.",
+        "inSync": "HubRise toont dezelfde uren als de website."
+      },
+      "pausedUntil": "Gepauzeerd tot {at}.",
+      "lastSent": "Laatst verzonden",
+      "lastChecked": "Laatst gecontroleerd",
+      "warnings": {
+        "hoursEmptyWeek": "Geen enkel tijdslot in de week: niets wordt verzonden, HubRise houdt zijn uren.",
+        "hoursInvalidSlot": "Een onleesbaar tijdslot werd weggelaten.",
+        "hoursCutoffUnreadable": "Het einde-van-de-dag-uur van HubRise is onleesbaar: 06:00 wordt gebruikt.",
+        "other": "Waarschuwing"
+      },
+      "editHours": "De uren aanpassen in de instellingen"
     }
   },
   "terminals": {
@@ -1042,8 +1198,8 @@
     "footnote": "Bedragen inclusief btw. Een kopie voor statistieken: de wettelijke referentie blijft de POS."
   },
   "posLink": {
-    "title": "POS-sleutels",
-    "description": "De sleutels waarmee de Pili-POS verbinding maakt met deze server: online bestellingen, catalogus en de nachtelijke verkoopexport. Een ingetrokken sleutel wordt meteen afgesloten. De Sunmi-handterminals hebben hun eigen pagina.",
+    "title": "POS-koppeling",
+    "description": "Wat de Pili-POS met deze server verbindt: de webshopbestellingen, de catalogus en de nachtelijke verkoopexport.",
     "loading": "Sleutels laden…",
     "loadFailed": "De sleutels konden niet worden geladen.",
     "retry": "Opnieuw proberen",
@@ -1059,7 +1215,7 @@
       "button": "Sleutel aanmaken",
       "title": "POS-sleutel aanmaken",
       "label": "Naam van de POS",
-      "labelPlaceholder": "Kassa aan de toog",
+      "labelPlaceholder": "POS aan de toog",
       "labelHint": "Geef de POS een naam om hem in de lijst te herkennen.",
       "create": "Sleutel aanmaken",
       "onceTitle": "Kopieer deze sleutel nu.",
@@ -1080,6 +1236,116 @@
       "createFailed": "De sleutel kon niet worden aangemaakt. Probeer opnieuw.",
       "notFound": "Deze sleutel bestaat niet meer.",
       "revokeFailed": "De sleutel kon niet worden ingetrokken. Probeer opnieuw."
+    },
+    "keysTitle": "POS-sleutels",
+    "keysDescription": "De sleutels waarmee de POS verbinding maakt met deze server. Een ingetrokken sleutel wordt meteen afgesloten. De Sunmi-handterminals hebben hun eigen pagina.",
+    "webshop": {
+      "title": "Webshopbestellingen op de POS",
+      "intro": "De bestellingen op uw webshop komen op de POS, en de statussen die de POS terugstuurt (aanvaard, klaar, geannuleerd) werken de bestelling bij: e-mails, meldingen en terugbetalingen volgen. Kan niet samen aan staan met het doorsturen van bestellingen via HubRise.",
+      "switch": "Webshopbestellingen naar de POS sturen",
+      "loading": "Instellingen laden…",
+      "loadFailed": "Kon de instellingen van de webshopbestellingen niet laden.",
+      "since": "Naar de POS gestuurd sinds {date}. Eerdere bestellingen worden nooit gestuurd.",
+      "offHint": "Uit. Eenmaal aan worden alleen de bestellingen vanaf dat moment gestuurd (en die van het uur ervoor die nog open zijn).",
+      "unkeyed": "{count} bestelling in de laatste 7 dagen had kosten zonder POS-artikel: de POS hield ze vast ter controle. Stel hieronder de kostenartikelen in. | {count} bestellingen in de laatste 7 dagen hadden kosten zonder POS-artikel: de POS hield ze vast ter controle. Stel hieronder de kostenartikelen in.",
+      "phase": {
+        "off": "Uit",
+        "attention": "Na te kijken",
+        "on": "Aan"
+      },
+      "charges": {
+        "title": "Kostenartikelen",
+        "intro": "De sleutel van het kostenartikel uit de POS-catalogus dat elke kost wordt. Laat leeg voor de automatische keuze. Een sleutel wordt alleen gebruikt zolang hij in de laatste POS-catalogus staat.",
+        "effective": "Nu gebruikt: {key}",
+        "noEffective": "Geen artikel gevonden: de POS houdt de bestelling vast ter controle.",
+        "deliveryChargeKey": {
+          "label": "Leveringskosten",
+          "placeholder": "Automatisch: het leveringsartikel van de POS"
+        },
+        "paymentFeeChargeKey": {
+          "label": "Kosten online betaling",
+          "placeholder": "Geen"
+        },
+        "otherChargeKey": {
+          "label": "Andere kosten",
+          "placeholder": "Geen",
+          "hint": "Gebruikt voor elke kost zonder POS-artikel, ook de twee hierboven."
+        }
+      },
+      "errors": {
+        "keyTooLong": "Een sleutel telt hoogstens 200 tekens.",
+        "keyInvalid": "Deze sleutel is niet geldig.",
+        "relayConflict": "Het doorsturen van bestellingen via HubRise staat aan. Zet het eerst uit op de HubRise-pagina.",
+        "saveFailed": "Kon niet opslaan. Probeer opnieuw."
+      }
+    }
+  },
+  "catalogSync": {
+    "title": "Catalogussynchronisatie",
+    "description": "Het menu wordt gedeeld door het dashboard en de POS: een wijziging aan de ene kant komt aan de andere kant aan. De presentatie (namen, categorieën, foto's) komt van het dashboard; prijzen, btw en de eigen instellingen van de POS komen van de POS.",
+    "loading": "Synchronisatie laden…",
+    "loadFailed": "De status van de synchronisatie kon niet gelezen worden.",
+    "retry": "Opnieuw proberen",
+    "never": "Nooit",
+    "linked": "Item gekoppeld. Nog {pending} item te koppelen. | Item gekoppeld. Nog {pending} items te koppelen.",
+    "status": {
+      "title": "Synchronisatie",
+      "phase": {
+        "beforeFirstSync": "Nog niet gestart",
+        "pending": "Items te koppelen",
+        "inSync": "Bijgewerkt"
+      },
+      "hint": {
+        "beforeFirstSync": "De POS heeft zijn eerste synchronisatie nog niet gedaan. Daarvoor wordt niets gesynchroniseerd: start \"Catalogus exporteren\" op de POS.",
+        "pending": "Sommige items konden niet automatisch gekoppeld worden. Koppel ze hieronder: zolang ze wachten, worden de wijzigingen van de POS eraan tegengehouden.",
+        "inSync": "Elk item van het menu is gekoppeld aan de POS."
+      },
+      "baselineAt": "Eerste synchronisatie",
+      "lastPosChange": "Laatste wijziging van de POS",
+      "pending": "Te koppelen",
+      "superseded": "Overschreven POS-wijzigingen (7 dagen)",
+      "version": "Menuversie"
+    },
+    "vatReview": {
+      "title": "{count} product heeft btw te controleren | {count} producten hebben btw te controleren",
+      "hint": "Hun btw-letters werden geraden uit de oude categorie (drank: A ter plaatse en afhalen). Open elk product en sla beide letters op: een frisdrank om mee te nemen is C."
+    },
+    "pending": {
+      "title": "{count} item te koppelen | {count} items te koppelen",
+      "empty": "Niets te koppelen.",
+      "hint": "Kies het overeenkomende item. Een categorie wordt gekoppeld voor haar producten, een product voor zijn opties.",
+      "side": {
+        "dashboard": "In het dashboard",
+        "pos": "Op de POS"
+      },
+      "candidates": "Mogelijke overeenkomsten",
+      "typeKey": "POS-sleutel",
+      "typeKeyPlaceholder": "pos-i123",
+      "link": "Koppelen",
+      "noCandidate": "Geen overeenkomst voorgesteld."
+    },
+    "categories": {
+      "title": "Categorieën op de website",
+      "hint": "Een categorie die de POS maakte, is verborgen op de website tot u ze toont. Verborgen categorieën staan bovenaan.",
+      "visible": "Getoond op de website",
+      "hidden": "Verborgen op de website",
+      "toggle": "{name} tonen op de website"
+    },
+    "confirm": {
+      "title": "Deze items koppelen",
+      "message": "\"{name}\" koppelen aan \"{other}\"?",
+      "rules": "De POS houdt zijn prijzen, btw-letters, code en eigen instellingen; de namen, de categorie en de foto's van het dashboard blijven behouden.",
+      "button": "Koppelen"
+    },
+    "entities": {
+      "CATEGORY": "Categorie",
+      "ITEM": "Product",
+      "GROUP": "Optiegroep",
+      "OPTION": "Optie"
+    },
+    "errors": {
+      "generic": "De bewerking is mislukt. Probeer opnieuw.",
+      "refused": "De server weigerde de bewerking."
     }
   }
 }

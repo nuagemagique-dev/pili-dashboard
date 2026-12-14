@@ -74,8 +74,10 @@ test.describe('products (desktop)', () => {
 
     await expect(page.getByRole('cell', { name: 'Maki avocat' })).toBeVisible()
     const [call] = await mock.operations('createProduct')
+    // The mock server has the catalog sync: the VAT goes as the POS letters (food: B eat-in, C takeaway).
     expect(call?.args).toMatchObject({
-      input: { categoryId: 'cat-sushi', price: 7.9, vatCategory: 'food' },
+      input: { categoryId: 'cat-sushi', price: 7.9, vatEatIn: 'B', vatTakeaway: 'C', onPos: true },
     })
+    expect(call?.args.input).not.toHaveProperty('vatCategory')
   })
 })
