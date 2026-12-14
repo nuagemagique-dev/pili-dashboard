@@ -1219,9 +1219,10 @@ const saveChanges = async () => {
     validationErrors.value.push(t('validation.vatCategoryRequired'))
   }
 
-  // POS display order: a whole number from 0
-  const rawSortOrder = editedProduct.value.sortOrder
-  if (catalogFields && (!Number.isInteger(Number(rawSortOrder)) || Number(rawSortOrder) < 0)) {
+  // POS display order: a whole number from 0 (an emptied field holds '', which Number() would read as 0 and the API
+  // refuses as an Int)
+  const rawSortOrder: unknown = editedProduct.value.sortOrder
+  if (catalogFields && (!Number.isInteger(rawSortOrder) || (rawSortOrder as number) < 0)) {
     validationErrors.value.push(t('validation.sortOrderInvalid'))
   }
 

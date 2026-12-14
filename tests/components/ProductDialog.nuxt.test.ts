@@ -411,6 +411,14 @@ describe('ProductDialog: VAT letters and the POS (catalog sync)', () => {
     expect(wrapper.emitted('update')).toBeUndefined()
   })
 
+  it('refuses an emptied POS order instead of sending it', async () => {
+    const { wrapper, vm } = await mountCatalog()
+    vm.editedProduct.sortOrder = ''
+    await vm.saveChanges()
+    expect(vm.validationErrors).toContain('validation.sortOrderInvalid')
+    expect(wrapper.emitted('update')).toBeUndefined()
+  })
+
   it('unlinks a product that came from the POS after a confirmation', async () => {
     h.gqlFetch.mockImplementation(() => Promise.resolve({ unlinkCatalogEntity: true }))
     await mountCatalog()
