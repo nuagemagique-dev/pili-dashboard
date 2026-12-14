@@ -70,7 +70,10 @@ describe('usePosLinkWebshop', () => {
     expect(result.settings.value).toBeNull()
 
     backend({ PosLinkWebshopSettings: () => ({ posLinkWebshopSettings: makeWebshopSettings() }) })
-    await result.refresh()
+    const retry = result.refresh()
+    expect(result.loading.value).toBe(true)
+    await retry
+    expect(result.loading.value).toBe(false)
     expect(result.loadError.value).toBe(false)
     expect(result.settings.value).not.toBeNull()
   })

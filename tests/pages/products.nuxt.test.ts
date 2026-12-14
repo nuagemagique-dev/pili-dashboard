@@ -59,6 +59,8 @@ vi.mock('vue-i18n', async (importOriginal) => {
 interface ProductsPageVm {
   handleCreate: (input: Record<string, unknown>) => Promise<unknown>
   handleUpdate: (request: { id: string; input: Record<string, unknown> }) => Promise<void>
+  handleUnlinked: (productId: string) => void
+  products: { id: string; posKey?: string | null }[]
 }
 
 const mountPage = async () => {
@@ -159,6 +161,19 @@ describe('products page: image upload', () => {
     h.api.mockResolvedValue({ errors: [{ message: 'file too large' }] })
     const { vm } = await mountPage()
     await expect(vm.handleCreate({ code: 'R1', image: image() })).resolves.toBeNull()
+  })
+})
+
+describe('products page: unlinking', () => {
+  it('drops the POS key from the row once the product is unlinked', async () => {
+    h.products = [
+      makeProduct({ id: 'p-1', posKey: 'pos-i12' }),
+      makeProduct({ id: 'p-2', posKey: 'pos-i13' }),
+    ]
+    const { vm } = await mountPage()
+    vm.handleUnlinked('p-1')
+    expect(vm.products.map((p) => p.posKey)).toEqual([null, 'pos-i13'])
+    h.products = []
   })
 })
 

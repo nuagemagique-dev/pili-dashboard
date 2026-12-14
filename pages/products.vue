@@ -440,6 +440,7 @@
       mode="edit"
       :catalog-fields="catalogFields"
       @update="handleUpdate"
+      @unlinked="handleUnlinked"
       @close="selectedProduct = null"
     />
   </div>
@@ -1040,6 +1041,20 @@ const handleUpdate = async (updateReq: UpdateProductRequest) => {
   } catch (err) {
     if (import.meta.dev) console.error('handleUpdate failed:', err)
     toast.add({ title: updateFailedTitle(err), color: 'error' })
+  }
+}
+
+// After an unlink the row loses its POS key (and the badges that follow from it).
+const handleUnlinked = (productId: string) => {
+  if (!dataProducts.value?.products) return
+  dataProducts.value = {
+    ...dataProducts.value,
+    products: dataProducts.value.products.map((p) =>
+      p.id === productId ? { ...p, posKey: null } : p,
+    ),
+  }
+  if (selectedProduct.value?.id === productId) {
+    selectedProduct.value = { ...selectedProduct.value, posKey: null }
   }
 }
 

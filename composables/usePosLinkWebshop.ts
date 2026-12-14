@@ -49,6 +49,7 @@ export function usePosLinkWebshop() {
   }>(UPDATE_SETTINGS)
 
   const refresh = async () => {
+    loading.value = true
     loadError.value = false
     try {
       const data = await $gqlFetch<{ posLinkWebshopSettings: PosLinkWebshopSettings } | null>(

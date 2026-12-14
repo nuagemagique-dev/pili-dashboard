@@ -683,6 +683,7 @@ const {
 const emit = defineEmits<{
   update: [updatedProduct: UpdateProductRequest]
   create: [newProduct: CreateProductInput]
+  unlinked: [productId: string]
   close: []
 }>()
 
@@ -795,6 +796,7 @@ const unlinkProduct = async () => {
   confirmingUnlink.value = false
   if (done === true) {
     unlinked.value = true
+    emit('unlinked', product.id)
     toast.add({ title: t('products.catalog.unlinked'), color: 'success' })
   } else {
     toast.add({ title: t('products.catalog.unlinkFailed'), color: 'error' })

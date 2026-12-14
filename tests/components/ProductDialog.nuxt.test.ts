@@ -421,12 +421,13 @@ describe('ProductDialog: VAT letters and the POS (catalog sync)', () => {
 
   it('unlinks a product that came from the POS after a confirmation', async () => {
     h.gqlFetch.mockImplementation(() => Promise.resolve({ unlinkCatalogEntity: true }))
-    await mountCatalog()
+    const { wrapper } = await mountCatalog()
     bodySelector('[data-testid="product-unlink"]')!.click()
     await settle()
     bodySelector('[data-testid="product-unlink-confirm"]')!.click()
     await settle()
     expect(sentMutations()).toEqual([{ name: 'unlinkCatalogEntity', variables: { id: 'p-1' } }])
+    expect(wrapper.emitted('unlinked')).toEqual([['p-1']])
     expect(bodySelector('[data-testid="product-pos-key"]')!.textContent).toContain(
       'products.catalog.noPosKey',
     )

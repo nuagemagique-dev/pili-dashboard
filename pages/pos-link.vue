@@ -52,6 +52,8 @@
         <UButton
           icon="i-lucide-plus"
           size="lg"
+          color="neutral"
+          variant="outline"
           :label="t('posLink.add.button')"
           data-testid="add-pos-link"
           @click="showAdd = true"
