@@ -894,7 +894,8 @@
       "autoRefundOnCancel": "Automatisch terugbetalen bij annulering",
       "catalogAutoImport": "Catalogus automatisch importeren",
       "importImages": "Afbeeldingen importeren",
-      "publishImages": "Afbeeldingen publiceren"
+      "publishImages": "Afbeeldingen publiceren",
+      "relayOrders": "Bestellingen van de platforms op de POS ontvangen"
     },
     "hints": {
       "pushOrders": "Nieuwe bestellingen worden naar HubRise gestuurd.",
@@ -905,7 +906,8 @@
       "autoRefundOnCancel": "Een in HubRise geannuleerde bestelling wordt zonder handeling terugbetaald.",
       "catalogAutoImport": "Wijzigingen in de HubRise-catalogus worden zonder controle geïmporteerd.",
       "importImages": "Afbeeldingen van de HubRise-catalogus worden overgenomen.",
-      "publishImages": "Productafbeeldingen worden met het menu gepubliceerd."
+      "publishImages": "Productafbeeldingen worden met het menu gepubliceerd.",
+      "relayOrders": "Bestellingen van Deliveroo, Uber Eats en Just Eat komen op de POS binnen, en wat de POS ermee doet gaat terug naar de platforms. Kan niet samen aan staan met het verzenden van bestellingen."
     },
     "catalog": {
       "title": "Catalogus"
@@ -971,6 +973,76 @@
       "authError": "HubRise weigerde de toegang: de uitwisselingen zijn gestopt.",
       "parked": "{count} verzending naar HubRise is geblokkeerd | {count} verzendingen naar HubRise zijn geblokkeerd",
       "action": "Openen"
+    },
+    "relay": {
+      "title": "Bestellingen van de platforms",
+      "summaryOn": "Ontvangen op de POS",
+      "summaryOff": "Niet ontvangen op de POS",
+      "intro": "Deze referenties kiest u in de configuratie van elke HubRise-bridge (Deliveroo, Uber Eats, Just Eat). Gebruik overal dezelfde waarden.",
+      "ownDeliveryMissing": "Geen referentie voor eigen bezorging: een Uber Eats- of Just Eat-bestelling met een adres telt als bezorgd door het restaurant, een Deliveroo-bestelling nooit. Voeg own_delivery hier en in de bridges toe.",
+      "separator": "Gescheiden door komma's",
+      "lists": {
+        "relayCashRefs": {
+          "label": "Referenties voor contante betaling",
+          "hint": "Aanbevolen: CASH. Elke andere betaling telt als online betaald."
+        },
+        "relayCardRefs": {
+          "label": "Referenties voor kaartbetaling aan de deur",
+          "hint": "Laat leeg als geen bridge kaartbetaling bij levering heeft. Anders bijvoorbeeld CARD."
+        },
+        "relayOwnDeliveryRefs": {
+          "label": "Referenties voor bezorging door het restaurant",
+          "hint": "Aanbevolen: own_delivery, het servicetype wanneer uw eigen bezorgers leveren."
+        }
+      },
+      "useRecommended": "Aanbevolen waarden",
+      "errors": {
+        "tooMany": "Hoogstens 20 referenties.",
+        "tooLong": "Een referentie telt hoogstens 100 tekens."
+      },
+      "bridges": {
+        "title": "Configuratie van de bridges",
+        "serviceTypes": "Servicetypes: platform_delivery (bezorger van het platform), own_delivery (uw bezorgers), collection (afhalen), eat_in (ter plaatse, als de bridge het heeft).",
+        "charges": "Toeslagen: de POS-sleutel van uw bezorgkosten voor de bezorgingen van het restaurant. De kosten van het platform (service, tas, kleine bestelling, fooi) krijgen de overeenkomende POS-sleutel, anders service_fee, bag_fee, small_order_fee, tip of other_fee.",
+        "payments": "Betalingen: ONLINE voor online betaling, CASH voor contant, CARD voor een kaart aan de deur als de bridge het heeft.",
+        "accept": "Aanvaarding: op de status accepted. De POS stuurt zelf received zodra hij de bestelling heeft."
+      },
+      "attention": "{count} platformbestelling te controleren | {count} platformbestellingen te controleren",
+      "attentionHint": "Mislukte bezorging, bestelling na 5 minuten niet opgenomen door de POS, POS zonder catalogus bij de bestelling, of onbekende betaling. Controleer op de POS."
+    },
+    "openingHours": {
+      "title": "Openingsuren op de platforms",
+      "switch": "Openingsuren naar HubRise sturen",
+      "explain": "Vervangt de uren die Deliveroo, Uber Eats en Just Eat tonen door die van de website (de besteluren, anders de openingsuren). Een sluiting van vandaag pauzeert de platforms tot ze afloopt. Standaard uit.",
+      "statusTitle": "Synchronisatie",
+      "states": {
+        "off": "Uit",
+        "importMode": "Geen effect",
+        "inactive": "Wacht",
+        "error": "Mislukt",
+        "pending": "Wordt verzonden",
+        "paused": "Vandaag gesloten",
+        "inSync": "Bijgewerkt"
+      },
+      "hints": {
+        "off": "De platforms houden de uren die in HubRise zijn ingevoerd.",
+        "importMode": "HubRise is de bron van het menu: de uren worden aan de kant van HubRise beheerd.",
+        "inactive": "De integratie is gepauzeerd of de verbinding moet hersteld worden. De uren worden verzonden zodra ze hervat.",
+        "error": "De laatste verzending is mislukt. Ze wordt automatisch opnieuw geprobeerd.",
+        "pending": "Een wijziging van de uren is onderweg naar HubRise.",
+        "paused": "Een sluiting van vandaag pauzeert het aannemen van bestellingen bij HubRise.",
+        "inSync": "HubRise toont dezelfde uren als de website."
+      },
+      "pausedUntil": "Gepauzeerd tot {at}.",
+      "lastSent": "Laatst verzonden",
+      "lastChecked": "Laatst gecontroleerd",
+      "warnings": {
+        "hoursEmptyWeek": "Geen enkel tijdslot in de week: niets wordt verzonden, HubRise houdt zijn uren.",
+        "hoursInvalidSlot": "Een onleesbaar tijdslot werd weggelaten.",
+        "hoursCutoffUnreadable": "Het einde-van-de-dag-uur van HubRise is onleesbaar: 06:00 wordt gebruikt.",
+        "other": "Waarschuwing"
+      },
+      "editHours": "De uren aanpassen in de instellingen"
     }
   },
   "terminals": {

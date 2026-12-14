@@ -220,6 +220,38 @@
             </div>
           </SettingsSection>
 
+          <!-- Platform orders relayed to the POS -->
+          <SettingsSection
+            v-model:open="openSections.relay"
+            :title="t('hubrise.relay.title')"
+            :summary="
+              status.features.relayOrders
+                ? t('hubrise.relay.summaryOn')
+                : t('hubrise.relay.summaryOff')
+            "
+            :dirty="false"
+          >
+            <RelayPanel
+              :status="status"
+              :busy="settings.busy.value === 'settings'"
+              @save="update"
+            />
+          </SettingsSection>
+
+          <!-- Opening hours sent to HubRise -->
+          <SettingsSection
+            v-model:open="openSections.openingHours"
+            :title="t('hubrise.openingHours.title')"
+            :summary="t(openingHoursView(status).key)"
+            :dirty="false"
+          >
+            <OpeningHoursPanel
+              :status="status"
+              :busy="settings.busy.value === 'settings'"
+              @toggle="(value) => update({ syncOpeningHours: value })"
+            />
+          </SettingsSection>
+
           <!-- Options -->
           <SettingsSection
             v-model:open="openSections.options"
@@ -356,6 +388,27 @@
             </div>
           </SettingsSection>
 
+          <!-- Platform orders the relay flagged -->
+          <div
+            v-if="status.relayAttention > 0"
+            class="p-4 rounded-[14px] bg-elevated border border-warning flex items-start gap-3"
+            data-testid="hubrise-relay-attention"
+          >
+            <UIcon name="i-lucide-triangle-alert" class="size-5 text-warning shrink-0 mt-0.5" />
+            <span class="flex-1 min-w-0 flex flex-col gap-1">
+              <span class="text-sm font-bold">{{
+                t(
+                  'hubrise.relay.attention',
+                  { count: status.relayAttention },
+                  status.relayAttention,
+                )
+              }}</span>
+              <span class="text-xs text-muted leading-snug">{{
+                t('hubrise.relay.attentionHint')
+              }}</span>
+            </span>
+          </div>
+
           <!-- Orders that need staff -->
           <NuxtLink
             v-if="status.attention > 0"
@@ -380,6 +433,8 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import CatalogDirection from '~/components/hubrise/CatalogDirection.vue'
 import HubriseBanners from '~/components/hubrise/HubriseBanners.vue'
 import ImportPanel from '~/components/hubrise/ImportPanel.vue'
+import OpeningHoursPanel from '~/components/hubrise/OpeningHoursPanel.vue'
+import RelayPanel from '~/components/hubrise/RelayPanel.vue'
 import PlatformPrices from '~/components/hubrise/PlatformPrices.vue'
 import PublishPanel from '~/components/hubrise/PublishPanel.vue'
 import SettingsSection from '~/components/SettingsSection.vue'
@@ -394,6 +449,7 @@ import {
   hubriseError,
   hubriseNavHintKey,
   oauthToast,
+  openingHoursView,
   settingsFormFrom,
   settingsPatch,
   splitBanners,
@@ -414,6 +470,8 @@ const openSections = reactive({
   connection: true,
   features: false,
   catalog: false,
+  relay: false,
+  openingHours: false,
   options: false,
   outbox: false,
 })

@@ -894,7 +894,8 @@
       "autoRefundOnCancel": "Refund automatically on cancel",
       "catalogAutoImport": "Import the catalog automatically",
       "importImages": "Import images",
-      "publishImages": "Publish images"
+      "publishImages": "Publish images",
+      "relayOrders": "Receive the platform orders on the POS"
     },
     "hints": {
       "pushOrders": "New orders are sent to HubRise.",
@@ -905,7 +906,8 @@
       "autoRefundOnCancel": "An order cancelled in HubRise is refunded with no manual action.",
       "catalogAutoImport": "Changes in the HubRise catalog are imported without review.",
       "importImages": "Images of the HubRise catalog are taken over.",
-      "publishImages": "Product images are published with the menu."
+      "publishImages": "Product images are published with the menu.",
+      "relayOrders": "Deliveroo, Uber Eats and Just Eat orders arrive on the POS, and what the POS does with them goes back to the platforms. Cannot be on together with sending orders."
     },
     "catalog": {
       "title": "Catalog"
@@ -971,6 +973,76 @@
       "authError": "HubRise refused access: exchanges are stopped.",
       "parked": "{count} send to HubRise is parked | {count} sends to HubRise are parked",
       "action": "Open"
+    },
+    "relay": {
+      "title": "Platform orders",
+      "summaryOn": "Received on the POS",
+      "summaryOff": "Not received on the POS",
+      "intro": "These refs are the ones you choose in the configuration of each HubRise bridge (Deliveroo, Uber Eats, Just Eat). Use the same values everywhere.",
+      "ownDeliveryMissing": "No own-delivery ref: an Uber Eats or Just Eat order with an address counts as delivered by the restaurant, a Deliveroo order never. Add own_delivery here and in the bridges.",
+      "separator": "Separated by commas",
+      "lists": {
+        "relayCashRefs": {
+          "label": "Cash payment refs",
+          "hint": "Recommended: CASH. Any other payment counts as paid online."
+        },
+        "relayCardRefs": {
+          "label": "Card-at-the-door payment refs",
+          "hint": "Leave empty if no bridge offers card on delivery. Otherwise, for instance CARD."
+        },
+        "relayOwnDeliveryRefs": {
+          "label": "Restaurant delivery refs",
+          "hint": "Recommended: own_delivery, the service type when your own drivers deliver."
+        }
+      },
+      "useRecommended": "Recommended values",
+      "errors": {
+        "tooMany": "At most 20 refs.",
+        "tooLong": "A ref has at most 100 characters."
+      },
+      "bridges": {
+        "title": "Bridge configuration",
+        "serviceTypes": "Service types: platform_delivery (the platform's rider), own_delivery (your drivers), collection (takeaway), eat_in (where the bridge has it).",
+        "charges": "Charges: the POS key of your delivery fee for the restaurant's deliveries. The platform's fees (service, bag, small order, tip) get the matching POS key, else service_fee, bag_fee, small_order_fee, tip or other_fee.",
+        "payments": "Payments: ONLINE for online payment, CASH for cash, CARD for a card paid at the door where the bridge has it.",
+        "accept": "Acceptance: on the accepted status. The POS sends received by itself as soon as it has the order."
+      },
+      "attention": "{count} platform order to check | {count} platform orders to check",
+      "attentionHint": "Failed delivery, order not taken by the POS after 5 minutes, POS without a catalog when the order came, or unknown payment. Check on the POS."
+    },
+    "openingHours": {
+      "title": "Hours on the platforms",
+      "switch": "Send the opening hours to HubRise",
+      "explain": "Replaces the hours shown on Deliveroo, Uber Eats and Just Eat with the website's (the ordering hours, else the opening hours). A closure of today pauses the platforms until it ends. Off by default.",
+      "statusTitle": "Sync",
+      "states": {
+        "off": "Off",
+        "importMode": "No effect",
+        "inactive": "Waiting",
+        "error": "Failing",
+        "pending": "Sending",
+        "paused": "Closed today",
+        "inSync": "Up to date"
+      },
+      "hints": {
+        "off": "The platforms keep the hours entered in HubRise.",
+        "importMode": "HubRise owns the menu: the hours are managed on the HubRise side.",
+        "inactive": "The integration is paused or the connection needs to be restored. The hours are sent as soon as it resumes.",
+        "error": "The last send failed. It is retried automatically.",
+        "pending": "A change of the hours is on its way to HubRise.",
+        "paused": "A closure of today pauses order taking at HubRise.",
+        "inSync": "HubRise shows the same hours as the website."
+      },
+      "pausedUntil": "Paused until {at}.",
+      "lastSent": "Last sent",
+      "lastChecked": "Last checked",
+      "warnings": {
+        "hoursEmptyWeek": "No slot in the week: nothing is sent, HubRise keeps its hours.",
+        "hoursInvalidSlot": "An unreadable slot was left out.",
+        "hoursCutoffUnreadable": "HubRise's end-of-day time is unreadable: 06:00 is used.",
+        "other": "Warning"
+      },
+      "editHours": "Edit the hours in the settings"
     }
   },
   "terminals": {

@@ -16,6 +16,11 @@ import {
   groupWarnings,
   KNOWN_WARNING_CODES,
   publishRequestView,
+  OPENING_HOURS_WARNING_CODES,
+  openingHoursView,
+  openingHoursWarningKey,
+  relayRefsError,
+  toggleRows,
 } from '../utils/hubrise'
 import { makePublish, makeStatus } from './fixtures/hubrise'
 
@@ -174,6 +179,40 @@ describe.each(LOCALES)('HubRise messages in %s', (name) => {
     for (const entity of ['CATEGORY', 'PRODUCT', 'CHOICE_GROUP', 'CHOICE', 'CHARGE']) {
       has(`hubrise.entities.${entity}`)
     }
+  })
+
+  it('has a label and a hint for every switch, the relay one included', () => {
+    for (const direction of ['NONE', 'IMPORT', 'PUBLISH'] as const) {
+      for (const row of toggleRows(makeStatus({ catalogDirection: direction }))) {
+        has(`hubrise.toggles.${row.id}`)
+        has(row.hintKey)
+      }
+    }
+  })
+
+  it('has the texts of the relay lists and of the opening hours states and warnings', () => {
+    for (const list of ['relayCashRefs', 'relayCardRefs', 'relayOwnDeliveryRefs']) {
+      has(`hubrise.relay.lists.${list}.label`)
+      has(`hubrise.relay.lists.${list}.hint`)
+    }
+    for (const text of ['x'.repeat(101), Array.from({ length: 21 }, (_, i) => i).join(',')]) {
+      has(relayRefsError(text)!)
+    }
+    const on = { enabled: true, active: true }
+    for (const status of [
+      makeStatus(),
+      makeStatus({ catalogDirection: 'IMPORT', openingHours: on }),
+      makeStatus({ openingHours: { enabled: true } }),
+      makeStatus({ openingHours: { ...on, lastError: 'x' } }),
+      makeStatus({ openingHours: { ...on, pending: true } }),
+      makeStatus({ openingHours: { ...on, pausedAt: 'x' } }),
+      makeStatus({ openingHours: on }),
+    ]) {
+      const view = openingHoursView(status)
+      has(view.key)
+      has(`hubrise.openingHours.hints.${view.state}`)
+    }
+    for (const code of [...OPENING_HOURS_WARNING_CODES, 'NEW']) has(openingHoursWarningKey(code))
   })
 
   it('has every literal key the HubRise screens use', () => {

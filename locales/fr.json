@@ -894,7 +894,8 @@
       "autoRefundOnCancel": "Rembourser automatiquement à l'annulation",
       "catalogAutoImport": "Importer le catalogue automatiquement",
       "importImages": "Importer les images",
-      "publishImages": "Publier les images"
+      "publishImages": "Publier les images",
+      "relayOrders": "Recevoir les commandes des plateformes sur le POS"
     },
     "hints": {
       "pushOrders": "Les nouvelles commandes sont envoyées à HubRise.",
@@ -905,7 +906,8 @@
       "autoRefundOnCancel": "Une commande annulée dans HubRise est remboursée sans action manuelle.",
       "catalogAutoImport": "Les changements du catalogue HubRise sont importés sans validation.",
       "importImages": "Les images du catalogue HubRise sont reprises.",
-      "publishImages": "Les images des produits sont publiées avec le menu."
+      "publishImages": "Les images des produits sont publiées avec le menu.",
+      "relayOrders": "Les commandes Deliveroo, Uber Eats et Just Eat arrivent sur le POS, et ce que le POS en fait repart vers les plateformes. Ne peut pas être actif en même temps que l'envoi des commandes."
     },
     "catalog": {
       "title": "Catalogue"
@@ -971,6 +973,76 @@
       "authError": "HubRise a refusé l'accès : les échanges sont arrêtés.",
       "parked": "{count} envoi vers HubRise est bloqué | {count} envois vers HubRise sont bloqués",
       "action": "Ouvrir"
+    },
+    "relay": {
+      "title": "Commandes des plateformes",
+      "summaryOn": "Reçues sur le POS",
+      "summaryOff": "Non reçues sur le POS",
+      "intro": "Ces références sont celles que vous choisissez dans la configuration de chaque bridge HubRise (Deliveroo, Uber Eats, Just Eat). Mettez les mêmes valeurs partout.",
+      "ownDeliveryMissing": "Aucune référence de livraison par vos propres livreurs : une commande Uber Eats ou Just Eat avec une adresse est comptée comme livrée par le restaurant, une commande Deliveroo jamais. Ajoutez own_delivery ici et dans les bridges.",
+      "separator": "Séparées par des virgules",
+      "lists": {
+        "relayCashRefs": {
+          "label": "Références de paiement en espèces",
+          "hint": "Recommandé : CASH. Tout autre paiement est compté comme payé en ligne."
+        },
+        "relayCardRefs": {
+          "label": "Références de paiement par carte à la porte",
+          "hint": "Laissez vide si aucun bridge ne propose la carte à la livraison. Sinon, par exemple CARD."
+        },
+        "relayOwnDeliveryRefs": {
+          "label": "Références de livraison par le restaurant",
+          "hint": "Recommandé : own_delivery, le type de service quand vos propres livreurs livrent."
+        }
+      },
+      "useRecommended": "Valeurs recommandées",
+      "errors": {
+        "tooMany": "Au plus 20 références.",
+        "tooLong": "Une référence compte au plus 100 caractères."
+      },
+      "bridges": {
+        "title": "Configuration des bridges",
+        "serviceTypes": "Types de service : platform_delivery (livreur de la plateforme), own_delivery (vos livreurs), collection (à emporter), eat_in (sur place, si le bridge le propose).",
+        "charges": "Frais : la clé POS de vos frais de livraison pour les livraisons du restaurant. Les frais de la plateforme (service, sac, petite commande, pourboire) reçoivent la clé POS correspondante, sinon service_fee, bag_fee, small_order_fee, tip ou other_fee.",
+        "payments": "Paiements : ONLINE pour le paiement en ligne, CASH pour les espèces, CARD pour une carte payée à la porte si le bridge le propose.",
+        "accept": "Acceptation : sur le statut accepted. Le POS envoie received de lui-même dès qu'il a reçu la commande."
+      },
+      "attention": "{count} commande de plateforme à vérifier | {count} commandes de plateforme à vérifier",
+      "attentionHint": "Livraison échouée, commande pas prise par le POS après 5 minutes, POS sans catalogue au moment de la commande, ou paiement inconnu. Vérifiez sur le POS."
+    },
+    "openingHours": {
+      "title": "Horaires sur les plateformes",
+      "switch": "Envoyer les horaires à HubRise",
+      "explain": "Remplace les horaires affichés sur Deliveroo, Uber Eats et Just Eat par ceux du site (les heures de commande, sinon les heures d'ouverture). Une fermeture du jour met les plateformes en pause jusqu'à sa fin. Désactivé par défaut.",
+      "statusTitle": "Synchronisation",
+      "states": {
+        "off": "Désactivée",
+        "importMode": "Sans effet",
+        "inactive": "En attente",
+        "error": "En erreur",
+        "pending": "Envoi en cours",
+        "paused": "Fermé aujourd'hui",
+        "inSync": "À jour"
+      },
+      "hints": {
+        "off": "Les plateformes gardent les horaires saisis dans HubRise.",
+        "importMode": "HubRise est la source du menu : les horaires se gèrent du côté de HubRise.",
+        "inactive": "L'intégration est en pause ou la connexion doit être rétablie. Les horaires partiront dès qu'elle reprend.",
+        "error": "Le dernier envoi a échoué. Il est retenté automatiquement.",
+        "pending": "Une modification des horaires part vers HubRise.",
+        "paused": "Une fermeture du jour met la prise de commandes en pause chez HubRise.",
+        "inSync": "HubRise affiche les mêmes horaires que le site."
+      },
+      "pausedUntil": "En pause jusqu'au {at}.",
+      "lastSent": "Dernier envoi",
+      "lastChecked": "Dernière vérification",
+      "warnings": {
+        "hoursEmptyWeek": "Aucun créneau dans la semaine : rien n'est envoyé, HubRise garde ses horaires.",
+        "hoursInvalidSlot": "Un créneau illisible a été ignoré.",
+        "hoursCutoffUnreadable": "L'heure de fin de journée de HubRise est illisible : 06:00 est utilisé.",
+        "other": "Avertissement"
+      },
+      "editHours": "Modifier les horaires dans les réglages"
     }
   },
   "terminals": {

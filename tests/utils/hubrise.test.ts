@@ -41,6 +41,16 @@ import {
   groupWarnings,
   KNOWN_WARNING_CODES,
   CATALOG_LANGUAGES,
+  formatRefList,
+  openingHoursView,
+  openingHoursWarningKey,
+  parseRefList,
+  RELAY_RECOMMENDED,
+  recommendedRelayForm,
+  relayFormFrom,
+  relayNeedsOwnDeliveryRefs,
+  relayPatch,
+  relayRefsError,
   secondsUntil,
   settingsFormFrom,
   settingsPatch,
@@ -626,6 +636,7 @@ describe('feature toggles', () => {
   it('lists the switches in rollout order', () => {
     expect(ids(makeStatus())).toEqual([
       'pushOrders',
+      'relayOrders',
       'syncStatus',
       'syncCustomers',
       'syncInventory',
@@ -636,6 +647,7 @@ describe('feature toggles', () => {
   it('adds the import switches in IMPORT and the image switch in PUBLISH', () => {
     expect(ids(makeStatus({ catalogDirection: 'IMPORT' }))).toEqual([
       'pushOrders',
+      'relayOrders',
       'syncStatus',
       'syncCustomers',
       'syncInventory',
@@ -650,7 +662,7 @@ describe('feature toggles', () => {
     const rows = toggleRows(
       makeStatus({
         catalogDirection: 'PUBLISH',
-        features: { pushOrders: true, syncStatus: true, syncInventory: true },
+        features: { pushOrders: true, relayOrders: true, syncStatus: true, syncInventory: true },
         syncCustomers: true,
         autoRefundOnCancel: true,
         publish: { publishImages: true },
@@ -683,6 +695,96 @@ describe('feature toggles', () => {
       hintKey: 'hubrise.hints.pushOrders',
       hintParams: {},
     })
+  })
+})
+
+describe('order relay', () => {
+  it('reads the refs typed in a field: split, trimmed, each once whatever its case', () => {
+    expect(parseRefList(' CASH, cash ,\nCARD,, ')).toEqual(['CASH', 'CARD'])
+    expect(parseRefList('')).toEqual([])
+    expect(formatRefList(['CASH', 'CARD'])).toBe('CASH, CARD')
+  })
+
+  it('fills the form from the status and with the recommended values', () => {
+    const status = makeStatus({ relayCardRefs: ['CARD', 'CB'], relayOwnDeliveryRefs: [] })
+    expect(relayFormFrom(status)).toEqual({
+      relayCashRefs: 'CASH',
+      relayCardRefs: 'CARD, CB',
+      relayOwnDeliveryRefs: '',
+    })
+    expect(recommendedRelayForm()).toEqual({
+      relayCashRefs: 'CASH',
+      relayCardRefs: '',
+      relayOwnDeliveryRefs: 'own_delivery',
+    })
+    expect(RELAY_RECOMMENDED.relayOwnDeliveryRefs).toEqual(['own_delivery'])
+  })
+
+  it('sends only the lists that changed, an empty field clearing its list', () => {
+    const status = makeStatus({ relayCardRefs: ['CARD'] })
+    expect(
+      relayPatch(status, {
+        relayCashRefs: 'CASH',
+        relayCardRefs: '',
+        relayOwnDeliveryRefs: ' own_delivery ',
+      }),
+    ).toEqual({ relayCardRefs: [], relayOwnDeliveryRefs: ['own_delivery'] })
+    expect(relayPatch(status, relayFormFrom(status))).toEqual({})
+  })
+
+  it('refuses more than 20 refs or a ref over 100 characters', () => {
+    expect(relayRefsError('CASH')).toBeNull()
+    expect(relayRefsError(Array.from({ length: 21 }, (_, i) => `R${i}`).join(','))).toBe(
+      'hubrise.relay.errors.tooMany',
+    )
+    expect(relayRefsError('x'.repeat(101))).toBe('hubrise.relay.errors.tooLong')
+  })
+
+  it('warns about the missing own-delivery ref only while the relay is on', () => {
+    expect(relayNeedsOwnDeliveryRefs(makeStatus())).toBe(false)
+    expect(relayNeedsOwnDeliveryRefs(makeStatus({ features: { relayOrders: true } }))).toBe(true)
+    expect(
+      relayNeedsOwnDeliveryRefs(
+        makeStatus({ features: { relayOrders: true }, relayOwnDeliveryRefs: ['own_delivery'] }),
+      ),
+    ).toBe(false)
+  })
+})
+
+describe('opening hours', () => {
+  const state = (over: Parameters<typeof makeStatus>[0]) => openingHoursView(makeStatus(over))
+
+  it('says the sync is off by default', () => {
+    expect(state({})).toEqual({
+      state: 'off',
+      tone: 'neutral',
+      key: 'hubrise.openingHours.states.off',
+    })
+  })
+
+  it('tells each state, the most pressing first', () => {
+    const on = { enabled: true, active: true }
+    expect(state({ catalogDirection: 'IMPORT', openingHours: on }).state).toBe('importMode')
+    expect(state({ openingHours: { enabled: true, active: false } }).state).toBe('inactive')
+    expect(
+      state({ openingHours: { ...on, lastError: '422', pending: true, pausedAt: 'x' } }),
+    ).toMatchObject({ state: 'error', tone: 'danger' })
+    expect(state({ openingHours: { ...on, pending: true, pausedAt: 'x' } }).state).toBe('pending')
+    expect(state({ openingHours: { ...on, pausedAt: '2026-10-24T08:00:00Z' } })).toMatchObject({
+      state: 'paused',
+      tone: 'warning',
+    })
+    expect(state({ openingHours: on })).toMatchObject({ state: 'inSync', tone: 'success' })
+  })
+
+  it('names each warning, a generic one for an unknown code', () => {
+    expect(openingHoursWarningKey('HOURS_EMPTY_WEEK')).toBe(
+      'hubrise.openingHours.warnings.hoursEmptyWeek',
+    )
+    expect(openingHoursWarningKey('HOURS_CUTOFF_UNREADABLE')).toBe(
+      'hubrise.openingHours.warnings.hoursCutoffUnreadable',
+    )
+    expect(openingHoursWarningKey('NEW')).toBe('hubrise.openingHours.warnings.other')
   })
 })
 

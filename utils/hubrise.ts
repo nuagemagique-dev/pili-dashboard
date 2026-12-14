@@ -43,6 +43,26 @@ export interface HubriseFeatures {
   syncInventory: boolean
   syncCatalog: boolean
   publishCatalog: boolean
+  /** pili-api is the EPOS connector: the platform orders go to the POS feed, the POS statuses back to HubRise. */
+  relayOrders: boolean
+}
+
+/** The opening hours pili-api keeps equal at the HubRise location (and so on the delivery platforms). */
+export interface HubriseOpeningHoursStatus {
+  /** The switch (`syncOpeningHours`), off by default. */
+  enabled: boolean
+  /** The hours may be sent now: connected, enabled, and HubRise does not own the menu. */
+  active: boolean
+  /** A change waits to be sent. */
+  pending: boolean
+  lastSentAt: string | null
+  lastCheckedAt: string | null
+  lastError: string | null
+  lastErrorAt: string | null
+  warnings: HubriseCatalogIssue[]
+  /** The location is paused by the sync for a closure of today, until `pauseResumeAt`. */
+  pausedAt: string | null
+  pauseResumeAt: string | null
 }
 
 export interface HubriseBacklog {
@@ -122,6 +142,13 @@ export interface HubriseStatus {
   backlog: HubriseBacklog
   unlinkedProducts: number
   attention: number
+  /** Payment refs read as cash and as card, and the service type refs of the restaurant's own driver (relay). */
+  relayCashRefs: string[]
+  relayCardRefs: string[]
+  relayOwnDeliveryRefs: string[]
+  /** The relayed platform orders with a flag (failed delivery, not taken by the POS, no POS catalog, payment unknown). */
+  relayAttention: number
+  openingHours: HubriseOpeningHoursStatus
   catalogDirection: HubriseCatalogDirection
   publish: HubrisePublishStatus
 }
@@ -156,6 +183,11 @@ export interface HubriseSettingsInput {
   deliveryChargeRef?: string
   paymentFeeChargeRef?: string
   platformPrices?: HubrisePlatformPrice[]
+  relayOrders?: boolean
+  relayCashRefs?: string[]
+  relayCardRefs?: string[]
+  relayOwnDeliveryRefs?: string[]
+  syncOpeningHours?: boolean
 }
 
 /** A delivery platform's price list: a HubRise variant with the published prices plus a markup. */
@@ -897,6 +929,7 @@ export const settingsPatch = (
 
 export type HubriseToggleId =
   | 'pushOrders'
+  | 'relayOrders'
   | 'syncStatus'
   | 'syncInventory'
   | 'syncCustomers'
@@ -934,6 +967,7 @@ export const toggleRows = (status: HubriseStatus): HubriseToggleRow[] => {
           params: { count: status.unlinkedProducts },
         })
       : row('pushOrders', status.features.pushOrders),
+    row('relayOrders', status.features.relayOrders),
     row('syncStatus', status.features.syncStatus),
     row('syncCustomers', status.syncCustomers),
     row('syncInventory', status.features.syncInventory),
@@ -948,6 +982,135 @@ export const toggleRows = (status: HubriseStatus): HubriseToggleRow[] => {
   if (direction === 'PUBLISH') rows.push(row('publishImages', status.publish.publishImages))
   return rows
 }
+
+// ─── Order relay ────────────────────────────────────────────────────────────────
+
+/** At most this many refs per list, of at most this many characters (pili-api refuses more). */
+export const RELAY_REFS_MAX = 20
+export const RELAY_REF_MAX_LENGTH = 100
+
+export type RelayRefList = 'relayCashRefs' | 'relayCardRefs' | 'relayOwnDeliveryRefs'
+
+export const RELAY_REF_LISTS: readonly RelayRefList[] = [
+  'relayCashRefs',
+  'relayCardRefs',
+  'relayOwnDeliveryRefs',
+]
+
+/**
+ * The values of the go-live checklist (bridge configuration, pili-api docs/hubrise/OVERVIEW.md): the cash payment ref
+ * `CASH`, no card ref until a bridge has a card paid at the door, the `own_delivery` service type ref. The same refs are
+ * set in every bridge.
+ */
+export const RELAY_RECOMMENDED: Record<RelayRefList, readonly string[]> = {
+  relayCashRefs: ['CASH'],
+  relayCardRefs: [],
+  relayOwnDeliveryRefs: ['own_delivery'],
+}
+
+export type RelayForm = Record<RelayRefList, string>
+
+/** The refs typed in one field, split on commas and new lines, trimmed, each once (pili-api ignores case). */
+export const parseRefList = (text: string): string[] => {
+  const seen = new Set<string>()
+  const refs: string[] = []
+  for (const part of text.split(/[,\n]/u)) {
+    const ref = part.trim()
+    if (ref === '' || seen.has(ref.toLowerCase())) continue
+    seen.add(ref.toLowerCase())
+    refs.push(ref)
+  }
+  return refs
+}
+
+export const formatRefList = (refs: readonly string[]): string => refs.join(', ')
+
+export const relayFormFrom = (status: HubriseStatus): RelayForm => ({
+  relayCashRefs: formatRefList(status.relayCashRefs),
+  relayCardRefs: formatRefList(status.relayCardRefs),
+  relayOwnDeliveryRefs: formatRefList(status.relayOwnDeliveryRefs),
+})
+
+/** The form filled with the recommended values. */
+export const recommendedRelayForm = (): RelayForm => ({
+  relayCashRefs: formatRefList(RELAY_RECOMMENDED.relayCashRefs),
+  relayCardRefs: formatRefList(RELAY_RECOMMENDED.relayCardRefs),
+  relayOwnDeliveryRefs: formatRefList(RELAY_RECOMMENDED.relayOwnDeliveryRefs),
+})
+
+/** Why a list cannot be saved, as an i18n key; null when it can. */
+export const relayRefsError = (text: string): string | null => {
+  const refs = parseRefList(text)
+  if (refs.length > RELAY_REFS_MAX) return 'hubrise.relay.errors.tooMany'
+  if (refs.some((ref) => ref.length > RELAY_REF_MAX_LENGTH)) return 'hubrise.relay.errors.tooLong'
+  return null
+}
+
+/** The lists that differ from the stored ones (an empty field clears the list). */
+export const relayPatch = (status: HubriseStatus, form: RelayForm): HubriseSettingsInput => {
+  const patch: HubriseSettingsInput = {}
+  for (const list of RELAY_REF_LISTS) {
+    const refs = parseRefList(form[list])
+    if (JSON.stringify(refs) !== JSON.stringify(status[list])) patch[list] = refs
+  }
+  return patch
+}
+
+/** The own-delivery list is empty: an Uber Eats or Just Eat delivery with an address is read as the restaurant's own. */
+export const relayNeedsOwnDeliveryRefs = (status: HubriseStatus): boolean =>
+  status.features.relayOrders && status.relayOwnDeliveryRefs.length === 0
+
+// ─── Opening hours ──────────────────────────────────────────────────────────────
+
+export type OpeningHoursState =
+  | 'off'
+  | 'importMode'
+  | 'inactive'
+  | 'error'
+  | 'pending'
+  | 'paused'
+  | 'inSync'
+
+const OPENING_HOURS_TONES: Record<OpeningHoursState, ChipTone> = {
+  off: 'neutral',
+  importMode: 'neutral',
+  inactive: 'warning',
+  error: 'danger',
+  pending: 'info',
+  paused: 'warning',
+  inSync: 'success',
+}
+
+export interface OpeningHoursView {
+  state: OpeningHoursState
+  tone: ChipTone
+  key: string
+}
+
+/** Where the opening hours sync stands, the most pressing first: a failure before a change waiting, before a pause. */
+export const openingHoursView = (status: HubriseStatus): OpeningHoursView => {
+  const hours = status.openingHours
+  let state: OpeningHoursState = 'inSync'
+  if (!hours.enabled) state = 'off'
+  else if (status.catalogDirection === 'IMPORT') state = 'importMode'
+  else if (!hours.active) state = 'inactive'
+  else if (hours.lastError !== null) state = 'error'
+  else if (hours.pending) state = 'pending'
+  else if (hours.pausedAt !== null) state = 'paused'
+  return { state, tone: OPENING_HOURS_TONES[state], key: `hubrise.openingHours.states.${state}` }
+}
+
+export const OPENING_HOURS_WARNING_CODES = [
+  'HOURS_EMPTY_WEEK',
+  'HOURS_INVALID_SLOT',
+  'HOURS_CUTOFF_UNREADABLE',
+] as const
+
+/** The i18n key of an opening hours warning; unknown codes get a generic one (the server's message follows it). */
+export const openingHoursWarningKey = (code: string): string =>
+  (OPENING_HOURS_WARNING_CODES as readonly string[]).includes(code)
+    ? `hubrise.openingHours.warnings.${lowerCamel(code)}`
+    : 'hubrise.openingHours.warnings.other'
 
 // ─── OAuth return ───────────────────────────────────────────────────────────────
 

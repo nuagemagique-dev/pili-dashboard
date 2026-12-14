@@ -3,6 +3,7 @@
 import type {
   HubriseCatalogChange,
   HubriseCatalogDiff,
+  HubriseOpeningHoursStatus,
   HubriseOrderInfo,
   HubriseOutboxItem,
   HubrisePublishChange,
@@ -39,14 +40,35 @@ export function makePublish(overrides: Partial<HubrisePublishStatus> = {}): Hubr
   }
 }
 
-type StatusOverrides = Partial<Omit<HubriseStatus, 'publish' | 'features' | 'backlog'>> & {
+export function makeOpeningHours(
+  overrides: Partial<HubriseOpeningHoursStatus> = {},
+): HubriseOpeningHoursStatus {
+  return {
+    enabled: false,
+    active: false,
+    pending: false,
+    lastSentAt: null,
+    lastCheckedAt: null,
+    lastError: null,
+    lastErrorAt: null,
+    warnings: [],
+    pausedAt: null,
+    pauseResumeAt: null,
+    ...overrides,
+  }
+}
+
+type StatusOverrides = Partial<
+  Omit<HubriseStatus, 'publish' | 'features' | 'backlog' | 'openingHours'>
+> & {
+  openingHours?: Partial<HubriseOpeningHoursStatus>
   publish?: Partial<HubrisePublishStatus>
   features?: Partial<HubriseStatus['features']>
   backlog?: Partial<HubriseStatus['backlog']>
 }
 
 export function makeStatus(overrides: StatusOverrides = {}): HubriseStatus {
-  const { publish, features, backlog, ...rest } = overrides
+  const { publish, features, backlog, openingHours, ...rest } = overrides
   return {
     available: true,
     connected: true,
@@ -65,6 +87,7 @@ export function makeStatus(overrides: StatusOverrides = {}): HubriseStatus {
       syncInventory: false,
       syncCatalog: false,
       publishCatalog: false,
+      relayOrders: false,
       ...features,
     },
     syncCustomers: false,
@@ -87,6 +110,11 @@ export function makeStatus(overrides: StatusOverrides = {}): HubriseStatus {
     backlog: { pending: 0, parked: 0, ...backlog },
     unlinkedProducts: 0,
     attention: 0,
+    relayCashRefs: ['CASH'],
+    relayCardRefs: [],
+    relayOwnDeliveryRefs: [],
+    relayAttention: 0,
+    openingHours: makeOpeningHours(openingHours),
     catalogDirection: 'NONE',
     publish: makePublish(publish),
     ...rest,

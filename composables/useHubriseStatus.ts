@@ -55,6 +55,7 @@ export const HUBRISE_STATUS_FIELDS = `
     syncInventory
     syncCatalog
     publishCatalog
+    relayOrders
   }
   syncCustomers
   catalogAutoImport
@@ -84,6 +85,26 @@ export const HUBRISE_STATUS_FIELDS = `
   }
   unlinkedProducts
   attention
+  relayCashRefs
+  relayCardRefs
+  relayOwnDeliveryRefs
+  relayAttention
+  openingHours {
+    enabled
+    active
+    pending
+    lastSentAt
+    lastCheckedAt
+    lastError
+    lastErrorAt
+    warnings {
+      code
+      key
+      message
+    }
+    pausedAt
+    pauseResumeAt
+  }
   catalogDirection
   publish {
     ${HUBRISE_PUBLISH_FIELDS}

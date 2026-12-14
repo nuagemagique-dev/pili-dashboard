@@ -894,7 +894,8 @@
       "autoRefundOnCancel": "取消时自动退款",
       "catalogAutoImport": "自动导入目录",
       "importImages": "导入图片",
-      "publishImages": "发布图片"
+      "publishImages": "发布图片",
+      "relayOrders": "在 POS 上接收平台订单"
     },
     "hints": {
       "pushOrders": "新订单会发送到 HubRise。",
@@ -905,7 +906,8 @@
       "autoRefundOnCancel": "在 HubRise 取消的订单将自动退款，无需手动操作。",
       "catalogAutoImport": "HubRise 目录的更改将不经确认直接导入。",
       "importImages": "沿用 HubRise 目录中的图片。",
-      "publishImages": "商品图片随菜单一起发布。"
+      "publishImages": "商品图片随菜单一起发布。",
+      "relayOrders": "Deliveroo、Uber Eats 和 Just Eat 的订单会到达 POS，POS 的处理结果会同步回平台。不能与发送订单同时开启。"
     },
     "catalog": {
       "title": "目录"
@@ -971,6 +973,76 @@
       "authError": "HubRise 拒绝访问：数据交换已停止。",
       "parked": "{count} 项发往 HubRise 的内容被搁置 | {count} 项发往 HubRise 的内容被搁置",
       "action": "查看"
+    },
+    "relay": {
+      "title": "平台订单",
+      "summaryOn": "在 POS 上接收",
+      "summaryOff": "未在 POS 上接收",
+      "intro": "这些引用是您在每个 HubRise bridge（Deliveroo、Uber Eats、Just Eat）配置中选择的值。请在所有地方使用相同的值。",
+      "ownDeliveryMissing": "没有自配送引用：带地址的 Uber Eats 或 Just Eat 订单会被视为餐厅自配送，Deliveroo 订单则永远不会。请在此处和各 bridge 中添加 own_delivery。",
+      "separator": "用逗号分隔",
+      "lists": {
+        "relayCashRefs": {
+          "label": "现金支付引用",
+          "hint": "推荐：CASH。其他任何支付都视为在线支付。"
+        },
+        "relayCardRefs": {
+          "label": "上门刷卡支付引用",
+          "hint": "如果没有 bridge 提供送货时刷卡，请留空。否则例如 CARD。"
+        },
+        "relayOwnDeliveryRefs": {
+          "label": "餐厅自配送引用",
+          "hint": "推荐：own_delivery，即由您自己的配送员送餐时的服务类型。"
+        }
+      },
+      "useRecommended": "推荐值",
+      "errors": {
+        "tooMany": "最多 20 个引用。",
+        "tooLong": "每个引用最多 100 个字符。"
+      },
+      "bridges": {
+        "title": "Bridge 配置",
+        "serviceTypes": "服务类型：platform_delivery（平台骑手）、own_delivery（您的配送员）、collection（自取）、eat_in（堂食，如 bridge 支持）。",
+        "charges": "费用：餐厅配送使用您配送费的 POS 键。平台费用（服务费、袋子、小额订单、小费）使用对应的 POS 键，否则使用 service_fee、bag_fee、small_order_fee、tip 或 other_fee。",
+        "payments": "支付：在线支付用 ONLINE，现金用 CASH，如 bridge 支持上门刷卡则用 CARD。",
+        "accept": "接单：在 accepted 状态时。POS 收到订单后会自行发送 received。"
+      },
+      "attention": "{count} 个平台订单待检查",
+      "attentionHint": "配送失败、POS 5 分钟后仍未接单、下单时 POS 没有目录，或支付方式未知。请在 POS 上检查。"
+    },
+    "openingHours": {
+      "title": "平台上的营业时间",
+      "switch": "将营业时间发送到 HubRise",
+      "explain": "用网站的时间（点餐时间，否则为营业时间）替换 Deliveroo、Uber Eats 和 Just Eat 上显示的时间。当天的休业会让平台暂停接单直到休业结束。默认关闭。",
+      "statusTitle": "同步",
+      "states": {
+        "off": "已关闭",
+        "importMode": "无效",
+        "inactive": "等待中",
+        "error": "出错",
+        "pending": "发送中",
+        "paused": "今日休业",
+        "inSync": "已同步"
+      },
+      "hints": {
+        "off": "平台保留在 HubRise 中输入的时间。",
+        "importMode": "HubRise 是菜单来源：营业时间在 HubRise 端管理。",
+        "inactive": "集成已暂停或连接需要恢复。恢复后会立即发送营业时间。",
+        "error": "上一次发送失败。会自动重试。",
+        "pending": "营业时间的修改正在发送到 HubRise。",
+        "paused": "当天的休业让 HubRise 暂停接单。",
+        "inSync": "HubRise 显示的时间与网站相同。"
+      },
+      "pausedUntil": "暂停至 {at}。",
+      "lastSent": "上次发送",
+      "lastChecked": "上次检查",
+      "warnings": {
+        "hoursEmptyWeek": "一周内没有任何时段：不发送任何内容，HubRise 保留其时间。",
+        "hoursInvalidSlot": "一个无法读取的时段已被忽略。",
+        "hoursCutoffUnreadable": "HubRise 的日终时间无法读取：使用 06:00。",
+        "other": "警告"
+      },
+      "editHours": "在设置中修改营业时间"
     }
   },
   "terminals": {

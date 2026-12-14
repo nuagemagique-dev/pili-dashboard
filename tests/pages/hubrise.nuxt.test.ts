@@ -253,6 +253,7 @@ describe('features', () => {
     const ids = wrapper.findAll('[data-toggle]').map((el) => el.attributes('data-toggle'))
     expect(ids).toEqual([
       'pushOrders',
+      'relayOrders',
       'syncStatus',
       'syncCustomers',
       'syncInventory',
@@ -516,6 +517,161 @@ describe('outbox', () => {
     await buttonByText(wrapper, 'hubrise.outbox.retryAll')!.trigger('click')
     await settle()
     expect(toastAdd).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('platform orders relayed to the POS', () => {
+  const openRelay = async (wrapper: Awaited<ReturnType<typeof mountPage>>) => {
+    await buttonByText(wrapper, 'hubrise.relay.titlehubrise.relay.summaryOff')?.trigger('click')
+    await settle()
+  }
+  const field = (wrapper: Awaited<ReturnType<typeof mountPage>>, list: string) =>
+    wrapper.find(`[data-list="${list}"] input`).exists()
+      ? wrapper.find(`[data-list="${list}"] input`)
+      : wrapper.find(`input[data-list="${list}"]`)
+
+  beforeEach(() => {
+    api.answer('UpdateHubriseSettings', (variables: Record<string, unknown>) => ({
+      updateHubriseSettings: makeStatus(variables.input as object),
+    }))
+  })
+
+  it('switches the relay on from the features', async () => {
+    const wrapper = await mountPage()
+    await wrapper.find('[data-toggle="relayOrders"] button[role="switch"]').trigger('click')
+    await settle()
+    expect(api.calls('UpdateHubriseSettings')).toEqual([{ input: { relayOrders: true } }])
+  })
+
+  it('says why the relay and the order push cannot both be on', async () => {
+    api.answer('UpdateHubriseSettings', api.failWith(gqlFailure('HUBRISE_RELAY_CONFLICT')))
+    const wrapper = await mountPage()
+    await wrapper.find('[data-toggle="relayOrders"] button[role="switch"]').trigger('click')
+    await settle()
+    expect(firstToast()).toEqual({ title: 'hubrise.errors.relayConflict', color: 'error' })
+  })
+
+  it('fills the recommended refs and saves only the lists that changed', async () => {
+    const wrapper = await mountPage()
+    await openRelay(wrapper)
+    expect(wrapper.find('[data-testid="hubrise-relay-save"]').exists()).toBe(false)
+    await wrapper.find('[data-testid="hubrise-relay-recommended"]').trigger('click')
+    await settle()
+    expect((field(wrapper, 'relayOwnDeliveryRefs').element as HTMLInputElement).value).toBe(
+      'own_delivery',
+    )
+    await wrapper.find('[data-testid="hubrise-relay-save"]').trigger('click')
+    await settle()
+    expect(api.calls('UpdateHubriseSettings')).toEqual([
+      { input: { relayOwnDeliveryRefs: ['own_delivery'] } },
+    ])
+  })
+
+  it('saves typed refs, and refuses a list that is too long', async () => {
+    const wrapper = await mountPage()
+    await openRelay(wrapper)
+    await field(wrapper, 'relayCardRefs').setValue('CARD, cb')
+    await settle()
+    await wrapper.find('[data-testid="hubrise-relay-save"]').trigger('click')
+    await settle()
+    expect(api.calls('UpdateHubriseSettings')).toEqual([
+      { input: { relayCardRefs: ['CARD', 'cb'] } },
+    ])
+    await field(wrapper, 'relayCashRefs').setValue('x'.repeat(101))
+    await settle()
+    expect(wrapper.text()).toContain('hubrise.relay.errors.tooLong')
+    expect(wrapper.find('[data-testid="hubrise-relay-save"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('warns that the own-delivery ref is missing while the relay is on', async () => {
+    api.answer('HubriseStatus', {
+      hubriseStatus: makeStatus({ features: { relayOrders: true } }),
+    })
+    const wrapper = await mountPage()
+    await buttonByText(wrapper, 'hubrise.relay.titlehubrise.relay.summaryOn')?.trigger('click')
+    await settle()
+    expect(wrapper.find('[data-testid="hubrise-relay-own-delivery"]').exists()).toBe(true)
+  })
+
+  it('counts the flagged platform orders', async () => {
+    api.answer('HubriseStatus', { hubriseStatus: makeStatus({ relayAttention: 3 }) })
+    const wrapper = await mountPage()
+    expect(wrapper.find('[data-testid="hubrise-relay-attention"]').text()).toContain(
+      'hubrise.relay.attention{"count":3}#3',
+    )
+  })
+
+  it('shows no flag counter when every relayed order is fine', async () => {
+    const wrapper = await mountPage()
+    expect(wrapper.find('[data-testid="hubrise-relay-attention"]').exists()).toBe(false)
+  })
+})
+
+describe('opening hours', () => {
+  const openHours = async (wrapper: Awaited<ReturnType<typeof mountPage>>, state: string) => {
+    await buttonByText(
+      wrapper,
+      `hubrise.openingHours.titlehubrise.openingHours.states.${state}`,
+    )?.trigger('click')
+    await settle()
+  }
+
+  it('is off by default and switches on', async () => {
+    api.answer('UpdateHubriseSettings', {
+      updateHubriseSettings: makeStatus({ openingHours: { enabled: true, active: true } }),
+    })
+    const wrapper = await mountPage()
+    await openHours(wrapper, 'off')
+    const panel = () => wrapper.find('[data-testid="hubrise-opening-hours"]')
+    expect(panel().text()).toContain('hubrise.openingHours.explain')
+    expect(panel().find('[data-testid="hubrise-opening-hours-state"]').text()).toBe(
+      'hubrise.openingHours.states.off',
+    )
+    await panel().find('button[role="switch"]').trigger('click')
+    await settle()
+    expect(api.calls('UpdateHubriseSettings')).toEqual([{ input: { syncOpeningHours: true } }])
+    expect(panel().find('[data-testid="hubrise-opening-hours-state"]').text()).toBe(
+      'hubrise.openingHours.states.inSync',
+    )
+  })
+
+  it('shows the closure pause, the last failure and the warnings', async () => {
+    api.answer('HubriseStatus', {
+      hubriseStatus: makeStatus({
+        openingHours: {
+          enabled: true,
+          active: true,
+          lastError: 'HubRise answered 422',
+          lastSentAt: '2026-10-24T08:00:00Z',
+          lastCheckedAt: '2026-10-24T09:00:00Z',
+          pausedAt: '2026-10-24T08:00:00Z',
+          pauseResumeAt: '2026-10-24T22:00:00Z',
+          warnings: [{ code: 'HOURS_EMPTY_WEEK', key: null, message: 'no slot' }],
+        },
+      }),
+    })
+    const wrapper = await mountPage()
+    await openHours(wrapper, 'error')
+    const panel = wrapper.find('[data-testid="hubrise-opening-hours"]')
+    expect(panel.text()).toContain('HubRise answered 422')
+    expect(panel.find('[data-testid="hubrise-opening-hours-paused"]').text()).toMatch(
+      /^hubrise\.openingHours\.pausedUntil\{"at":".+"\}$/u,
+    )
+    expect(panel.find('[data-testid="hubrise-opening-hours-warnings"]').text()).toContain(
+      'hubrise.openingHours.warnings.hoursEmptyWeek',
+    )
+    expect(panel.text()).not.toContain('hubrise.publish.never')
+  })
+
+  it('tells why switching failed', async () => {
+    api.answer('UpdateHubriseSettings', api.failWith(gqlFailure('HUBRISE_NOT_CONNECTED')))
+    const wrapper = await mountPage()
+    await openHours(wrapper, 'off')
+    await wrapper
+      .find('[data-testid="hubrise-opening-hours"] button[role="switch"]')
+      .trigger('click')
+    await settle()
+    expect(firstToast()).toEqual({ title: 'hubrise.errors.notConnected', color: 'error' })
   })
 })
 
