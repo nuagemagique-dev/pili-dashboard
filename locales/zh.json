@@ -405,7 +405,8 @@
     "assistant": "助手",
     "hubrise": "HubRise",
     "terminals": "终端",
-    "stats": "统计"
+    "stats": "统计",
+    "posLink": "POS 密钥"
   },
   "settings": {
     "security": {
@@ -1039,5 +1040,46 @@
     "untimed": "{count} 张没有时间的小票未计入。 | {count} 张没有时间的小票未计入。",
     "platformsNote": "根据 pili-api 发送到 POS 并已完成的线上订单，可能与小票略有差异。",
     "footnote": "金额含增值税。这是统计用副本：法定记录以 POS 为准。"
+  },
+  "posLink": {
+    "title": "POS 密钥",
+    "description": "Pili POS 连接本服务器所用的密钥：在线订单、菜单目录和每晚的销售导出。被吊销的密钥会立即失效。Sunmi 手持终端有自己的页面。",
+    "loading": "正在加载密钥…",
+    "loadFailed": "无法加载密钥。",
+    "retry": "重试",
+    "empty": "还没有密钥。创建一个以将 POS 连接到本服务器。",
+    "created": "创建于 {date}",
+    "lastUsed": "使用于 {time}",
+    "neverUsed": "从未使用",
+    "status": {
+      "active": "有效",
+      "revoked": "已于 {date} 吊销"
+    },
+    "add": {
+      "button": "创建密钥",
+      "title": "创建 POS 密钥",
+      "label": "POS 名称",
+      "labelPlaceholder": "柜台收银",
+      "labelHint": "给 POS 起个名字，方便在列表中识别。",
+      "create": "创建密钥",
+      "onceTitle": "请立即复制此密钥。",
+      "onceHint": "它不会再次显示。如果丢失，请吊销并重新创建。",
+      "token": "密钥",
+      "copy": "复制",
+      "copied": "已复制",
+      "where": "在 POS 上，把密钥放入一个文件，并在 pos.json 的 pili_api.token_file 和 export.token_file 中填写该文件（同一个文件）。pos.json 中的地址："
+    },
+    "revoke": {
+      "button": "吊销",
+      "title": "吊销「{label}」？",
+      "message": "使用此密钥的 POS 会立即断开：不再有在线订单、菜单目录或导出。需要新的密钥才能重新连接。",
+      "confirm": "吊销"
+    },
+    "errors": {
+      "invalidLabel": "名称长度必须为 1 到 64 个字符。",
+      "createFailed": "无法创建密钥，请重试。",
+      "notFound": "此密钥已不存在。",
+      "revokeFailed": "无法吊销密钥，请重试。"
+    }
   }
 }

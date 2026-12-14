@@ -34,7 +34,16 @@ const localePath = useLocalePath()
 const ordersStore = useOrdersStore()
 
 // Pages reached from the Plus tab keep it active.
-const MORE_SECTIONS = ['/more', '/stats', '/customers', '/coupons', '/settings', '/assistant']
+const MORE_SECTIONS = [
+  '/more',
+  '/stats',
+  '/customers',
+  '/coupons',
+  '/settings',
+  '/terminals',
+  '/pos-link',
+  '/assistant',
+]
 
 const tabs = computed(() => {
   const { path } = route

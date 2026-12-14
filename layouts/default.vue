@@ -170,7 +170,10 @@ const navigationItems = computed<NavigationMenuItem[][]>(() => {
       item(t('navigation.coupons'), 'i-lucide-ticket', 'coupons'),
       item(t('navigation.settings'), 'i-lucide-settings', 'settings'),
       ...(authStore.user?.isAdmin
-        ? [item(t('navigation.terminals'), 'i-lucide-tablet-smartphone', 'terminals')]
+        ? [
+            item(t('navigation.terminals'), 'i-lucide-tablet-smartphone', 'terminals'),
+            item(t('navigation.posLink'), 'i-lucide-key-round', 'pos-link'),
+          ]
         : []),
       item(t('navigation.assistant'), 'i-lucide-message-circle', 'assistant'),
       ...(hubriseNavVisible(hubriseStatus.value)

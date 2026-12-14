@@ -405,7 +405,8 @@
     "assistant": "Assistant",
     "hubrise": "HubRise",
     "terminals": "Terminaux",
-    "stats": "Statistiques"
+    "stats": "Statistiques",
+    "posLink": "Clés du POS"
   },
   "settings": {
     "security": {
@@ -1039,5 +1040,46 @@
     "untimed": "{count} ticket sans heure n'est pas compté ici. | {count} ticket sans heure n'est pas compté ici. | {count} tickets sans heure ne sont pas comptés ici.",
     "platformsNote": "D'après les commandes en ligne terminées que pili-api a envoyées au POS. Peut différer un peu des tickets.",
     "footnote": "Montants TVA comprise. Copie pour les statistiques : la référence légale reste le POS."
+  },
+  "posLink": {
+    "title": "Clés du POS",
+    "description": "Les clés avec lesquelles le POS Pili se connecte à ce serveur : commandes en ligne, catalogue et export des ventes chaque nuit. Une clé révoquée est coupée tout de suite. Les terminaux de poche Sunmi ont leur propre page.",
+    "loading": "Chargement des clés…",
+    "loadFailed": "Impossible de charger les clés.",
+    "retry": "Réessayer",
+    "empty": "Aucune clé pour l'instant. Créez-en une pour relier un POS à ce serveur.",
+    "created": "Créée le {date}",
+    "lastUsed": "Utilisée {time}",
+    "neverUsed": "Jamais utilisée",
+    "status": {
+      "active": "Active",
+      "revoked": "Révoquée le {date}"
+    },
+    "add": {
+      "button": "Créer une clé",
+      "title": "Créer une clé POS",
+      "label": "Nom du POS",
+      "labelPlaceholder": "Caisse du comptoir",
+      "labelHint": "Donnez un nom au POS pour le reconnaître dans la liste.",
+      "create": "Créer la clé",
+      "onceTitle": "Copiez cette clé maintenant.",
+      "onceHint": "Elle ne sera plus jamais affichée. Si vous la perdez, révoquez-la et créez-en une autre.",
+      "token": "Clé",
+      "copy": "Copier",
+      "copied": "Copiée",
+      "where": "Sur le POS, mettez la clé dans un fichier et indiquez-le dans pos.json, à pili_api.token_file et export.token_file (le même fichier). Les adresses à mettre dans pos.json :"
+    },
+    "revoke": {
+      "button": "Révoquer",
+      "title": "Révoquer « {label} » ?",
+      "message": "Le POS qui utilise cette clé est coupé tout de suite : plus de commandes en ligne, de catalogue ni d'export. Pour le reconnecter, il faudra une nouvelle clé.",
+      "confirm": "Révoquer"
+    },
+    "errors": {
+      "invalidLabel": "Le nom doit compter entre 1 et 64 caractères.",
+      "createFailed": "Impossible de créer la clé. Réessayez.",
+      "notFound": "Cette clé n'existe plus.",
+      "revokeFailed": "Impossible de révoquer la clé. Réessayez."
+    }
   }
 }
