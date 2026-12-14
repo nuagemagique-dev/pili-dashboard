@@ -60,7 +60,8 @@
       "none": "未定义选项",
       "new": "新选项",
       "priceModifier": "价格调整（欧元）",
-      "sortOrder": "排序"
+      "sortOrder": "排序",
+      "soldOut": "已售罄"
     },
     "vatCategory": {
       "label": "增值税类别",
@@ -85,6 +86,37 @@
       "publishedAt": "发布于 {time}",
       "neverPublished": "尚未发布",
       "publishNow": "打开发布"
+    },
+    "vat": {
+      "eatIn": "堂食增值税",
+      "takeaway": "外带和外送增值税",
+      "help": "食物：堂食 B，外带 C。饮料：堂食 A；外带时无酒精为 C，含酒精为 A。",
+      "review": "这些增值税字母是根据旧分类推测的。请检查：外带的无酒精饮料为 C。",
+      "reviewConfirm": "我已检查此商品的增值税",
+      "letters": {
+        "rate": "{letter}：{rate} %",
+        "outOfScope": "{letter}：不在增值税范围内"
+      }
+    },
+    "catalog": {
+      "title": "POS",
+      "posKey": "POS 键",
+      "noPosKey": "尚未与 POS 关联",
+      "rates": "适用税率",
+      "ratesValue": "堂食 {eatIn} %，外带 {takeaway} %",
+      "onPos": "在 POS 上销售",
+      "sortOrder": "POS 上的排序",
+      "unlink": "与 POS 解除关联",
+      "unlinkHint": "在匹配错误后使用：该商品及其选项会失去 POS 键，并在“目录同步”页面等待重新关联。",
+      "unlinkConfirm": "是的，解除关联",
+      "unlinked": "商品已与 POS 解除关联",
+      "unlinkFailed": "无法解除商品关联。",
+      "badges": {
+        "charge": "POS 费用",
+        "retired": "已下架",
+        "vatReview": "增值税待检查",
+        "notOnPos": "不在 POS 上"
+      }
     }
   },
   "orders": {
@@ -540,7 +572,9 @@
     "choiceGroupNameRequired": "分组#{index}必须至少填写一个名称",
     "choiceGroupRangeInvalid": "分组#{index}的最小/最大选择数无效",
     "choiceSaveFailed": "保存产品分组/选项失败",
-    "vatCategoryRequired": "必须填写增值税类别，且必须为：食品、饮料、零税率或不适用"
+    "vatCategoryRequired": "必须填写增值税类别，且必须为：食品、饮料、零税率或不适用",
+    "vatLettersRequired": "请选择堂食和外带的增值税。",
+    "sortOrderInvalid": "POS 上的排序是从 0 开始的整数。"
   },
   "notifications": {
     "productCreated": "产品创建成功",

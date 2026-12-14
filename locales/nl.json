@@ -59,7 +59,8 @@
       "groupName": "Naam van de groep",
       "choicesTitle": "Opties",
       "minSelections": "Min. selecties",
-      "maxSelections": "Max. selecties"
+      "maxSelections": "Max. selecties",
+      "soldOut": "Uitverkocht"
     },
     "vatCategory": {
       "label": "BTW-categorie",
@@ -85,6 +86,37 @@
       "publishedAt": "Gepubliceerd op {time}",
       "neverPublished": "Nog niet gepubliceerd",
       "publishNow": "Publicatie openen"
+    },
+    "vat": {
+      "eatIn": "Btw ter plaatse",
+      "takeaway": "Btw afhalen en bezorgen",
+      "help": "Eten: B ter plaatse, C om mee te nemen. Drank: A ter plaatse; om mee te nemen C zonder alcohol en A met alcohol.",
+      "review": "Deze btw-letters werden geraden uit de oude categorie. Controleer ze: een frisdrank om mee te nemen is C.",
+      "reviewConfirm": "Ik heb de btw van dit product gecontroleerd",
+      "letters": {
+        "rate": "{letter}: {rate} %",
+        "outOfScope": "{letter}: buiten het btw-toepassingsgebied"
+      }
+    },
+    "catalog": {
+      "title": "POS",
+      "posKey": "POS-sleutel",
+      "noPosKey": "Nog niet gekoppeld aan de POS",
+      "rates": "Toegepaste tarieven",
+      "ratesValue": "{eatIn} % ter plaatse, {takeaway} % om mee te nemen",
+      "onPos": "Verkocht op de POS",
+      "sortOrder": "Volgorde op de POS",
+      "unlink": "Loskoppelen van de POS",
+      "unlinkHint": "Gebruik dit na een verkeerde koppeling: het product en zijn opties verliezen hun POS-sleutel en wachten op een nieuwe koppeling op de pagina Catalogussynchronisatie.",
+      "unlinkConfirm": "Ja, loskoppelen",
+      "unlinked": "Product losgekoppeld van de POS",
+      "unlinkFailed": "Het product kon niet losgekoppeld worden.",
+      "badges": {
+        "charge": "POS-toeslag",
+        "retired": "Teruggetrokken",
+        "vatReview": "Btw te controleren",
+        "notOnPos": "Niet op de POS"
+      }
     }
   },
   "orders": {
@@ -540,7 +572,9 @@
     "vatCategoryRequired": "BTW-categorie is vereist en moet zijn: voeding, drank, nultarief of buiten toepassingsgebied",
     "choiceGroupNameRequired": "Groep #{index} moet minstens één naam hebben",
     "choiceGroupRangeInvalid": "Groep #{index} heeft ongeldige min/max-waarden",
-    "choiceSaveFailed": "De groepen/opties van het product konden niet worden opgeslagen"
+    "choiceSaveFailed": "De groepen/opties van het product konden niet worden opgeslagen",
+    "vatLettersRequired": "Kies de btw ter plaatse en om mee te nemen.",
+    "sortOrderInvalid": "De volgorde op de POS is een geheel getal vanaf 0."
   },
   "notifications": {
     "productCreated": "Product succesvol aangemaakt",

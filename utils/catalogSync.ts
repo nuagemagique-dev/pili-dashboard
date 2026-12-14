@@ -154,3 +154,52 @@ export const canUnlinkProduct = (posKey: string | null | undefined): boolean =>
  */
 export const catalogSyncNavVisible = (isAdmin: boolean, hubriseStatus: unknown): boolean =>
   isAdmin && hubriseStatus !== null && hubriseStatus !== undefined
+
+/**
+ * The catalog sync fields of a product (admin only), asked where the server has them: the POS key, the kind (`product`
+ * or `charge`, a POS fee), the VAT letters and their rates, the review flag, the POS switches, whether it is retired.
+ */
+export const CATALOG_PRODUCT_FIELDS = `
+      posKey
+      kind
+      active
+      onPos
+      sortOrder
+      vatEatIn
+      vatTakeaway
+      vatEatInRate
+      vatTakeawayRate
+      vatReviewNeeded
+`
+
+/** The sold-out state of an option (set by the POS or the sold-out toggle), asked with the fields above. */
+export const CATALOG_CHOICE_FIELDS = `
+        isAvailable # sold out on the POS when false
+`
+
+/**
+ * A product document for this server: an older pili-api (or a staff member who is not an admin) does not know the
+ * catalog sync fields and would refuse the whole query. `hubriseStatus` came with them, so it is the signal, as for
+ * the navigation (catalogSyncNavVisible).
+ */
+export const catalogProductDocument = (document: string, hubriseStatus: unknown): string =>
+  hubriseStatus === null || hubriseStatus === undefined
+    ? document.replaceAll(CATALOG_PRODUCT_FIELDS, '').replaceAll(CATALOG_CHOICE_FIELDS, '')
+    : document
+
+export type ProductBadge = 'charge' | 'retired' | 'vatReview' | 'notOnPos'
+
+/** The catalog sync chips of a product row, the most important first. */
+export const productCatalogBadges = (product: {
+  kind?: string
+  active?: boolean
+  vatReviewNeeded?: boolean
+  onPos?: boolean
+}): ProductBadge[] => {
+  const badges: ProductBadge[] = []
+  if (product.kind === 'charge') badges.push('charge')
+  if (product.active === false) badges.push('retired')
+  if (product.vatReviewNeeded === true) badges.push('vatReview')
+  if (product.onPos === false && product.kind !== 'charge') badges.push('notOnPos')
+  return badges
+}

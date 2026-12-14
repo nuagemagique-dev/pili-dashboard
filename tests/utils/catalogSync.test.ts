@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  CATALOG_CHOICE_FIELDS,
+  CATALOG_PRODUCT_FIELDS,
   canUnlinkProduct,
+  catalogProductDocument,
+  productCatalogBadges,
   catalogSyncError,
   catalogSyncNavVisible,
   catalogSyncPhase,
@@ -140,5 +144,33 @@ describe('products and navigation', () => {
     expect(catalogSyncNavVisible(true, null)).toBe(false)
     expect(catalogSyncNavVisible(true, undefined)).toBe(false)
     expect(catalogSyncNavVisible(false, { available: true })).toBe(false)
+  })
+})
+
+describe('product documents', () => {
+  const document = `query { products { id ${CATALOG_PRODUCT_FIELDS} choices { id ${CATALOG_CHOICE_FIELDS} } } }`
+
+  it('asks for the catalog sync fields where the HubRise status could be read', () => {
+    expect(catalogProductDocument(document, { available: false })).toBe(document)
+  })
+
+  it('leaves them out on an older server or for a staff member who is not an admin', () => {
+    const stripped = catalogProductDocument(document, null)
+    expect(stripped).not.toContain('vatEatIn')
+    expect(stripped).not.toContain('posKey')
+    expect(stripped).not.toContain('isAvailable')
+    expect(stripped).toContain('choices { id')
+    expect(catalogProductDocument(document, undefined)).toBe(stripped)
+  })
+})
+
+describe('product badges', () => {
+  it('marks a POS charge, a retired product, VAT to check and a product the POS does not sell', () => {
+    expect(productCatalogBadges({})).toEqual([])
+    expect(productCatalogBadges({ kind: 'product', active: true, onPos: true })).toEqual([])
+    expect(
+      productCatalogBadges({ kind: 'charge', active: false, vatReviewNeeded: true, onPos: false }),
+    ).toEqual(['charge', 'retired', 'vatReview'])
+    expect(productCatalogBadges({ kind: 'product', onPos: false })).toEqual(['notOnPos'])
   })
 })

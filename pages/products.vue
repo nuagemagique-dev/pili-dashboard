@@ -115,6 +115,7 @@
                     :title="t('products.translations')"
                   />
                   <HubriseProductChip :product="product" />
+                  <CatalogProductBadges :product="product" />
                 </span>
                 <span
                   v-if="getZhName(product)"
@@ -255,6 +256,7 @@
               </div>
               <p class="font-medium text-sm text-highlighted truncate">{{ row.original.name }}</p>
               <HubriseProductChip :product="row.original" />
+              <CatalogProductBadges :product="row.original" />
             </div>
           </template>
 
@@ -427,6 +429,7 @@
     <ProductDialog
       v-if="createDialog"
       mode="create"
+      :catalog-fields="catalogFields"
       :on-create="handleCreate"
       @close="createDialog = false"
     />
@@ -435,6 +438,7 @@
       v-if="selectedProduct"
       :product="selectedProduct"
       mode="edit"
+      :catalog-fields="catalogFields"
       @update="handleUpdate"
       @close="selectedProduct = null"
     />
@@ -443,7 +447,13 @@
 
 <script lang="ts" setup>
 import type { CreateProductInput, Product, ProductCategory, UpdateProductRequest } from '~/types'
+import CatalogProductBadges from '~/components/catalogSync/ProductBadges.vue'
 import HubriseProductChip from '~/components/hubrise/ProductChip.vue'
+import {
+  CATALOG_CHOICE_FIELDS,
+  CATALOG_PRODUCT_FIELDS,
+  catalogProductDocument,
+} from '~/utils/catalogSync'
 import { buildGraphqlUpload } from '~/utils/graphqlUpload'
 import { HUBRISE_PRODUCT_FIELDS, hubriseError, productDocument } from '~/utils/hubrise'
 import { productThumbnailUrl } from '~/utils/productImage'
@@ -550,7 +560,10 @@ const columns = computed(() => [
 // does not know them and would refuse the whole query). The layout loads the same status, the read is shared.
 const { status: hubriseStatus, reload: loadHubriseStatus } = useHubriseStatus()
 if (hubriseStatus.value === null) await loadHubriseStatus()
-const withHubrise = (document: string): string => productDocument(document, hubriseStatus.value)
+const withHubrise = (document: string): string =>
+  catalogProductDocument(productDocument(document, hubriseStatus.value), hubriseStatus.value)
+// The catalog sync fields (VAT letters, POS key...) exist where the HubRise status could be read.
+const catalogFields = hubriseStatus.value !== null
 
 const PRODUCTS_QUERY = withHubrise(/* GraphQL */ `
   query {
@@ -586,6 +599,7 @@ const PRODUCTS_QUERY = withHubrise(/* GraphQL */ `
           locale
           name
         }
+        ${CATALOG_CHOICE_FIELDS}
       }
       translations {
         language
@@ -593,6 +607,7 @@ const PRODUCTS_QUERY = withHubrise(/* GraphQL */ `
         description
       }
       ${HUBRISE_PRODUCT_FIELDS}
+      ${CATALOG_PRODUCT_FIELDS}
     }
   }
 `)
@@ -647,6 +662,7 @@ const CREATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
           locale
           name
         }
+        ${CATALOG_CHOICE_FIELDS}
       }
       translations {
         language
@@ -654,6 +670,7 @@ const CREATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
         description
       }
       ${HUBRISE_PRODUCT_FIELDS}
+      ${CATALOG_PRODUCT_FIELDS}
     }
   }
 `)
@@ -692,6 +709,7 @@ const UPDATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
           locale
           name
         }
+        ${CATALOG_CHOICE_FIELDS}
       }
       translations {
         language
@@ -699,6 +717,7 @@ const UPDATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
         description
       }
       ${HUBRISE_PRODUCT_FIELDS}
+      ${CATALOG_PRODUCT_FIELDS}
     }
   }
 `)
@@ -733,6 +752,7 @@ const SUB_PRODUCT_UPDATED = withHubrise(/* GraphQL */ `
       name
       slug
       ${HUBRISE_PRODUCT_FIELDS}
+      ${CATALOG_PRODUCT_FIELDS}
     }
   }
 `)

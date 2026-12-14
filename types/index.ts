@@ -19,6 +19,8 @@ export interface ProductChoice {
   sortOrder: number
   name: string
   translations: ChoiceTranslation[]
+  /** False while the option is sold out (POS or sold-out toggle); absent on an older server. */
+  isAvailable?: boolean
 }
 
 export interface ProductChoiceGroup {
@@ -52,7 +54,27 @@ export interface UpdateProductChoiceInput {
 
 export type VatCategory = 'food' | 'beverage' | 'zero_rated' | 'out_of_scope'
 
-export interface Product extends HubriseProductFields {
+/** The catalog sync fields of a product (admin only); absent on an older server. */
+export interface ProductCatalogFields {
+  /** The POS key: `pos-i...` from the POS, `d-...` made here; null while it waits for a manual link. */
+  posKey?: string | null
+  /** `product`, or `charge` for a POS fee (never sold on the webshop). */
+  kind?: string
+  /** False once retired (on the POS or here): hidden and unavailable on the webshop. */
+  active?: boolean
+  onPos?: boolean
+  sortOrder?: number
+  /** The VAT letters (A 21, B 12, C 6, D 0, X out of scope) eaten in and taken away or delivered. */
+  vatEatIn?: string
+  vatTakeaway?: string
+  /** The rates of the letters, as text ("12", "6"). */
+  vatEatInRate?: string
+  vatTakeawayRate?: string
+  /** The letters were guessed by the migration: the owner checks and saves them. */
+  vatReviewNeeded?: boolean
+}
+
+export interface Product extends HubriseProductFields, ProductCatalogFields {
   categoryId: string
   code: string | null
   id: string
@@ -101,7 +123,12 @@ export interface CreateProductInput {
   isVisible: boolean
   pieceCount?: number
   price: string
-  vatCategory: VatCategory
+  /** The legacy VAT category; a server with the VAT letters takes vatEatIn and vatTakeaway instead. */
+  vatCategory?: VatCategory
+  vatEatIn?: string
+  vatTakeaway?: string
+  onPos?: boolean
+  sortOrder?: number
 
   translations: TranslationInput[]
 
@@ -122,6 +149,10 @@ export interface UpdateProductInput {
   pieceCount?: number | null
   price?: string
   vatCategory?: VatCategory
+  vatEatIn?: string
+  vatTakeaway?: string
+  onPos?: boolean
+  sortOrder?: number
 
   translations?: TranslationInput[]
 

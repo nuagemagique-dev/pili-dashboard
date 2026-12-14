@@ -101,7 +101,46 @@
               />
             </UFormField>
 
-            <UFormField :label="t('products.vatCategory.label')" name="vatCategory" required>
+            <div
+              v-if="catalogFields"
+              class="space-y-3 sm:space-y-4"
+              data-testid="product-vat-letters"
+            >
+              <UFormField :label="t('products.vat.eatIn')" name="vatEatIn" required>
+                <USelect
+                  :ui="inputUi"
+                  :disabled="locked('vatCategory')"
+                  v-model="editedProduct.vatEatIn"
+                  :items="vatLetterOptions"
+                  value-key="value"
+                  label-key="label"
+                  data-vat="eatIn"
+                />
+              </UFormField>
+              <UFormField :label="t('products.vat.takeaway')" name="vatTakeaway" required>
+                <USelect
+                  :ui="inputUi"
+                  :disabled="locked('vatCategory')"
+                  v-model="editedProduct.vatTakeaway"
+                  :items="vatLetterOptions"
+                  value-key="value"
+                  label-key="label"
+                  data-vat="takeaway"
+                />
+                <template #help>
+                  <span class="text-xs text-muted">{{ t('products.vat.help') }}</span>
+                </template>
+              </UFormField>
+              <div
+                v-if="product?.vatReviewNeeded"
+                class="rounded-[10px] border border-warning p-3 flex flex-col gap-2"
+                data-testid="product-vat-review"
+              >
+                <span class="text-sm leading-snug">{{ t('products.vat.review') }}</span>
+                <UCheckbox v-model="vatConfirmed" :label="t('products.vat.reviewConfirm')" />
+              </div>
+            </div>
+            <UFormField v-else :label="t('products.vatCategory.label')" name="vatCategory" required>
               <USelect
                 :ui="inputUi"
                 :disabled="locked('vatCategory')"
@@ -217,6 +256,87 @@
                 :class="isMobile ? '' : 'sm:!min-h-[4.5rem]'"
               />
             </UFormField>
+          </div>
+        </div>
+
+        <!-- The POS side of the product (catalog sync) -->
+        <div
+          v-if="catalogFields"
+          class="rounded-[14px] border border-default bg-elevated p-3 flex flex-col gap-3"
+          data-testid="product-pos"
+        >
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm font-bold">{{ t('products.catalog.title') }}</span>
+            <CatalogProductBadges v-if="product" :product="product" />
+          </div>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt class="text-muted">{{ t('products.catalog.posKey') }}</dt>
+            <dd class="font-mono break-all" data-testid="product-pos-key">
+              {{ posKey ?? t('products.catalog.noPosKey') }}
+            </dd>
+            <template v-if="product?.vatEatInRate !== undefined">
+              <dt class="text-muted">{{ t('products.catalog.rates') }}</dt>
+              <dd data-testid="product-vat-rates">
+                {{
+                  t('products.catalog.ratesValue', {
+                    eatIn: product.vatEatInRate,
+                    takeaway: product.vatTakeawayRate ?? '',
+                  })
+                }}
+              </dd>
+            </template>
+          </dl>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-end">
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="editedProduct.onPos"
+              class="flex items-center justify-between gap-3 rounded-lg border border-default bg-default px-3 py-2 cursor-pointer hover:bg-accented transition-colors w-full min-h-12 text-left"
+              data-testid="product-on-pos"
+              @click="editedProduct.onPos = !editedProduct.onPos"
+            >
+              <span class="text-sm">{{ t('products.catalog.onPos') }}</span>
+              <PiliSwitch :model-value="editedProduct.onPos === true" size="md" presentational />
+            </button>
+            <UFormField :label="t('products.catalog.sortOrder')" name="sortOrder">
+              <UInput
+                :ui="monoInputUi"
+                v-model.number="editedProduct.sortOrder"
+                type="number"
+                min="0"
+                data-testid="product-sort-order"
+              />
+            </UFormField>
+          </div>
+          <div v-if="canUnlink" class="flex flex-col gap-2">
+            <UButton
+              v-if="!confirmingUnlink"
+              :label="t('products.catalog.unlink')"
+              icon="i-lucide-unlink"
+              color="neutral"
+              variant="outline"
+              class="self-start"
+              data-testid="product-unlink"
+              @click="confirmingUnlink = true"
+            />
+            <div v-else class="p-3 rounded-[10px] bg-accented flex flex-col gap-2">
+              <p class="text-sm leading-snug">{{ t('products.catalog.unlinkHint') }}</p>
+              <div class="flex gap-2">
+                <UButton
+                  :label="t('products.catalog.unlinkConfirm')"
+                  color="error"
+                  :loading="catalogSync.busy.value !== null"
+                  data-testid="product-unlink-confirm"
+                  @click="unlinkProduct"
+                />
+                <UButton
+                  :label="t('common.cancel')"
+                  color="neutral"
+                  variant="ghost"
+                  @click="confirmingUnlink = false"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -416,9 +536,18 @@
                   class="border border-default bg-accented rounded-lg p-2 space-y-2"
                 >
                   <div class="flex items-center justify-between">
-                    <span class="text-xs text-muted">{{
-                      choice.id ? `#${cIdx + 1}` : t('products.choices.new')
-                    }}</span>
+                    <span class="flex items-center gap-2">
+                      <span class="text-xs text-muted">{{
+                        choice.id ? `#${cIdx + 1}` : t('products.choices.new')
+                      }}</span>
+                      <PiliChip
+                        v-if="choice.isAvailable === false"
+                        tone="warning"
+                        size="sm"
+                        data-testid="choice-sold-out"
+                        >{{ t('products.choices.soldOut') }}</PiliChip
+                      >
+                    </span>
                     <UButton
                       icon="i-lucide-trash-2"
                       size="xs"
@@ -523,6 +652,8 @@ import type {
 } from '~/types'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useCategoriesStore } from '~/stores/categories'
+import CatalogProductBadges from '~/components/catalogSync/ProductBadges.vue'
+import { canUnlinkProduct } from '~/utils/catalogSync'
 import { splitEmptyChoiceGroups } from '~/utils/choiceGroups'
 import {
   formatInstant,
@@ -532,6 +663,7 @@ import {
   publishChip,
 } from '~/utils/hubrise'
 import { productThumbnailUrl } from '~/utils/productImage'
+import { DEFAULT_VAT, isVatLetter, vatInput, vatOptions } from '~/utils/vat'
 import { useI18n } from 'vue-i18n'
 
 // Props and emits definition.
@@ -539,10 +671,13 @@ const {
   product = undefined,
   mode = 'create',
   onCreate = undefined,
+  catalogFields = false,
 } = defineProps<{
   product?: Product
   mode?: 'create' | 'edit'
   onCreate?: (input: CreateProductInput) => Promise<Product | null>
+  /** The server has the catalog sync fields: the VAT letters replace the VAT category, the POS block shows. */
+  catalogFields?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -605,7 +740,14 @@ const createProductCopy = (sourceProduct: Product): CreateProductInput => {
     isVisible: sourceProduct.isVisible,
     pieceCount: sourceProduct.pieceCount ?? undefined,
     price: sourceProduct.price,
-    vatCategory: sourceProduct.vatCategory ?? 'food',
+    ...(catalogFields
+      ? {
+          vatEatIn: sourceProduct.vatEatIn ?? DEFAULT_VAT.vatEatIn,
+          vatTakeaway: sourceProduct.vatTakeaway ?? DEFAULT_VAT.vatTakeaway,
+          onPos: sourceProduct.onPos ?? true,
+          sortOrder: sourceProduct.sortOrder ?? 0,
+        }
+      : { vatCategory: sourceProduct.vatCategory ?? 'food' }),
     translations,
   }
 }
@@ -623,9 +765,41 @@ const createDefaultProduct = (): CreateProductInput => ({
   isVisible: false,
   pieceCount: undefined,
   price: '',
-  vatCategory: 'food',
+  ...(catalogFields
+    ? { ...DEFAULT_VAT, onPos: true, sortOrder: 0 }
+    : { vatCategory: 'food' as const }),
   translations: languages.map((language) => ({ language, name: '', description: '' })),
 })
+
+// The POS letters of the VAT, with their rate in the label.
+const vatLetterOptions = computed(() =>
+  // The form holds the letters as strings: the server may one day answer a letter this list does not know.
+  vatOptions().map((option): { value: string; label: string } => ({
+    value: option.value,
+    label: t(option.key, { letter: option.value, rate: option.rate ?? '' }),
+  })),
+)
+// The owner confirms letters the migration guessed: only then does an unrelated edit send them (and clear the review).
+const vatConfirmed = ref(false)
+
+// The POS key, cleared here once the product is unlinked.
+const unlinked = ref(false)
+const posKey = computed(() => (unlinked.value ? null : (product?.posKey ?? null)))
+const canUnlink = computed(() => mode === 'edit' && canUnlinkProduct(posKey.value))
+const confirmingUnlink = ref(false)
+const catalogSync = useCatalogSync({ immediate: false })
+
+const unlinkProduct = async () => {
+  if (!product?.id) return
+  const done = await catalogSync.unlink(product.id)
+  confirmingUnlink.value = false
+  if (done === true) {
+    unlinked.value = true
+    toast.add({ title: t('products.catalog.unlinked'), color: 'success' })
+  } else {
+    toast.add({ title: t('products.catalog.unlinkFailed'), color: 'error' })
+  }
+}
 
 // VAT category options (Belgian SCE 2.0 classification).
 // The concrete rate depends on the order service type - displayed as helper text.
@@ -659,6 +833,8 @@ const dialog = ref(true)
 // ---- Product Choices Management ----
 interface EditableChoice {
   id?: string
+  /** False while sold out (read only: the POS and the sold-out toggle set it). */
+  isAvailable?: boolean
   priceModifier: string
   sortOrder: number
   translations: ChoiceTranslation[]
@@ -689,6 +865,7 @@ const editedChoiceGroups = ref<EditableChoiceGroup[]>(
     }),
     choices: (group.choices ?? []).map((choice) => ({
       id: choice.id,
+      isAvailable: choice.isAvailable,
       priceModifier: choice.priceModifier,
       sortOrder: choice.sortOrder,
       translations: languages.map((lang) => {
@@ -707,6 +884,7 @@ if (editedChoiceGroups.value.length === 0 && (product?.choices?.length ?? 0) > 0
     translations: languages.map((lang) => ({ locale: lang, name: '' })),
     choices: product!.choices.map((choice) => ({
       id: choice.id,
+      isAvailable: choice.isAvailable,
       priceModifier: choice.priceModifier,
       sortOrder: choice.sortOrder,
       translations: languages.map((lang) => {
@@ -1025,13 +1203,26 @@ const saveChanges = async () => {
     }
   }
 
-  // VAT category required
+  // VAT: both POS letters, or the legacy category on an older server
   const validVatCategories = ['food', 'beverage', 'zero_rated', 'out_of_scope']
-  if (
+  if (catalogFields) {
+    if (
+      !isVatLetter(editedProduct.value.vatEatIn) ||
+      !isVatLetter(editedProduct.value.vatTakeaway)
+    ) {
+      validationErrors.value.push(t('validation.vatLettersRequired'))
+    }
+  } else if (
     !editedProduct.value.vatCategory ||
     !validVatCategories.includes(editedProduct.value.vatCategory)
   ) {
     validationErrors.value.push(t('validation.vatCategoryRequired'))
+  }
+
+  // POS display order: a whole number from 0
+  const rawSortOrder = editedProduct.value.sortOrder
+  if (catalogFields && (!Number.isInteger(Number(rawSortOrder)) || Number(rawSortOrder) < 0)) {
+    validationErrors.value.push(t('validation.sortOrderInvalid'))
   }
 
   // Description max 500 chars per language
@@ -1156,8 +1347,17 @@ const saveChanges = async () => {
       return
     }
 
+    const { vatEatIn, vatTakeaway, ...withoutLetters } = editedProduct.value
+    const letters = catalogFields
+      ? vatInput(
+          product,
+          { vatEatIn: vatEatIn ?? '', vatTakeaway: vatTakeaway ?? '' },
+          vatConfirmed.value,
+        )
+      : null
     const updateProductInput: UpdateProductInput = {
-      ...(editedProduct.value as UpdateProductInput),
+      ...(withoutLetters as UpdateProductInput),
+      ...letters,
       code: normalizeCode(editedProduct.value.code),
       pieceCount: normalizePieceCount(editedProduct.value.pieceCount),
     }

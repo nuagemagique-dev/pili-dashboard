@@ -60,7 +60,8 @@
       "none": "Aucune option définie",
       "new": "Nouvelle option",
       "priceModifier": "Modificateur de prix (€)",
-      "sortOrder": "Ordre d'affichage"
+      "sortOrder": "Ordre d'affichage",
+      "soldOut": "Épuisé"
     },
     "vatCategory": {
       "label": "Catégorie TVA",
@@ -85,6 +86,37 @@
       "publishedAt": "Publié le {time}",
       "neverPublished": "Pas encore publié",
       "publishNow": "Ouvrir la publication"
+    },
+    "vat": {
+      "eatIn": "TVA sur place",
+      "takeaway": "TVA à emporter et en livraison",
+      "help": "Nourriture : B sur place, C à emporter. Boisson : A sur place ; à emporter, C sans alcool et A avec alcool.",
+      "review": "Ces lettres TVA ont été devinées à partir de l'ancienne catégorie. Vérifiez-les : une boisson sans alcool à emporter est en C.",
+      "reviewConfirm": "J'ai vérifié la TVA de ce produit",
+      "letters": {
+        "rate": "{letter} : {rate} %",
+        "outOfScope": "{letter} : hors champ TVA"
+      }
+    },
+    "catalog": {
+      "title": "POS",
+      "posKey": "Clé POS",
+      "noPosKey": "Pas encore liée au POS",
+      "rates": "Taux appliqués",
+      "ratesValue": "{eatIn} % sur place, {takeaway} % à emporter",
+      "onPos": "Vendu sur le POS",
+      "sortOrder": "Ordre sur le POS",
+      "unlink": "Délier du POS",
+      "unlinkHint": "À utiliser après une mauvaise association : le produit et ses options perdent leur clé POS et attendent un nouveau lien sur la page Synchronisation du catalogue.",
+      "unlinkConfirm": "Oui, délier",
+      "unlinked": "Produit délié du POS",
+      "unlinkFailed": "Impossible de délier le produit.",
+      "badges": {
+        "charge": "Frais du POS",
+        "retired": "Retiré",
+        "vatReview": "TVA à vérifier",
+        "notOnPos": "Pas sur le POS"
+      }
     }
   },
   "orders": {
@@ -540,7 +572,9 @@
     "choiceGroupNameRequired": "Le groupe #{index} doit avoir au moins un nom renseigné",
     "choiceGroupRangeInvalid": "Le groupe #{index} a des valeurs min/max invalides",
     "choiceSaveFailed": "Impossible d'enregistrer les groupes/options du produit",
-    "vatCategoryRequired": "La catégorie TVA est requise et doit être : nourriture, boisson, taux zéro ou hors champ"
+    "vatCategoryRequired": "La catégorie TVA est requise et doit être : nourriture, boisson, taux zéro ou hors champ",
+    "vatLettersRequired": "Choisissez la TVA sur place et à emporter.",
+    "sortOrderInvalid": "L'ordre sur le POS est un nombre entier à partir de 0."
   },
   "notifications": {
     "productCreated": "Produit créé avec succès",

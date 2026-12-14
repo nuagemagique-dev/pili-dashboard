@@ -60,7 +60,8 @@
       "none": "No choices defined",
       "new": "New choice",
       "priceModifier": "Price Modifier (€)",
-      "sortOrder": "Sort Order"
+      "sortOrder": "Sort Order",
+      "soldOut": "Sold out"
     },
     "vatCategory": {
       "label": "VAT category",
@@ -85,6 +86,37 @@
       "publishedAt": "Published {time}",
       "neverPublished": "Not published yet",
       "publishNow": "Open publication"
+    },
+    "vat": {
+      "eatIn": "VAT eaten in",
+      "takeaway": "VAT taken away and delivered",
+      "help": "Food: B eaten in, C taken away. Beverage: A eaten in; taken away, C without alcohol and A with alcohol.",
+      "review": "These VAT letters were guessed from the old category. Check them: a soft drink taken away is C.",
+      "reviewConfirm": "I checked the VAT of this product",
+      "letters": {
+        "rate": "{letter}: {rate} %",
+        "outOfScope": "{letter}: outside the VAT scope"
+      }
+    },
+    "catalog": {
+      "title": "POS",
+      "posKey": "POS key",
+      "noPosKey": "Not linked to the POS yet",
+      "rates": "Rates applied",
+      "ratesValue": "{eatIn} % eaten in, {takeaway} % taken away",
+      "onPos": "Sold on the POS",
+      "sortOrder": "Order on the POS",
+      "unlink": "Unlink from the POS",
+      "unlinkHint": "Use it after a wrong match: the product and its options lose their POS key and wait for a new link on the Catalog sync page.",
+      "unlinkConfirm": "Yes, unlink",
+      "unlinked": "Product unlinked from the POS",
+      "unlinkFailed": "Could not unlink the product.",
+      "badges": {
+        "charge": "POS charge",
+        "retired": "Retired",
+        "vatReview": "VAT to check",
+        "notOnPos": "Not on the POS"
+      }
     }
   },
   "orders": {
@@ -540,7 +572,9 @@
     "choiceGroupNameRequired": "Group #{index} must have at least one name",
     "choiceGroupRangeInvalid": "Group #{index} has invalid min/max selections",
     "choiceSaveFailed": "Failed to save product groups/choices",
-    "vatCategoryRequired": "VAT category is required and must be one of: food, beverage, zero-rated, out of scope"
+    "vatCategoryRequired": "VAT category is required and must be one of: food, beverage, zero-rated, out of scope",
+    "vatLettersRequired": "Choose the VAT eaten in and taken away.",
+    "sortOrderInvalid": "The POS order is a whole number from 0."
   },
   "notifications": {
     "productCreated": "Product created successfully",
