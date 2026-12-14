@@ -23,6 +23,7 @@ const criticalFiles = {
   'composables/useHubriseSettings.ts': full,
   'composables/useHubriseCatalog.ts': full,
   'composables/useHubrisePublish.ts': full,
+  'composables/useCatalogSync.ts': full,
   'stores/auth.ts': full,
   'stores/orders.ts': full,
   'middleware/auth.global.ts': full,
@@ -38,6 +39,7 @@ const criticalFiles = {
   'utils/settings.ts': full,
   'utils/graphqlUpload.ts': full,
   'utils/hubrise.ts': full,
+  'utils/catalogSync.ts': full,
 }
 
 export default defineConfig({

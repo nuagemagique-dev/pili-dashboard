@@ -406,7 +406,8 @@
     "hubrise": "HubRise",
     "terminals": "Terminals",
     "stats": "Statistics",
-    "posLink": "POS keys"
+    "posLink": "POS keys",
+    "catalogSync": "Catalog sync"
   },
   "settings": {
     "security": {
@@ -1201,6 +1202,74 @@
       "createFailed": "Could not create the key. Try again.",
       "notFound": "This key no longer exists.",
       "revokeFailed": "Could not revoke the key. Try again."
+    }
+  },
+  "catalogSync": {
+    "title": "Catalog sync",
+    "description": "The menu is shared by the dashboard and the POS: a change on one side reaches the other. The presentation (names, categories, photos) comes from the dashboard; prices, VAT and the POS's own settings come from the POS.",
+    "loading": "Loading the sync…",
+    "loadFailed": "Could not read the sync status.",
+    "retry": "Try again",
+    "never": "Never",
+    "linked": "Item linked. {pending} item left to link. | Item linked. {pending} items left to link.",
+    "status": {
+      "title": "Sync",
+      "phase": {
+        "beforeFirstSync": "Not started yet",
+        "pending": "Items to link",
+        "inSync": "Up to date"
+      },
+      "hint": {
+        "beforeFirstSync": "The POS has not made its first sync yet. Nothing is synced before: run \"Export catalog\" on the POS.",
+        "pending": "Some items could not be matched automatically. Link them below: while they wait, the POS changes to them are held.",
+        "inSync": "Every menu item is matched with the POS."
+      },
+      "baselineAt": "First sync",
+      "lastPosChange": "Last POS change",
+      "pending": "To link",
+      "superseded": "POS changes overwritten (7 days)",
+      "version": "Menu version"
+    },
+    "vatReview": {
+      "title": "{count} product has VAT to check | {count} products have VAT to check",
+      "hint": "Their VAT letters were guessed from the old category (beverage: A eaten in and taken away). Open each product and save both letters: a soft drink taken away is C."
+    },
+    "pending": {
+      "title": "{count} item to link | {count} items to link",
+      "empty": "Nothing to link.",
+      "hint": "Pick the matching item. A category is linked before its products, a product before its options.",
+      "side": {
+        "dashboard": "In the dashboard",
+        "pos": "On the POS"
+      },
+      "candidates": "Possible matches",
+      "typeKey": "POS key",
+      "typeKeyPlaceholder": "pos-i123",
+      "link": "Link",
+      "noCandidate": "No match offered."
+    },
+    "categories": {
+      "title": "Categories on the website",
+      "hint": "A category the POS made is hidden on the website until you show it. Hidden categories come first.",
+      "visible": "Shown on the website",
+      "hidden": "Hidden on the website",
+      "toggle": "Show {name} on the website"
+    },
+    "confirm": {
+      "title": "Link these items",
+      "message": "Link \"{name}\" to \"{other}\"?",
+      "rules": "The POS keeps its prices, VAT letters, code and own settings; the dashboard's names, category and photos are kept.",
+      "button": "Link"
+    },
+    "entities": {
+      "CATEGORY": "Category",
+      "ITEM": "Product",
+      "GROUP": "Option group",
+      "OPTION": "Option"
+    },
+    "errors": {
+      "generic": "The operation failed. Try again.",
+      "refused": "The server refused the operation."
     }
   }
 }

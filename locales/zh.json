@@ -406,7 +406,8 @@
     "hubrise": "HubRise",
     "terminals": "终端",
     "stats": "统计",
-    "posLink": "POS 密钥"
+    "posLink": "POS 密钥",
+    "catalogSync": "目录同步"
   },
   "settings": {
     "security": {
@@ -1201,6 +1202,74 @@
       "createFailed": "无法创建密钥，请重试。",
       "notFound": "此密钥已不存在。",
       "revokeFailed": "无法吊销密钥，请重试。"
+    }
+  },
+  "catalogSync": {
+    "title": "目录同步",
+    "description": "菜单由管理后台和 POS 共享：一侧的修改会同步到另一侧。展示内容（名称、分类、照片）来自管理后台，价格、增值税和 POS 自身的设置来自 POS。",
+    "loading": "正在加载同步状态…",
+    "loadFailed": "无法读取同步状态。",
+    "retry": "重试",
+    "never": "从未",
+    "linked": "已关联。还有 {pending} 个项目待关联。",
+    "status": {
+      "title": "同步",
+      "phase": {
+        "beforeFirstSync": "尚未开始",
+        "pending": "有待关联的项目",
+        "inSync": "已同步"
+      },
+      "hint": {
+        "beforeFirstSync": "POS 尚未进行首次同步。在此之前不会同步任何内容：请在 POS 上执行“导出目录”。",
+        "pending": "部分项目无法自动匹配。请在下方关联：在等待期间，POS 对它们的修改会被暂缓。",
+        "inSync": "菜单中的每个项目都已与 POS 匹配。"
+      },
+      "baselineAt": "首次同步",
+      "lastPosChange": "POS 最近一次修改",
+      "pending": "待关联",
+      "superseded": "被覆盖的 POS 修改（7 天）",
+      "version": "菜单版本"
+    },
+    "vatReview": {
+      "title": "{count} 个商品的增值税需要检查",
+      "hint": "它们的增值税字母是根据旧分类推测的（饮料：堂食和外带均为 A）。请打开每个商品并保存两个字母：外带的无酒精饮料为 C。"
+    },
+    "pending": {
+      "title": "{count} 个项目待关联",
+      "empty": "没有需要关联的项目。",
+      "hint": "选择对应的项目。先关联分类，再关联其商品；先关联商品，再关联其选项。",
+      "side": {
+        "dashboard": "在管理后台中",
+        "pos": "在 POS 上"
+      },
+      "candidates": "可能的匹配",
+      "typeKey": "POS 键",
+      "typeKeyPlaceholder": "pos-i123",
+      "link": "关联",
+      "noCandidate": "没有建议的匹配。"
+    },
+    "categories": {
+      "title": "网站上的分类",
+      "hint": "POS 创建的分类在您显示之前会在网站上隐藏。隐藏的分类排在最前。",
+      "visible": "在网站上显示",
+      "hidden": "在网站上隐藏",
+      "toggle": "在网站上显示 {name}"
+    },
+    "confirm": {
+      "title": "关联这些项目",
+      "message": "将“{name}”关联到“{other}”？",
+      "rules": "POS 保留其价格、增值税字母、代码和自身设置；管理后台的名称、分类和照片保持不变。",
+      "button": "关联"
+    },
+    "entities": {
+      "CATEGORY": "分类",
+      "ITEM": "商品",
+      "GROUP": "选项组",
+      "OPTION": "选项"
+    },
+    "errors": {
+      "generic": "操作失败。请重试。",
+      "refused": "服务器拒绝了该操作。"
     }
   }
 }

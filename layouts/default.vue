@@ -106,6 +106,7 @@
 
 <script setup lang="ts">
 import type { NavigationMenuItem } from '#ui/types'
+import { catalogSyncNavVisible } from '~/utils/catalogSync'
 import { hubriseNavVisible } from '~/utils/hubrise'
 
 const { locale, t } = useI18n()
@@ -174,6 +175,9 @@ const navigationItems = computed<NavigationMenuItem[][]>(() => {
             item(t('navigation.terminals'), 'i-lucide-tablet-smartphone', 'terminals'),
             item(t('navigation.posLink'), 'i-lucide-key-round', 'pos-link'),
           ]
+        : []),
+      ...(catalogSyncNavVisible(authStore.user?.isAdmin === true, hubriseStatus.value)
+        ? [item(t('navigation.catalogSync'), 'i-lucide-git-compare-arrows', 'catalog-sync')]
         : []),
       item(t('navigation.assistant'), 'i-lucide-message-circle', 'assistant'),
       ...(hubriseNavVisible(hubriseStatus.value)

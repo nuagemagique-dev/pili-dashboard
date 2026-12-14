@@ -406,7 +406,8 @@
     "hubrise": "HubRise",
     "terminals": "Terminaux",
     "stats": "Statistiques",
-    "posLink": "Clés du POS"
+    "posLink": "Clés du POS",
+    "catalogSync": "Synchronisation du catalogue"
   },
   "settings": {
     "security": {
@@ -1201,6 +1202,74 @@
       "createFailed": "Impossible de créer la clé. Réessayez.",
       "notFound": "Cette clé n'existe plus.",
       "revokeFailed": "Impossible de révoquer la clé. Réessayez."
+    }
+  },
+  "catalogSync": {
+    "title": "Synchronisation du catalogue",
+    "description": "Le menu est partagé entre le tableau de bord et le POS : une modification d'un côté arrive de l'autre. La présentation (noms, catégories, photos) vient du tableau de bord, les prix, la TVA et les réglages propres au POS viennent du POS.",
+    "loading": "Chargement de la synchronisation…",
+    "loadFailed": "Impossible de lire l'état de la synchronisation.",
+    "retry": "Réessayer",
+    "never": "Jamais",
+    "linked": "Élément lié. {pending} élément reste à lier. | Élément lié. {pending} éléments restent à lier.",
+    "status": {
+      "title": "Synchronisation",
+      "phase": {
+        "beforeFirstSync": "Pas encore commencée",
+        "pending": "Éléments à lier",
+        "inSync": "À jour"
+      },
+      "hint": {
+        "beforeFirstSync": "Le POS n'a pas encore fait sa première synchronisation. Rien n'est synchronisé avant : lancez « Exporter le catalogue » sur le POS.",
+        "pending": "Certains éléments n'ont pas pu être associés automatiquement. Liez-les ci-dessous : tant qu'ils attendent, les modifications du POS sur eux sont retenues.",
+        "inSync": "Chaque élément du menu est associé au POS."
+      },
+      "baselineAt": "Première synchronisation",
+      "lastPosChange": "Dernière modification du POS",
+      "pending": "À lier",
+      "superseded": "Modifications du POS écrasées (7 jours)",
+      "version": "Version du menu"
+    },
+    "vatReview": {
+      "title": "{count} produit a une TVA à vérifier | {count} produits ont une TVA à vérifier",
+      "hint": "Leurs lettres TVA ont été devinées à partir de l'ancienne catégorie (boisson : A sur place et à emporter). Ouvrez chaque produit et enregistrez les deux lettres : une boisson sans alcool à emporter est en C."
+    },
+    "pending": {
+      "title": "{count} élément à lier | {count} éléments à lier",
+      "empty": "Rien à lier.",
+      "hint": "Choisissez l'élément qui correspond. Une catégorie se lie avant ses produits, un produit avant ses options.",
+      "side": {
+        "dashboard": "Dans le tableau de bord",
+        "pos": "Sur le POS"
+      },
+      "candidates": "Correspondances possibles",
+      "typeKey": "Clé POS",
+      "typeKeyPlaceholder": "pos-i123",
+      "link": "Lier",
+      "noCandidate": "Aucune correspondance proposée."
+    },
+    "categories": {
+      "title": "Catégories sur le site",
+      "hint": "Une catégorie créée par le POS est masquée sur le site jusqu'à ce que vous l'affichiez. Les catégories masquées sont en tête.",
+      "visible": "Affichée sur le site",
+      "hidden": "Masquée sur le site",
+      "toggle": "Afficher {name} sur le site"
+    },
+    "confirm": {
+      "title": "Lier ces éléments",
+      "message": "Lier « {name} » à « {other} » ?",
+      "rules": "Le POS garde ses prix, ses lettres TVA, son code et ses réglages propres ; les noms, la catégorie et les photos du tableau de bord sont conservés.",
+      "button": "Lier"
+    },
+    "entities": {
+      "CATEGORY": "Catégorie",
+      "ITEM": "Produit",
+      "GROUP": "Groupe d'options",
+      "OPTION": "Option"
+    },
+    "errors": {
+      "generic": "L'opération a échoué. Réessayez.",
+      "refused": "Le serveur a refusé l'opération."
     }
   }
 }

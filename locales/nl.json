@@ -406,7 +406,8 @@
     "hubrise": "HubRise",
     "terminals": "Terminals",
     "stats": "Statistieken",
-    "posLink": "POS-sleutels"
+    "posLink": "POS-sleutels",
+    "catalogSync": "Catalogussynchronisatie"
   },
   "settings": {
     "security": {
@@ -1201,6 +1202,74 @@
       "createFailed": "De sleutel kon niet worden aangemaakt. Probeer opnieuw.",
       "notFound": "Deze sleutel bestaat niet meer.",
       "revokeFailed": "De sleutel kon niet worden ingetrokken. Probeer opnieuw."
+    }
+  },
+  "catalogSync": {
+    "title": "Catalogussynchronisatie",
+    "description": "Het menu wordt gedeeld door het dashboard en de POS: een wijziging aan de ene kant komt aan de andere kant aan. De presentatie (namen, categorieën, foto's) komt van het dashboard; prijzen, btw en de eigen instellingen van de POS komen van de POS.",
+    "loading": "Synchronisatie laden…",
+    "loadFailed": "De status van de synchronisatie kon niet gelezen worden.",
+    "retry": "Opnieuw proberen",
+    "never": "Nooit",
+    "linked": "Item gekoppeld. Nog {pending} item te koppelen. | Item gekoppeld. Nog {pending} items te koppelen.",
+    "status": {
+      "title": "Synchronisatie",
+      "phase": {
+        "beforeFirstSync": "Nog niet gestart",
+        "pending": "Items te koppelen",
+        "inSync": "Bijgewerkt"
+      },
+      "hint": {
+        "beforeFirstSync": "De POS heeft zijn eerste synchronisatie nog niet gedaan. Daarvoor wordt niets gesynchroniseerd: start \"Catalogus exporteren\" op de POS.",
+        "pending": "Sommige items konden niet automatisch gekoppeld worden. Koppel ze hieronder: zolang ze wachten, worden de wijzigingen van de POS eraan tegengehouden.",
+        "inSync": "Elk item van het menu is gekoppeld aan de POS."
+      },
+      "baselineAt": "Eerste synchronisatie",
+      "lastPosChange": "Laatste wijziging van de POS",
+      "pending": "Te koppelen",
+      "superseded": "Overschreven POS-wijzigingen (7 dagen)",
+      "version": "Menuversie"
+    },
+    "vatReview": {
+      "title": "{count} product heeft btw te controleren | {count} producten hebben btw te controleren",
+      "hint": "Hun btw-letters werden geraden uit de oude categorie (drank: A ter plaatse en afhalen). Open elk product en sla beide letters op: een frisdrank om mee te nemen is C."
+    },
+    "pending": {
+      "title": "{count} item te koppelen | {count} items te koppelen",
+      "empty": "Niets te koppelen.",
+      "hint": "Kies het overeenkomende item. Een categorie wordt gekoppeld voor haar producten, een product voor zijn opties.",
+      "side": {
+        "dashboard": "In het dashboard",
+        "pos": "Op de POS"
+      },
+      "candidates": "Mogelijke overeenkomsten",
+      "typeKey": "POS-sleutel",
+      "typeKeyPlaceholder": "pos-i123",
+      "link": "Koppelen",
+      "noCandidate": "Geen overeenkomst voorgesteld."
+    },
+    "categories": {
+      "title": "Categorieën op de website",
+      "hint": "Een categorie die de POS maakte, is verborgen op de website tot u ze toont. Verborgen categorieën staan bovenaan.",
+      "visible": "Getoond op de website",
+      "hidden": "Verborgen op de website",
+      "toggle": "{name} tonen op de website"
+    },
+    "confirm": {
+      "title": "Deze items koppelen",
+      "message": "\"{name}\" koppelen aan \"{other}\"?",
+      "rules": "De POS houdt zijn prijzen, btw-letters, code en eigen instellingen; de namen, de categorie en de foto's van het dashboard blijven behouden.",
+      "button": "Koppelen"
+    },
+    "entities": {
+      "CATEGORY": "Categorie",
+      "ITEM": "Product",
+      "GROUP": "Optiegroep",
+      "OPTION": "Optie"
+    },
+    "errors": {
+      "generic": "De bewerking is mislukt. Probeer opnieuw.",
+      "refused": "De server weigerde de bewerking."
     }
   }
 }

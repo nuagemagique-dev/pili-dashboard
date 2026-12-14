@@ -42,6 +42,7 @@ const MORE_SECTIONS = [
   '/settings',
   '/terminals',
   '/pos-link',
+  '/catalog-sync',
   '/assistant',
 ]
 
