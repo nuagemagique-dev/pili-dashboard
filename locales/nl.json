@@ -405,7 +405,8 @@
     "assistant": "Assistent",
     "hubrise": "HubRise",
     "terminals": "Terminals",
-    "stats": "Statistieken"
+    "stats": "Statistieken",
+    "posLink": "POS-sleutels"
   },
   "settings": {
     "security": {
@@ -1039,5 +1040,48 @@
     "untimed": "{count} ticket zonder uur wordt hier niet meegeteld. | {count} tickets zonder uur worden hier niet meegeteld.",
     "platformsNote": "Volgens de afgeronde onlinebestellingen die pili-api naar de POS stuurde. Kan licht afwijken van de tickets.",
     "footnote": "Bedragen inclusief btw. Een kopie voor statistieken: de wettelijke referentie blijft de POS."
+  },
+  "posLink": {
+    "title": "POS-sleutels",
+    "description": "De sleutels waarmee de Pili-POS verbinding maakt met deze server: online bestellingen, catalogus en de nachtelijke verkoopexport. Een ingetrokken sleutel wordt meteen afgesloten. De Sunmi-handterminals hebben hun eigen pagina.",
+    "loading": "Sleutels laden…",
+    "loadFailed": "De sleutels konden niet worden geladen.",
+    "retry": "Opnieuw proberen",
+    "empty": "Nog geen sleutel. Maak er een aan om een POS aan deze server te koppelen.",
+    "created": "Aangemaakt op {date}",
+    "lastUsed": "Gebruikt {time}",
+    "neverUsed": "Nooit gebruikt",
+    "status": {
+      "active": "Actief",
+      "revoked": "Ingetrokken op {date}"
+    },
+    "add": {
+      "button": "Sleutel aanmaken",
+      "title": "POS-sleutel aanmaken",
+      "label": "Naam van de POS",
+      "labelPlaceholder": "Kassa aan de toog",
+      "labelHint": "Geef de POS een naam om hem in de lijst te herkennen.",
+      "create": "Sleutel aanmaken",
+      "onceTitle": "Kopieer deze sleutel nu.",
+      "onceHint": "Hij wordt nooit meer getoond. Verlies je hem, trek hem dan in en maak een nieuwe aan.",
+      "token": "Sleutel",
+      "copy": "Kopiëren",
+      "copied": "Gekopieerd",
+      "where": "Zet de sleutel op de POS in het bestand van pili_api.token_file (de nachtelijke export leest hetzelfde bestand). Adressen voor pos.json:",
+      "apiUrl": "API",
+      "exportUrl": "Nachtelijke export"
+    },
+    "revoke": {
+      "button": "Intrekken",
+      "title": "\"{label}\" intrekken?",
+      "message": "De POS die deze sleutel gebruikt, wordt meteen afgesloten: geen online bestellingen, catalogus of export meer. Om opnieuw te verbinden is een nieuwe sleutel nodig.",
+      "confirm": "Intrekken"
+    },
+    "errors": {
+      "invalidLabel": "De naam moet 1 tot 64 tekens lang zijn.",
+      "createFailed": "De sleutel kon niet worden aangemaakt. Probeer opnieuw.",
+      "notFound": "Deze sleutel bestaat niet meer.",
+      "revokeFailed": "De sleutel kon niet worden ingetrokken. Probeer opnieuw."
+    }
   }
 }

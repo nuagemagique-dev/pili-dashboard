@@ -129,7 +129,10 @@ const items = computed(() => [
           : t('more.paused'),
   },
   ...(authStore.user?.isAdmin
-    ? [{ to: '/terminals', label: t('navigation.terminals'), hint: '' }]
+    ? [
+        { to: '/terminals', label: t('navigation.terminals'), hint: '' },
+        { to: '/pos-link', label: t('navigation.posLink'), hint: '' },
+      ]
     : []),
   {
     to: '/assistant',
