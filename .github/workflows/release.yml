@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'New version to release (e.g. v1.0.3). Must not already exist.'
+        description: 'New version to release: vX.Y.Z for Tokyo Sushi, ygf-vX.Y.Z for YGF (e.g. v1.0.3, ygf-v1.0.5). Must not already exist.'
         required: true
         type: string
 
@@ -35,8 +35,8 @@ jobs:
       - name: Validate version
         run: |
           set -euo pipefail
-          if [[ ! "${{ inputs.version }}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
-            echo "::error::Version must look like vMAJOR.MINOR.PATCH (got '${{ inputs.version }}')"
+          if [[ ! "${{ inputs.version }}" =~ ^(ygf-)?v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
+            echo "::error::Version must look like vMAJOR.MINOR.PATCH or ygf-vMAJOR.MINOR.PATCH (got '${{ inputs.version }}')"
             exit 1
           fi
           if git rev-parse --verify --quiet "refs/tags/${{ inputs.version }}" >/dev/null; then
