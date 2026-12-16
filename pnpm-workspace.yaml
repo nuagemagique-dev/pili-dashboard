@@ -1,8 +1,15 @@
 allowBuilds:
   esbuild: true
   vue-demi: true
+minimumReleaseAgeExclude:
+  - tar@8.1.9
 overrides:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  # tar 7 has high advisories with no 7.x fix (Security scan, 2026-12). It only reaches
+  # us through nitropack > @vercel/nft > @mapbox/node-pre-gyp, whose latest release
+  # still asks ^7.4.0; nft only uses node-pre-gyp to locate binaries, never to
+  # unpack. Drop this once node-pre-gyp depends on tar 8.
+  '@mapbox/node-pre-gyp>tar': ^8.1.9
 # Packages the app imports but whose version belongs to a framework package:
 # nuxt (vue, vue-router, ohash, ofetch), @pinia/nuxt (pinia) and @nuxtjs/i18n
 # (vue-i18n). They are hoisted from that package's tree instead of declared in
