@@ -314,8 +314,8 @@ function resolveSchemaPath(explicit) {
   const found = candidates.find((p) => p && existsSync(p))
   if (!found) {
     throw new Error(
-      'backend schema not found. Pass --schema <file> or set GRAPHQL_SCHEMA; CI downloads ' +
-        'https://raw.githubusercontent.com/nuagemagique-dev/pili-api/main/contract/schema.graphql',
+      'backend schema not found. Pass --schema <file> or set GRAPHQL_SCHEMA; CI reads it with a token from ' +
+        'nuagemagique-dev/pili-api (private), contract/schema.graphql on main',
     )
   }
   return found

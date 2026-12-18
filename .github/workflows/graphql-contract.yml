@@ -51,11 +51,23 @@ jobs:
           cp scripts/check-graphql-operations.mjs "$tools/"
           echo "GQL_TOOLS=$tools" >> "$GITHUB_ENV"
 
+      # pili-api is private: read the schema through the API with a read-only
+      # token (fine-grained, Contents: read on pili-api). The secret must exist
+      # both as an Actions secret and as a Dependabot secret, because Dependabot
+      # pull requests only see Dependabot secrets.
       - name: Fetch the backend schema (pili-api main)
+        env:
+          PILI_API_READ_TOKEN: ${{ secrets.PILI_API_READ_TOKEN }}
         run: |
+          if [ -z "$PILI_API_READ_TOKEN" ]; then
+            echo "::error::secret PILI_API_READ_TOKEN is missing (needs Contents: read on nuagemagique-dev/pili-api)"
+            exit 1
+          fi
           curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors \
+            -H "Authorization: Bearer $PILI_API_READ_TOKEN" \
+            -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/schema.graphql" \
-            https://raw.githubusercontent.com/nuagemagique-dev/pili-api/main/contract/schema.graphql
+            "https://api.github.com/repos/nuagemagique-dev/pili-api/contents/contract/schema.graphql?ref=main"
 
       - name: Validate every GraphQL operation against it
         run: node "$GQL_TOOLS/check-graphql-operations.mjs" --root . --schema "$RUNNER_TEMP/schema.graphql"
