@@ -89,7 +89,12 @@
             </button>
 
             <div class="login-code-actions">
-              <button type="button" class="login-link-button" @click="backToEmail">
+              <button
+                type="button"
+                class="login-link-button"
+                :disabled="loading"
+                @click="backToEmail"
+              >
                 {{ t('login.backToEmail') }}
               </button>
               <button
@@ -144,7 +149,12 @@
             </button>
 
             <div class="login-code-actions">
-              <button type="button" class="login-link-button" @click="backToEmail">
+              <button
+                type="button"
+                class="login-link-button"
+                :disabled="loading"
+                @click="backToEmail"
+              >
                 {{ t('login.backToEmail') }}
               </button>
             </div>

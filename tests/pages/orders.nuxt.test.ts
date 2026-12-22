@@ -206,6 +206,34 @@ describe('orders page: HubRise', () => {
     expect(wrapper.find('[data-hubrise-badge="push"]').text()).toBe('orders.hubrise.push.pending')
   })
 
+  it('turns the next step button of a phone card off while the order is on its way', async () => {
+    gql.mobile = true
+    gql.orders = [makeOrder({ id: 'o-1', status: 'PENDING' })]
+    const wrapper = await mountBoard()
+    let answer: (value: unknown) => void = () => {}
+    gqlFetch.mockReset()
+    gqlFetch.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
+    const nextStep = () =>
+      wrapper.findAll('button').find((b) => b.text().startsWith('orders.nextAction.'))
+
+    const button = nextStep()!.element as HTMLButtonElement
+    button.click()
+    button.click()
+    await settle()
+    expect(gqlFetch).toHaveBeenCalledOnce()
+
+    // The order moved to the tab of its new status.
+    await wrapper.findAll('[role="radio"]')[1]!.trigger('click')
+    expect(nextStep()!.attributes('disabled')).toBeDefined()
+    answer({ updateOrder: { id: 'o-1', status: 'PREPARING' } })
+    await settle()
+    expect(nextStep()!.attributes('disabled')).toBeUndefined()
+  })
+
   describe('the order details', () => {
     const open = async (hubrise: unknown, status = 'PREPARING') => {
       available()

@@ -6,6 +6,7 @@ import type * as VueI18NModule from 'vue-i18n'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { bodyButton } from '../helpers/dom'
 import { settle } from '../helpers/settle'
 
 const gqlFetch = vi.hoisted(() => vi.fn())
@@ -164,6 +165,27 @@ describe('coupons page', () => {
       })
       expect(vm.showDialog).toBe(false)
       expect(wrapper.text()).toContain('SUMMER15')
+    })
+
+    it('turns the buttons of the dialog off while the coupon is being saved', async () => {
+      let answer: (value: unknown) => void = () => {}
+      gqlFetch.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve
+        }),
+      )
+      const { vm } = await mountPage()
+      vm.openEditDialog(gql.coupons[0])
+      await settle()
+      const off = () => ['common.cancel', 'common.save'].map((text) => bodyButton(text)!.disabled)
+      expect(off()).toEqual([false, false])
+
+      const saving = vm.handleSubmit()
+      await settle()
+      expect(off()).toEqual([true, true])
+      answer({ updateCoupon: gql.coupons[0] })
+      await saving
+      expect(vm.showDialog).toBe(false)
     })
 
     it('update: sends the id and the built input to updateCoupon and replaces the coupon in the list', async () => {

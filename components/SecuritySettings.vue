@@ -47,6 +47,7 @@
               color="neutral"
               variant="ghost"
               :label="t('common.cancel')"
+              :disabled="busy"
               @click="resetAction"
             />
           </div>
@@ -120,6 +121,7 @@
             color="neutral"
             variant="ghost"
             :label="t('common.cancel')"
+            :disabled="busy"
             @click="resetAction"
           />
         </div>

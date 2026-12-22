@@ -20,6 +20,7 @@
         size="sm"
         class="shrink-0"
         :loading="busyAction === banner.action"
+        :disabled="busyAction !== null"
         @click="emit('action', banner)"
       />
     </div>

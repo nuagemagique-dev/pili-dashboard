@@ -196,8 +196,7 @@
             :aria-checked="coupon.isActive"
             class="w-full h-[52px] px-3.5 border-t border-default flex items-center justify-between text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"
             :disabled="
-              togglingId === coupon.id ||
-              (coupon.status !== 'ACTIVE' && coupon.status !== 'INACTIVE')
+              isToggling(coupon.id) || (coupon.status !== 'ACTIVE' && coupon.status !== 'INACTIVE')
             "
             @click="toggleActive(coupon)"
           >
@@ -205,7 +204,7 @@
             <PiliSwitch
               presentational
               :model-value="coupon.isActive"
-              :loading="togglingId === coupon.id"
+              :loading="isToggling(coupon.id)"
             />
           </button>
         </div>
@@ -298,19 +297,19 @@
             class="inline-flex items-center gap-1.5 px-2 py-1 rounded-[5px] text-xs font-bold transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed"
             :class="statusMeta(row.original.status).tone"
             :disabled="
-              togglingId === row.original.id ||
+              isToggling(row.original.id) ||
               (row.original.status !== 'ACTIVE' && row.original.status !== 'INACTIVE')
             "
             @click.stop="toggleActive(row.original)"
           >
             <UIcon
               :name="
-                togglingId === row.original.id
+                isToggling(row.original.id)
                   ? 'i-lucide-loader-2'
                   : statusMeta(row.original.status).icon
               "
               class="size-3.5"
-              :class="{ 'animate-spin': togglingId === row.original.id }"
+              :class="{ 'animate-spin': isToggling(row.original.id) }"
             />
             {{ statusMeta(row.original.status).label }}
           </button>
@@ -376,6 +375,7 @@
       v-if="isMobile"
       v-model:open="showDialog"
       :title="isEditing ? t('coupons.editTitle') : t('coupons.createTitle')"
+      :dismissible="!isSaving"
       full
     >
       <CouponsCouponForm
@@ -390,6 +390,7 @@
             variant="solid"
             size="xl"
             class="flex-1 justify-center"
+            :disabled="isSaving"
             @click="showDialog = false"
           >
             {{ t('common.cancel') }}
@@ -406,7 +407,7 @@
         </div>
       </template>
     </PiliBottomSheet>
-    <UModal v-else v-model:open="showDialog">
+    <UModal v-else v-model:open="showDialog" :dismissible="!isSaving">
       <template #content>
         <div class="p-6 space-y-4">
           <h2 class="text-xl font-bold">
@@ -421,7 +422,12 @@
 
           <!-- Actions -->
           <div class="flex justify-end gap-2 pt-4">
-            <UButton color="neutral" variant="ghost" @click="showDialog = false">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              :disabled="isSaving"
+              @click="showDialog = false"
+            >
               {{ t('common.cancel') }}
             </UButton>
             <UButton color="primary" :loading="isSaving" @click="handleSubmit">
@@ -637,10 +643,11 @@ watch([searchQuery, filterStatus, filterType, mobileStatus], () => {
 })
 
 // Inline toggle state
-const togglingId = ref<string | null>(null)
+const { isPending: isToggling, run: runToggle } = usePendingKeys()
 
-const toggleActive = async (coupon: Coupon) => {
-  togglingId.value = coupon.id
+const toggleActive = (coupon: Coupon) => runToggle(coupon.id, () => saveActive(coupon))
+
+const saveActive = async (coupon: Coupon) => {
   try {
     const { mutate } = useGqlMutation<{ updateCoupon: Coupon }>(TOGGLE_COUPON_MUTATION)
     const res = await mutate({ id: coupon.id, input: { isActive: !coupon.isActive } })
@@ -656,8 +663,6 @@ const toggleActive = async (coupon: Coupon) => {
     }
   } catch {
     toast.add({ title: t('orders.errors.updateFailed'), color: 'error' })
-  } finally {
-    togglingId.value = null
   }
 }
 

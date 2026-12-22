@@ -53,6 +53,7 @@
     <HubriseDialog
       :open="target !== null"
       :title="t('hubrise.direction.dialogTitle')"
+      :locked="publish.switching.value"
       @update:open="(value) => !value && close()"
     >
       <template v-if="plan">
@@ -79,7 +80,13 @@
         </p>
       </template>
       <template #footer>
-        <UButton :label="t('common.cancel')" color="neutral" variant="ghost" @click="close" />
+        <UButton
+          :label="t('common.cancel')"
+          color="neutral"
+          variant="ghost"
+          :disabled="publish.switching.value"
+          @click="close"
+        />
         <UButton
           :label="t('hubrise.direction.confirmButton')"
           :loading="publish.switching.value"

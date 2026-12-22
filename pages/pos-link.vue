@@ -130,7 +130,7 @@
       v-if="isMobile"
       v-model:open="showAdd"
       :title="t('posLink.add.title')"
-      :dismissible="!created"
+      :dismissible="!created && !creating"
       full
     >
       <PosLinkCreatePanel
@@ -146,8 +146,8 @@
       v-else
       v-model:open="showAdd"
       :title="t('posLink.add.title')"
-      :dismissible="!created"
-      :close="!created"
+      :dismissible="!created && !creating"
+      :close="created ? false : { disabled: creating }"
       :ui="{ content: 'max-w-xl' }"
     >
       <template #body>

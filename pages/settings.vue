@@ -44,7 +44,7 @@
           <div class="grid grid-cols-[56px_1fr_56px] items-center gap-2">
             <button
               type="button"
-              :disabled="preparationMinutes <= MIN_PREPARATION_MINUTES"
+              :disabled="updatingPreparation || preparationMinutes <= MIN_PREPARATION_MINUTES"
               :aria-label="t('settings.preparation.label')"
               class="h-14 rounded-xl bg-accented font-mono text-2xl font-bold disabled:opacity-40 active:bg-(--pili-pressed)"
               @click="adjustPreparation(-5)"
@@ -59,7 +59,7 @@
             </span>
             <button
               type="button"
-              :disabled="preparationMinutes >= MAX_PREPARATION_MINUTES"
+              :disabled="updatingPreparation || preparationMinutes >= MAX_PREPARATION_MINUTES"
               :aria-label="t('settings.preparation.label')"
               class="h-14 rounded-xl bg-accented font-mono text-2xl font-bold disabled:opacity-40 active:bg-(--pili-pressed)"
               @click="adjustPreparation(5)"
@@ -164,6 +164,7 @@
                 variant="ghost"
                 color="neutral"
                 square
+                :loading="isDeletingOverride(ov.date)"
                 :aria-label="t('common.actions')"
                 @click.stop
               />
@@ -233,7 +234,7 @@
             color="neutral"
             size="lg"
             square
-            :disabled="preparationMinutes <= MIN_PREPARATION_MINUTES"
+            :disabled="updatingPreparation || preparationMinutes <= MIN_PREPARATION_MINUTES"
             :aria-label="t('common.actions')"
             @click.prevent="adjustPreparation(-5)"
           />
@@ -249,7 +250,7 @@
             color="neutral"
             size="lg"
             square
-            :disabled="preparationMinutes >= MAX_PREPARATION_MINUTES"
+            :disabled="updatingPreparation || preparationMinutes >= MAX_PREPARATION_MINUTES"
             :aria-label="t('common.actions')"
             @click.prevent="adjustPreparation(5)"
           />
@@ -414,6 +415,7 @@
                   color="neutral"
                   size="sm"
                   square
+                  :loading="isDeletingOverride(ov.date)"
                   :aria-label="t('common.actions')"
                   @click.stop
                 />
@@ -432,6 +434,8 @@
       v-model:open="modalOpen"
       :side="sheetSide"
       :ui="sheetUi"
+      :dismissible="!savingOverride"
+      :close="{ disabled: savingOverride }"
       :title="
         editingDate ? t('settings.overrides.modalTitleEdit') : t('settings.overrides.modalTitleAdd')
       "
@@ -561,6 +565,7 @@
             variant="solid"
             color="neutral"
             class="flex-1 justify-center max-md:h-[52px]"
+            :disabled="savingOverride"
             @click.prevent="modalOpen = false"
           />
           <UButton
@@ -919,7 +924,7 @@ watch(
   { deep: true },
 )
 
-// Mobile save bar: saves every dirty section in sequence, cancel reloads the server values
+// Mobile save bar: saves every dirty section in sequence, cancel reloads the server values (off while either runs)
 const savingAll = ref(false)
 
 const saveAll = async () => {
@@ -935,7 +940,14 @@ const saveAll = async () => {
   }
 }
 
-const cancelAll = () => loadConfig()
+const cancelAll = async () => {
+  savingAll.value = true
+  try {
+    await loadConfig()
+  } finally {
+    savingAll.value = false
+  }
+}
 
 // The save bar replaces the tab bar while something is unsaved
 watch(
@@ -1001,10 +1013,14 @@ const saveOverride = async () => {
   }
 }
 
+const { isPending: isDeletingOverride, run: runDeleteOverride } = usePendingKeys()
+
 const deleteOverride = async (date: string) => {
   if (!confirm(t('settings.overrides.confirmDelete'))) return
-  await $gqlFetch(DELETE_OVERRIDE, { variables: { date } })
-  await loadOverrides()
+  await runDeleteOverride(date, async () => {
+    await $gqlFetch(DELETE_OVERRIDE, { variables: { date } })
+    await loadOverrides()
+  })
 }
 
 const overrideMenuItems = (ov: ScheduleOverride): DropdownMenuItem[][] => [
