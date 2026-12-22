@@ -52,6 +52,34 @@ test.describe('products (desktop)', () => {
     await expect(featured).toHaveAttribute('aria-checked', 'true')
   })
 
+  test('a product can have its own pickup price, at most its price, and lose it again', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    const dialog = page.getByRole('dialog', { name: message('products.edit') })
+    const takeaway = dialog.getByTestId('product-takeaway-price')
+    const save = dialog.getByRole('button', { name: message('common.save') })
+
+    await page.getByRole('cell', { name: 'Sushi saumon' }).click()
+    await takeaway.fill('1000')
+    await save.click()
+    await expect(dialog.getByText(message('validation.takeawayPriceInvalid'))).toBeVisible()
+    await takeaway.fill('4')
+    await save.click()
+    await expect(dialog).toHaveCount(0)
+
+    await page.getByRole('cell', { name: 'Sushi saumon' }).click()
+    await expect(takeaway).toHaveValue('4')
+    await takeaway.fill('')
+    await save.click()
+    await expect(dialog).toHaveCount(0)
+    const calls = await mock.operations('updateProduct')
+    expect(calls.map((c) => (c.args.input as { takeawayPrice: unknown }).takeawayPrice)).toEqual([
+      '4',
+      '',
+    ])
+  })
+
   test('an invalid product is not sent', async ({ authenticatedPage: page, mock }) => {
     await page.getByRole('cell', { name: 'Sushi saumon' }).click()
     const dialog = page.getByRole('dialog', { name: message('products.edit') })

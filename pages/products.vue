@@ -583,6 +583,7 @@ const PRODUCTS_QUERY = withHubrise(/* GraphQL */ `
       isVegetarian
       isDiscountable
       isFeatured
+      takeawayPrice
       imageUpdatedAt
       vatCategory
       name
@@ -647,6 +648,7 @@ const CREATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
       isVegetarian
       isDiscountable
       isFeatured
+      takeawayPrice
       imageUpdatedAt
       vatCategory
       name
@@ -695,6 +697,7 @@ const UPDATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
       isVegetarian
       isDiscountable
       isFeatured
+      takeawayPrice
       imageUpdatedAt
       vatCategory
       name
@@ -753,6 +756,7 @@ const SUB_PRODUCT_UPDATED = withHubrise(/* GraphQL */ `
       isVegetarian
       isDiscountable
       isFeatured
+      takeawayPrice
       imageUpdatedAt
       vatCategory
       name
