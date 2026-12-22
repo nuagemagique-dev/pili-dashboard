@@ -143,14 +143,14 @@
                 :aria-checked="product.isAvailable"
                 class="h-[52px] flex items-center justify-center gap-2.5 text-sm font-bold border-r border-default"
                 :class="product.isAvailable ? 'text-default' : 'text-warning'"
-                :disabled="togglingField === `${product.id}-isAvailable`"
+                :disabled="isToggling(`${product.id}-isAvailable`)"
                 @click="toggleProductField(product, 'isAvailable', !product.isAvailable)"
               >
                 <PiliSwitch
                   presentational
                   size="sm"
                   :model-value="product.isAvailable"
-                  :loading="togglingField === `${product.id}-isAvailable`"
+                  :loading="isToggling(`${product.id}-isAvailable`)"
                 />
                 {{ product.isAvailable ? t('common.available') : t('common.unavailable') }}
               </button>
@@ -160,14 +160,14 @@
                 :aria-checked="product.isVisible"
                 class="h-[52px] flex items-center justify-center gap-2.5 text-sm font-bold"
                 :class="product.isVisible ? 'text-default' : 'text-muted'"
-                :disabled="togglingField === `${product.id}-isVisible`"
+                :disabled="isToggling(`${product.id}-isVisible`)"
                 @click="toggleProductField(product, 'isVisible', !product.isVisible)"
               >
                 <PiliSwitch
                   presentational
                   size="sm"
                   :model-value="product.isVisible"
-                  :loading="togglingField === `${product.id}-isVisible`"
+                  :loading="isToggling(`${product.id}-isVisible`)"
                 />
                 {{ product.isVisible ? t('common.visible') : t('common.invisible') }}
               </button>
@@ -291,19 +291,19 @@
             <button
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-default bg-transparent active:scale-95 cursor-pointer"
               :class="row.original.isVisible ? 'text-success' : 'text-muted'"
-              :disabled="togglingField === `${row.original.id}-isVisible`"
+              :disabled="isToggling(`${row.original.id}-isVisible`)"
               @click.stop="toggleProductField(row.original, 'isVisible', !row.original.isVisible)"
             >
               <UIcon
                 :name="
-                  togglingField === `${row.original.id}-isVisible`
+                  isToggling(`${row.original.id}-isVisible`)
                     ? 'i-lucide-loader-2'
                     : row.original.isVisible
                       ? 'i-lucide-eye'
                       : 'i-lucide-eye-off'
                 "
                 class="size-3.5"
-                :class="{ 'animate-spin': togglingField === `${row.original.id}-isVisible` }"
+                :class="{ 'animate-spin': isToggling(`${row.original.id}-isVisible`) }"
               />
               {{ row.original.isVisible ? t('common.visible') : t('common.invisible') }}
             </button>
@@ -314,21 +314,21 @@
             <button
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-default bg-transparent active:scale-95 cursor-pointer"
               :class="row.original.isAvailable ? 'text-success' : 'text-warning'"
-              :disabled="togglingField === `${row.original.id}-isAvailable`"
+              :disabled="isToggling(`${row.original.id}-isAvailable`)"
               @click.stop="
                 toggleProductField(row.original, 'isAvailable', !row.original.isAvailable)
               "
             >
               <UIcon
                 :name="
-                  togglingField === `${row.original.id}-isAvailable`
+                  isToggling(`${row.original.id}-isAvailable`)
                     ? 'i-lucide-loader-2'
                     : row.original.isAvailable
                       ? 'i-lucide-circle-check'
                       : 'i-lucide-circle-x'
                 "
                 class="size-3.5"
-                :class="{ 'animate-spin': togglingField === `${row.original.id}-isAvailable` }"
+                :class="{ 'animate-spin': isToggling(`${row.original.id}-isAvailable`) }"
               />
               {{ row.original.isAvailable ? t('common.available') : t('common.unavailable') }}
             </button>
@@ -438,6 +438,7 @@
       v-if="selectedProduct"
       :product="selectedProduct"
       mode="edit"
+      :saving="savingProduct"
       :catalog-fields="catalogFields"
       @update="handleUpdate"
       @unlinked="handleUnlinked"
@@ -878,16 +879,16 @@ const selectedProduct = ref<Product | null>(null)
 const createDialog = ref(false)
 
 // Inline toggle state
-const togglingField = ref<string | null>(null)
+const { isPending: isToggling, run: runToggle } = usePendingKeys()
 
-const toggleProductField = async (
+const toggleProductField = (product: Product, field: 'isAvailable' | 'isVisible', value: boolean) =>
+  runToggle(`${product.id}-${field}`, () => saveProductField(product, field, value))
+
+const saveProductField = async (
   product: Product,
   field: 'isAvailable' | 'isVisible',
   value: boolean,
 ) => {
-  const fieldKey = `${product.id}-${field}`
-  togglingField.value = fieldKey
-
   try {
     const { mutate } = useGqlMutation<{ updateProduct: Product }>(TOGGLE_PRODUCT_MUTATION)
     await mutate({
@@ -910,8 +911,6 @@ const toggleProductField = async (
   } catch (err) {
     if (import.meta.dev) console.error(`Toggle ${field} failed:`, err)
     toast.add({ title: t('orders.errors.updateFailed'), color: 'error' })
-  } finally {
-    togglingField.value = null
   }
 }
 
@@ -990,11 +989,13 @@ const updateFailedTitle = (failure: unknown): string =>
     : t('orders.errors.updateFailed')
 
 // Handle product updates (edit mode)
+const savingProduct = ref(false)
 const handleUpdate = async (updateReq: UpdateProductRequest) => {
   let updated: Product
   const { id, input } = updateReq
   const { image, ...productData } = input as CreateProductInput
 
+  savingProduct.value = true
   try {
     if (image instanceof File) {
       const form = buildGraphqlUpload({
@@ -1045,6 +1046,8 @@ const handleUpdate = async (updateReq: UpdateProductRequest) => {
   } catch (err) {
     if (import.meta.dev) console.error('handleUpdate failed:', err)
     toast.add({ title: updateFailedTitle(err), color: 'error' })
+  } finally {
+    savingProduct.value = false
   }
 }
 

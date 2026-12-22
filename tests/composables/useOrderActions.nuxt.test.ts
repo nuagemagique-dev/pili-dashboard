@@ -444,6 +444,65 @@ describe('quickAdvanceStatus (one tap on a card)', () => {
   })
 })
 
+describe('a second tap while the first is on its way', () => {
+  const hold = () => {
+    let answer: (value: unknown) => void = () => {}
+    gqlFetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
+    return (value: unknown) => {
+      answer(value)
+    }
+  }
+
+  it('does not skip a step: the card already shows the next one', async () => {
+    const { actions, store } = setup()
+    store.setOrders([makeOrder({ id: 'o-1', status: 'PENDING' }), makeOrder({ id: 'o-2' })])
+    const answer = hold()
+
+    const first = actions.quickAdvanceStatus(store.orders[0]!)
+    expect(actions.isAdvancing('o-1')).toBe(true)
+    expect(actions.isAdvancing('o-2')).toBe(false)
+    await actions.quickAdvanceStatus(store.orders[0]!)
+
+    expect(gqlFetch).toHaveBeenCalledOnce()
+    expect(store.orders[0]?.status).toBe('PREPARING')
+    answer(updated({ id: 'o-1', status: 'PREPARING' }))
+    await first
+    expect(actions.isAdvancing('o-1')).toBe(false)
+  })
+
+  it('does not save, advance or cancel the open order on top of a running status change', async () => {
+    const { actions } = selected({ status: 'PREPARING' })
+    const answer = hold()
+
+    const first = actions.quickStatusAdvance('AWAITING_PICK_UP')
+    expect(actions.statusBusy.value).toBe(true)
+    await actions.quickStatusAdvance('AWAITING_PICK_UP')
+    await actions.updateOrder('AWAITING_PICK_UP')
+    await actions.confirmCancellation()
+
+    expect(gqlFetch).toHaveBeenCalledOnce()
+    answer(updated({ id: 'o-1', status: 'AWAITING_PICK_UP' }))
+    await first
+    expect(actions.statusBusy.value).toBe(false)
+  })
+
+  it('does not mark a payment paid twice', async () => {
+    const { actions } = selected({ payment: { id: 'pay-1', status: 'open' } as never })
+    const answer = hold()
+
+    const first = actions.markAsPaid()
+    await actions.markAsPaid()
+
+    expect(gqlFetch).toHaveBeenCalledOnce()
+    answer({ updatePaymentStatus: { id: 'pay-1', status: 'paid' } })
+    await first
+  })
+})
+
 describe('dropOrderStatus (kanban drop)', () => {
   it('moves the card to the dropped column immediately, then takes the server answer (no toast on success)', async () => {
     const { actions, store } = setup()

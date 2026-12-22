@@ -3,6 +3,7 @@
     :open="open"
     :title="t('hubrise.preview.title')"
     :description="t('hubrise.preview.description')"
+    :locked="publish.publishing.value"
     @update:open="(value) => emit('update:open', value)"
   >
     <p v-if="publish.loadingPreview.value && !plan" class="text-sm text-muted">
@@ -200,6 +201,7 @@
         :label="t('common.cancel')"
         color="neutral"
         variant="ghost"
+        :disabled="publish.publishing.value"
         @click="emit('update:open', false)"
       />
       <UButton

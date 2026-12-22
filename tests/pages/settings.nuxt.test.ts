@@ -139,6 +139,26 @@ describe('settings page', () => {
       expect(vm.savingAll).toBe(false)
     })
 
+    it('turns both buttons off while cancel reads the server values again', async () => {
+      const { wrapper, vm, saveButton } = await mountDirtyPage()
+      let answer: (value: unknown) => void = () => {}
+      gqlFetch.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve
+        }),
+      )
+      const cancelButton = () =>
+        wrapper.findAll('button').find((b) => b.text() === 'settings.overrides.cancel')
+      await cancelButton()!.trigger('click')
+      expect(cancelButton()!.attributes('disabled')).toBeDefined()
+      expect(saveButton()!.attributes('disabled')).toBeDefined()
+
+      answer(configAnswer('restaurantConfig'))
+      await settle()
+      expect(vm.savingAll).toBe(false)
+      expect(vm.preparationMinutes).toBe(45)
+    })
+
     it('stops at the first failure: the sections after it are not sent and stay dirty', async () => {
       const { vm } = await mountDirtyPage()
       gqlFetch.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('boom'))

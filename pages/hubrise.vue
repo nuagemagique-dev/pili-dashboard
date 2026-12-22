@@ -70,6 +70,7 @@
                   color="neutral"
                   variant="outline"
                   :loading="settings.busy.value === 'connect'"
+                  :disabled="busy"
                   @click="connect"
                 />
                 <UButton
@@ -78,6 +79,7 @@
                   icon="i-lucide-unplug"
                   color="neutral"
                   variant="outline"
+                  :disabled="busy"
                   @click="confirmingDisconnect = true"
                 />
               </div>
@@ -97,12 +99,14 @@
                     :label="t('hubrise.connection.disconnectConfirm')"
                     color="error"
                     :loading="settings.busy.value === 'disconnect'"
+                    :disabled="busy"
                     @click="disconnect"
                   />
                   <UButton
                     :label="t('common.cancel')"
                     color="neutral"
                     variant="ghost"
+                    :disabled="busy"
                     @click="confirmingDisconnect = false"
                   />
                 </div>
@@ -117,6 +121,7 @@
                 icon="i-lucide-plug-zap"
                 class="self-start"
                 :loading="settings.busy.value === 'connect'"
+                :disabled="busy"
                 @click="connect"
               />
             </template>
@@ -144,7 +149,7 @@
                 <USwitch
                   :model-value="status.enabled"
                   color="success"
-                  :disabled="settings.busy.value === 'settings'"
+                  :disabled="busy"
                   :aria-label="t('hubrise.features.enabled')"
                   @update:model-value="(value) => update({ enabled: value })"
                 />
@@ -164,7 +169,7 @@
                 <USwitch
                   :model-value="row.value"
                   color="success"
-                  :disabled="row.disabled || settings.busy.value === 'settings'"
+                  :disabled="row.disabled || busy"
                   :aria-label="t(`hubrise.toggles.${row.id}`)"
                   @update:model-value="(value) => update({ [row.id]: value })"
                 />
@@ -181,6 +186,7 @@
                 color="neutral"
                 variant="outline"
                 :loading="settings.busy.value === 'syncInventory'"
+                :disabled="busy"
                 @click="syncInventory"
               />
               <UButton
@@ -292,6 +298,7 @@
                 :label="t('common.save')"
                 icon="i-lucide-save"
                 :loading="settings.busy.value === 'settings'"
+                :disabled="busy"
                 block
                 @click="saveOptions"
               />
@@ -333,6 +340,7 @@
                   icon="i-lucide-rotate-ccw"
                   class="ml-auto"
                   :loading="settings.busy.value === 'retry'"
+                  :disabled="busy"
                   @click="retry(null)"
                 />
               </div>
@@ -381,6 +389,7 @@
                     variant="outline"
                     size="sm"
                     :loading="settings.busy.value === 'retry'"
+                    :disabled="busy"
                     @click="retry(row.id)"
                   />
                 </li>
@@ -480,6 +489,8 @@ const importAnchor = ref<HTMLElement | null>(null)
 const confirmingDisconnect = ref(false)
 const forgetOnDisconnect = ref(false)
 const busyAction = ref<HubriseBannerAction | null>(null)
+/** One action at a time: every button that starts one is off while another runs. */
+const busy = computed(() => settings.busy.value !== null)
 
 const generalBanners = computed(() => splitBanners(statusBanners(status.value)).general)
 const toggles = computed(() => (status.value ? toggleRows(status.value) : []))

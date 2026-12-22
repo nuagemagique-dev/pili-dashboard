@@ -69,6 +69,7 @@
           block
           :square="isCollapsed && !isMobile"
           :ui="{ leadingIcon: 'text-error' }"
+          :loading="loggingOut"
           @click="handleLogout"
         />
 
@@ -187,8 +188,14 @@ const navigationItems = computed<NavigationMenuItem[][]>(() => {
   ]
 })
 
+const loggingOut = ref(false)
 const handleLogout = async () => {
-  await authStore.logout()
+  loggingOut.value = true
+  try {
+    await authStore.logout()
+  } finally {
+    loggingOut.value = false
+  }
 }
 </script>
 

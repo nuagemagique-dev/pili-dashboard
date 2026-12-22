@@ -66,6 +66,7 @@
                   :label="t('assistant.accounts.remove')"
                   color="neutral"
                   variant="outline"
+                  :disabled="removingId !== ''"
                   @click="confirmingRemoveId = account.id"
                 />
                 <template v-else>
@@ -79,6 +80,7 @@
                     :label="t('common.cancel')"
                     color="neutral"
                     variant="ghost"
+                    :disabled="removingId !== ''"
                     @click="confirmingRemoveId = ''"
                   />
                 </template>

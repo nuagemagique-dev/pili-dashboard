@@ -60,6 +60,7 @@ interface ProductsPageVm {
   handleCreate: (input: Record<string, unknown>) => Promise<unknown>
   handleUpdate: (request: { id: string; input: Record<string, unknown> }) => Promise<void>
   handleUnlinked: (productId: string) => void
+  openEditDialog: (product: unknown) => void
   products: { id: string; posKey?: string | null }[]
 }
 
@@ -161,6 +162,61 @@ describe('products page: image upload', () => {
     h.api.mockResolvedValue({ errors: [{ message: 'file too large' }] })
     const { vm } = await mountPage()
     await expect(vm.handleCreate({ code: 'R1', image: image() })).resolves.toBeNull()
+  })
+})
+
+describe('products page: buttons while an action is on its way', () => {
+  const held = () => {
+    const answers: ((value: unknown) => void)[] = []
+    h.gqlFetch.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve)
+        }),
+    )
+    return answers
+  }
+
+  it('keeps the switch of a product off until its own request is done', async () => {
+    h.products = [
+      makeProduct({ id: 'p-1', isVisible: true }),
+      makeProduct({ id: 'p-2', isVisible: true }),
+    ]
+    const { wrapper } = await mountPage()
+    const answers = held()
+    const switches = () => wrapper.findAll('td button').filter((b) => b.text() === 'common.visible')
+    expect(switches()).toHaveLength(2)
+
+    await switches()[0]!.trigger('click')
+    await switches()[1]!.trigger('click')
+    expect(h.gqlFetch).toHaveBeenCalledTimes(2)
+    const off = () => switches().map((b) => b.attributes('disabled') !== undefined)
+    expect(off()).toEqual([true, true])
+
+    answers[0]!({ updateProduct: { id: 'p-1' } })
+    await settle()
+    // The first one is hidden now; the second still waits for its answer.
+    expect(off()).toEqual([true])
+  })
+
+  it('tells the dialog the update is being sent, and that it ended when it fails', async () => {
+    const { wrapper, vm } = await mountPage()
+    vm.openEditDialog(vm.products[0]!)
+    await settle()
+    const saving = () => wrapper.findComponent({ name: 'ProductDialog' }).props('saving')
+    let fail: (reason: Error) => void = () => {}
+    h.gqlFetch.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = reject
+      }),
+    )
+    const sending = vm.handleUpdate({ id: 'p-1', input: { price: '9.00' } })
+    await settle()
+    expect(saving()).toBe(true)
+    fail(new Error('network'))
+    await sending
+    await settle()
+    expect(saving()).toBe(false)
   })
 })
 

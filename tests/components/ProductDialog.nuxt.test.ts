@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { makeProduct } from '../fixtures/dashboard'
-import { bodySelector, bodyText } from '../helpers/dom'
+import { bodyButton, bodySelector, bodyText } from '../helpers/dom'
 import { gqlFailure } from '../fixtures/hubrise'
 import { settle } from '../helpers/settle'
 
@@ -447,5 +447,63 @@ describe('ProductDialog: VAT letters and the POS (catalog sync)', () => {
   it('offers no unlink for a product made in the dashboard', async () => {
     await mountCatalog({ product: catalogProduct({ posKey: 'd-8f2c' }), mode: 'edit' })
     expect(bodySelector('[data-testid="product-unlink"]')).toBeNull()
+  })
+})
+
+describe('ProductDialog: while a save is on its way', () => {
+  const saveButton = () => bodySelector('[data-testid="product-save"]') as HTMLButtonElement
+  const closeButtons = () => [
+    bodyButton('common.cancel')!,
+    bodySelector('[data-slot="close"]') as HTMLButtonElement,
+  ]
+
+  it('sends one update for a double click, and turns the form and its buttons off until it is done', async () => {
+    let answer: (value: unknown) => void = () => {}
+    h.gqlFetch.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve
+        }),
+    )
+    const { wrapper } = await mountDialog()
+    expect(saveButton().disabled).toBe(false)
+
+    saveButton().click()
+    saveButton().click()
+    await settle()
+
+    // The option groups are saved first: one request is out, not two.
+    expect(h.gqlFetch).toHaveBeenCalledOnce()
+    expect(saveButton().disabled).toBe(true)
+    expect(closeButtons().map((b) => b.disabled)).toEqual([true, true])
+    expect(bodySelector('[inert]')).not.toBeNull()
+
+    h.gqlFetch.mockResolvedValue({ createProductChoiceGroup: { id: 'g-new' } })
+    answer({ ok: true })
+    await settle()
+    expect(wrapper.emitted('update')).toHaveLength(1)
+    expect(saveButton().disabled).toBe(false)
+  })
+
+  it('stays off while the page sends the update', async () => {
+    const { wrapper, vm } = await mountDialog()
+    await wrapper.setProps({ saving: true })
+    expect(saveButton().disabled).toBe(true)
+    expect(closeButtons().map((b) => b.disabled)).toEqual([true, true])
+    await vm.saveChanges()
+    expect(wrapper.emitted('update')).toBeUndefined()
+
+    await wrapper.setProps({ saving: false })
+    expect(saveButton().disabled).toBe(false)
+  })
+
+  it('is on again after a validation error', async () => {
+    const Dialog = (await import('~/components/ProductDialog.vue')).default
+    const wrapper = await mountSuspended(Dialog, { props: { mode: 'create' } })
+    await settle()
+    saveButton().click()
+    await settle()
+    expect((wrapper.vm as unknown as DialogVm).validationErrors).not.toEqual([])
+    expect(saveButton().disabled).toBe(false)
   })
 })

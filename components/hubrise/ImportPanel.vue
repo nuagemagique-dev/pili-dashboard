@@ -11,7 +11,8 @@
         type="button"
         role="radio"
         :aria-checked="mode === candidate"
-        class="px-3 min-h-11 rounded-xl border text-sm font-bold"
+        class="px-3 min-h-11 rounded-xl border text-sm font-bold disabled:opacity-60"
+        :disabled="catalog.busy.value"
         :class="mode === candidate ? 'bg-accented border-default' : 'border-default text-muted'"
         @click="chooseMode(candidate)"
       >

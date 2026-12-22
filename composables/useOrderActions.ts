@@ -5,6 +5,7 @@ import type { Order, OrderStatus } from '~/types'
 import { formatTimeOnly, timeToRFC3339 } from '~/utils/utils'
 import { HUBRISE_ORDER_FIELDS } from '~/utils/hubrise'
 import { getAllowedStatuses, updateOrderErrorKey } from '~/utils/orders'
+import { usePendingKeys } from '~/composables/usePendingKeys'
 import { useOrdersStore } from '~/stores/orders'
 import { hasText } from '~/utils/guards'
 
@@ -126,6 +127,12 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   // A save / cancellation is on its way to the server: its buttons are off so it cannot be sent twice.
   const isSaving = ref(false)
   const isCancelling = ref(false)
+  // One status change at a time on the open order: advance, save and cancel wait for each other.
+  const statusBusy = computed(
+    () => quickActionLoading.value || isSaving.value || isCancelling.value,
+  )
+  // Orders advanced from their card. The card shows its next step at once, so a double tap would skip a step.
+  const { isPending: isAdvancing, run: runAdvance } = usePendingKeys()
 
   const { mutate: mutationUpdateOrder } = useGqlMutation<{ updateOrder: Order }>(
     UPDATE_ORDER_MUTATION,
@@ -228,7 +235,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
 
   // Quick status advance from slideover primary buttons (immediate save)
   const quickStatusAdvance = async (newStatus: OrderStatus) => {
-    if (!selectedOrder.value || quickActionLoading.value) return
+    if (!selectedOrder.value || statusBusy.value) return
 
     if (newStatus === 'CANCELLED') {
       openCancelDialog()
@@ -260,7 +267,9 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   }
 
   // Quick advance from card list (one-tap, picks best next status)
-  const quickAdvanceStatus = async (order: Order) => {
+  const quickAdvanceStatus = (order: Order) => runAdvance(order.id, () => advanceOrder(order))
+
+  const advanceOrder = async (order: Order) => {
     const allowed = getAllowedStatuses(order.status, order.type)
     const target = allowed.find((s) => s !== 'CANCELLED' && s !== 'FAILED')
     if (!target) return
@@ -324,7 +333,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   }
 
   const updateOrder = async (newStatus?: OrderStatus) => {
-    if (!selectedOrder.value || isSaving.value) return
+    if (!selectedOrder.value || statusBusy.value) return
 
     if (newStatus === 'CANCELLED') {
       openCancelDialog()
@@ -360,7 +369,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
 
   // Mark payment as paid
   const markAsPaid = async () => {
-    if (!selectedOrder.value) return
+    if (!selectedOrder.value || isUpdatingPayment.value) return
 
     isUpdatingPayment.value = true
 
@@ -408,7 +417,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   }
 
   const confirmCancellation = async () => {
-    if (!selectedOrder.value || isCancelling.value) return
+    if (!selectedOrder.value || statusBusy.value) return
     isCancelling.value = true
     const currentStatus = selectedOrder.value.status
     try {
@@ -458,6 +467,8 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     quickActionLoading,
     isSaving,
     isCancelling,
+    statusBusy,
+    isAdvancing,
     availableStatuses,
     primaryStatuses,
     secondaryStatuses,

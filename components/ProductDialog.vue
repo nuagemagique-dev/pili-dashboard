@@ -5,6 +5,8 @@
     description=" "
     :overlay="true"
     :fullscreen="isMobile"
+    :dismissible="!actionPending"
+    :close="{ disabled: actionPending }"
     :ui="{
       content: 'max-lg:h-full max-lg:max-h-full max-lg:rounded-none lg:max-w-4xl',
       overlay: 'bg-default',
@@ -14,7 +16,11 @@
     }"
   >
     <template #body>
-      <div class="space-y-4 sm:space-y-6 min-w-0 max-md:overflow-x-hidden max-md:[&_label]:text-sm">
+      <div
+        class="space-y-4 sm:space-y-6 min-w-0 max-md:overflow-x-hidden max-md:[&_label]:text-sm transition-opacity"
+        :class="{ 'opacity-60': busy }"
+        :inert="busy"
+      >
         <!-- HubRise: who owns this product's data, or where the dashboard's edits stand -->
         <div
           v-if="managed"
@@ -325,7 +331,7 @@
                 <UButton
                   :label="t('products.catalog.unlinkConfirm')"
                   color="error"
-                  :loading="catalogSync.busy.value !== null"
+                  :loading="unlinking"
                   data-testid="product-unlink-confirm"
                   @click="unlinkProduct"
                 />
@@ -333,6 +339,7 @@
                   :label="t('common.cancel')"
                   color="neutral"
                   variant="ghost"
+                  :disabled="unlinking"
                   @click="confirmingUnlink = false"
                 />
               </div>
@@ -633,6 +640,7 @@
         :variant="isMobile ? 'solid' : 'ghost'"
         color="neutral"
         class="max-md:flex-1 max-md:h-14 max-md:justify-center max-md:text-base max-md:font-bold"
+        :disabled="actionPending"
         @click="closeDialog"
       >
         {{ t('common.cancel') }}
@@ -640,6 +648,9 @@
       <UButton
         color="primary"
         class="max-md:flex-[2] max-md:h-14 max-md:justify-center max-md:text-base max-md:font-bold"
+        :loading="busy"
+        :disabled="actionPending"
+        data-testid="product-save"
         @click="saveChanges"
       >
         {{ saveLabel }}
@@ -682,12 +693,15 @@ const {
   mode = 'create',
   onCreate = undefined,
   catalogFields = false,
+  saving = false,
 } = defineProps<{
   product?: Product
   mode?: 'create' | 'edit'
   onCreate?: (input: CreateProductInput) => Promise<Product | null>
   /** The server has the catalog sync fields: the VAT letters replace the VAT category, the POS block shows. */
   catalogFields?: boolean
+  /** The parent is sending the update it got from this dialog. */
+  saving?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -801,6 +815,13 @@ const posKey = computed(() => (unlinked.value ? null : (product?.posKey ?? null)
 const canUnlink = computed(() => mode === 'edit' && canUnlinkProduct(posKey.value))
 const confirmingUnlink = ref(false)
 const catalogSync = useCatalogSync({ immediate: false })
+const unlinking = computed(() => catalogSync.busy.value !== null)
+
+// A save (an image can take over ten seconds): the form and its buttons are off, so it is neither sent twice nor closed
+// under the request.
+const submitting = ref(false)
+const busy = computed(() => submitting.value || saving)
+const actionPending = computed(() => busy.value || unlinking.value)
 
 const unlinkProduct = async () => {
   if (!product?.id) return
@@ -1193,6 +1214,16 @@ const choiceSaveFailedMessage = (failure: unknown): string =>
     : t('validation.choiceSaveFailed')
 
 const saveChanges = async () => {
+  if (actionPending.value) return
+  submitting.value = true
+  try {
+    await submitChanges()
+  } finally {
+    submitting.value = false
+  }
+}
+
+const submitChanges = async () => {
   validationErrors.value = []
 
   // Category required
