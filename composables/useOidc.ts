@@ -119,6 +119,12 @@ export function useOidc() {
       post_logout_redirect_uri: `${baseUrl}/${locale}`,
       response_type: 'code',
       scope: 'openid profile email offline_access urn:zitadel:iam:org:project:roles',
+      /*
+       * Zitadel drops the roles scope at sign-in without saying so (it only knows "projects:roles"), oidc-client-ts keeps
+       * it in the stored session and sends it back on renewal, and Zitadel then refuses with invalid_scope: every silent
+       * renewal failed. Only these are sent, for sessions already stored as well.
+       */
+      refreshTokenAllowedScope: 'openid profile email offline_access',
       // Off: the background renewal raced with middleware/plugin calls on the same refresh token; Zitadel's rotation logged the loser out mid-session. Renew lazily on navigation and on 401 instead.
       automaticSilentRenew: false,
       // Persist tokens across browser close; Zitadel enforces the 30-day idle / 90-day absolute refresh-token TTL.
