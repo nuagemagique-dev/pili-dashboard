@@ -418,6 +418,7 @@ describe('quickAdvanceStatus (one tap on a card)', () => {
     )
 
     await actions.quickAdvanceStatus(store.orders[0]!)
+    vi.advanceTimersByTime(1000)
     await actions.quickAdvanceStatus(store.orders[1]!)
 
     expect(store.orders.map((o) => o.status)).toEqual(['PICKED_UP', 'OUT_FOR_DELIVERY'])
@@ -465,6 +466,7 @@ describe('a second tap while the first is on its way', () => {
     const first = actions.quickAdvanceStatus(store.orders[0]!)
     expect(actions.isAdvancing('o-1')).toBe(true)
     expect(actions.isAdvancing('o-2')).toBe(false)
+    vi.advanceTimersByTime(1000)
     await actions.quickAdvanceStatus(store.orders[0]!)
 
     expect(gqlFetch).toHaveBeenCalledOnce()
@@ -472,6 +474,43 @@ describe('a second tap while the first is on its way', () => {
     answer(updated({ id: 'o-1', status: 'PREPARING' }))
     await first
     expect(actions.isAdvancing('o-1')).toBe(false)
+  })
+
+  it('does not advance the order that takes the place of the first one under a double tap', async () => {
+    const { actions, store } = setup()
+    store.setOrders([
+      makeOrder({ id: 'o-1', status: 'PENDING' }),
+      makeOrder({ id: 'o-2', status: 'PENDING' }),
+    ])
+    gqlFetch.mockImplementation((_q: string, { variables }: { variables: { id: string } }) =>
+      Promise.resolve(updated({ id: variables.id, status: 'PREPARING' })),
+    )
+
+    await actions.quickAdvanceStatus(store.orders[0]!)
+    vi.advanceTimersByTime(300)
+    await actions.quickAdvanceStatus(store.orders[1]!)
+    expect(gqlFetch).toHaveBeenCalledOnce()
+    expect(store.orders.map((order) => order.status)).toEqual(['PREPARING', 'PENDING'])
+
+    // A tap meant for the second order goes through.
+    vi.advanceTimersByTime(300)
+    await actions.quickAdvanceStatus(store.orders[1]!)
+    expect(store.orders.map((order) => order.status)).toEqual(['PREPARING', 'PREPARING'])
+  })
+
+  it('still advances a card after the device clock was set back', async () => {
+    const { actions, store } = setup()
+    store.setOrders([
+      makeOrder({ id: 'o-1', status: 'PENDING' }),
+      makeOrder({ id: 'o-2', status: 'PENDING' }),
+    ])
+    gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'PREPARING' }))
+
+    await actions.quickAdvanceStatus(store.orders[0]!)
+    vi.setSystemTime(new Date(NOW.getTime() - 60_000))
+    await actions.quickAdvanceStatus(store.orders[1]!)
+
+    expect(gqlFetch).toHaveBeenCalledTimes(2)
   })
 
   it('does not save, advance or cancel the open order on top of a running status change', async () => {

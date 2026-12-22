@@ -43,6 +43,24 @@ test.describe('orders (phone)', () => {
     await expect(page.getByText(message('orders.statusAdvanced'), { exact: true })).toBeVisible()
   })
 
+  test('a double tap advances one order, not the next one that takes its place', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    const next = page.getByRole('button', {
+      name: new RegExp(message('orders.nextAction.preparing'), 'u'),
+    })
+    await expect(next).toHaveCount(2)
+    const box = (await next.first().boundingBox())!
+
+    // The finger does not move, the list does: the second order is under it at the second tap.
+    await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+
+    await expect(page.getByText(message('orders.statusAdvanced'), { exact: true })).toBeVisible()
+    await expect(next).toHaveCount(1)
+    expect(await mock.operations('updateOrder')).toHaveLength(1)
+  })
+
   test('opening an order shows its page with items, total and the next steps', async ({
     authenticatedPage: page,
   }) => {

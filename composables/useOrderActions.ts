@@ -11,6 +11,9 @@ import { hasText } from '~/utils/guards'
 
 export type OrderActionKind = 'save' | 'advance' | 'cancel'
 
+// Two taps on the cards closer than this are one double tap.
+const DOUBLE_TAP_MS = 600
+
 interface UseOrderActionsOptions {
   /** Called after a successful save / status change / cancellation (desktop: close the slideover, mobile: go back). */
   onDone?: (kind: OrderActionKind) => void
@@ -131,8 +134,9 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   const statusBusy = computed(
     () => quickActionLoading.value || isSaving.value || isCancelling.value,
   )
-  // Orders advanced from their card. The card shows its next step at once, so a double tap would skip a step.
+  // Orders advanced from their card, whose button is off until the server answers.
   const { isPending: isAdvancing, run: runAdvance } = usePendingKeys()
+  let lastCardTap = Number.NEGATIVE_INFINITY
 
   const { mutate: mutationUpdateOrder } = useGqlMutation<{ updateOrder: Order }>(
     UPDATE_ORDER_MUTATION,
@@ -266,8 +270,15 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     }
   }
 
-  // Quick advance from card list (one-tap, picks best next status)
-  const quickAdvanceStatus = (order: Order) => runAdvance(order.id, () => advanceOrder(order))
+  // Quick advance from card list (one-tap, picks best next status). An advanced card leaves its tab at once and the next
+  // one takes its place under the finger: without the delay, a double tap would advance that other order too.
+  const quickAdvanceStatus = async (order: Order): Promise<void> => {
+    const sinceLastTap = Date.now() - lastCardTap
+    // A negative gap is a corrected device clock, not a double tap.
+    if (sinceLastTap >= 0 && sinceLastTap < DOUBLE_TAP_MS) return
+    lastCardTap = Date.now()
+    await runAdvance(order.id, () => advanceOrder(order))
+  }
 
   const advanceOrder = async (order: Order) => {
     const allowed = getAllowedStatuses(order.status, order.type)
