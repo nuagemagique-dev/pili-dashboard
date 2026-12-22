@@ -33,6 +33,53 @@ test.describe('products (desktop)', () => {
     expect((await mock.state()).products.find((p) => p.id === 'prod-saumon')?.price).toBe(5.2)
   })
 
+  test('putting a product forward sends isFeatured, and the dialog shows it next time', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    await page.getByRole('cell', { name: 'Sushi saumon' }).click()
+    const dialog = page.getByRole('dialog', { name: message('products.edit') })
+    const featured = dialog.getByRole('switch', { name: message('products.featured') })
+    await expect(featured).toHaveAttribute('aria-checked', 'false')
+    await featured.click()
+    await dialog.getByRole('button', { name: message('common.save') }).click()
+
+    await expect(dialog).toHaveCount(0)
+    const [call] = await mock.operations('updateProduct')
+    expect(call?.args).toMatchObject({ id: 'prod-saumon', input: { isFeatured: true } })
+
+    await page.getByRole('cell', { name: 'Sushi saumon' }).click()
+    await expect(featured).toHaveAttribute('aria-checked', 'true')
+  })
+
+  test('a product can have its own pickup price, at most its price, and lose it again', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    const dialog = page.getByRole('dialog', { name: message('products.edit') })
+    const takeaway = dialog.getByTestId('product-takeaway-price')
+    const save = dialog.getByRole('button', { name: message('common.save') })
+
+    await page.getByRole('cell', { name: 'Sushi saumon' }).click()
+    await takeaway.fill('1000')
+    await save.click()
+    await expect(dialog.getByText(message('validation.takeawayPriceInvalid'))).toBeVisible()
+    await takeaway.fill('4')
+    await save.click()
+    await expect(dialog).toHaveCount(0)
+
+    await page.getByRole('cell', { name: 'Sushi saumon' }).click()
+    await expect(takeaway).toHaveValue('4')
+    await takeaway.fill('')
+    await save.click()
+    await expect(dialog).toHaveCount(0)
+    const calls = await mock.operations('updateProduct')
+    expect(calls.map((c) => (c.args.input as { takeawayPrice: unknown }).takeawayPrice)).toEqual([
+      '4',
+      '',
+    ])
+  })
+
   test('an invalid product is not sent', async ({ authenticatedPage: page, mock }) => {
     await page.getByRole('cell', { name: 'Sushi saumon' }).click()
     const dialog = page.getByRole('dialog', { name: message('products.edit') })

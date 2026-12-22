@@ -5,6 +5,8 @@
     description=" "
     :overlay="true"
     :fullscreen="isMobile"
+    :dismissible="!actionPending"
+    :close="{ disabled: actionPending }"
     :ui="{
       content: 'max-lg:h-full max-lg:max-h-full max-lg:rounded-none lg:max-w-4xl',
       overlay: 'bg-default',
@@ -14,7 +16,11 @@
     }"
   >
     <template #body>
-      <div class="space-y-4 sm:space-y-6 min-w-0 max-md:overflow-x-hidden max-md:[&_label]:text-sm">
+      <div
+        class="space-y-4 sm:space-y-6 min-w-0 max-md:overflow-x-hidden max-md:[&_label]:text-sm transition-opacity"
+        :class="{ 'opacity-60': busy }"
+        :inert="busy"
+      >
         <!-- HubRise: who owns this product's data, or where the dashboard's edits stand -->
         <div
           v-if="managed"
@@ -89,6 +95,21 @@
                 v-model="editedProduct.price"
                 type="number"
                 :placeholder="t('products.priceEuro')"
+              />
+            </UFormField>
+
+            <UFormField
+              :label="t('products.takeawayPriceEuro')"
+              :help="t('products.takeawayPriceHint')"
+              name="takeawayPrice"
+            >
+              <UInput
+                :ui="monoInputUi"
+                v-model="editedProduct.takeawayPrice"
+                type="number"
+                min="0"
+                step="0.01"
+                data-testid="product-takeaway-price"
               />
             </UFormField>
 
@@ -325,7 +346,7 @@
                 <UButton
                   :label="t('products.catalog.unlinkConfirm')"
                   color="error"
-                  :loading="catalogSync.busy.value !== null"
+                  :loading="unlinking"
                   data-testid="product-unlink-confirm"
                   @click="unlinkProduct"
                 />
@@ -333,6 +354,7 @@
                   :label="t('common.cancel')"
                   color="neutral"
                   variant="ghost"
+                  :disabled="unlinking"
                   @click="confirmingUnlink = false"
                 />
               </div>
@@ -371,6 +393,16 @@
           >
             <span class="text-sm">{{ t('products.discountable') }}</span>
             <PiliSwitch :model-value="editedProduct.isDiscountable" size="md" presentational />
+          </button>
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="editedProduct.isFeatured"
+            class="flex items-center justify-between gap-3 rounded-lg border border-default bg-elevated px-3 py-2 cursor-pointer hover:bg-accented transition-colors w-full min-h-12 text-left"
+            @click="editedProduct.isFeatured = !editedProduct.isFeatured"
+          >
+            <span class="text-sm">{{ t('products.featured') }}</span>
+            <PiliSwitch :model-value="editedProduct.isFeatured" size="md" presentational />
           </button>
           <button
             type="button"
@@ -623,6 +655,7 @@
         :variant="isMobile ? 'solid' : 'ghost'"
         color="neutral"
         class="max-md:flex-1 max-md:h-14 max-md:justify-center max-md:text-base max-md:font-bold"
+        :disabled="actionPending"
         @click="closeDialog"
       >
         {{ t('common.cancel') }}
@@ -630,6 +663,9 @@
       <UButton
         color="primary"
         class="max-md:flex-[2] max-md:h-14 max-md:justify-center max-md:text-base max-md:font-bold"
+        :loading="busy"
+        :disabled="actionPending"
+        data-testid="product-save"
         @click="saveChanges"
       >
         {{ saveLabel }}
@@ -672,12 +708,15 @@ const {
   mode = 'create',
   onCreate = undefined,
   catalogFields = false,
+  saving = false,
 } = defineProps<{
   product?: Product
   mode?: 'create' | 'edit'
   onCreate?: (input: CreateProductInput) => Promise<Product | null>
   /** The server has the catalog sync fields: the VAT letters replace the VAT category, the POS block shows. */
   catalogFields?: boolean
+  /** The parent is sending the update it got from this dialog. */
+  saving?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -734,6 +773,8 @@ const createProductCopy = (sourceProduct: Product): CreateProductInput => {
     code: sourceProduct.code ?? undefined,
     isAvailable: sourceProduct.isAvailable,
     isDiscountable: sourceProduct.isDiscountable,
+    isFeatured: sourceProduct.isFeatured,
+    takeawayPrice: sourceProduct.takeawayPrice ?? '',
     isHalal: sourceProduct.isHalal,
     isLunchOnly: sourceProduct.isLunchOnly,
     isSpicy: sourceProduct.isSpicy,
@@ -759,6 +800,8 @@ const createDefaultProduct = (): CreateProductInput => ({
   code: undefined,
   isAvailable: false,
   isDiscountable: true,
+  isFeatured: false,
+  takeawayPrice: '',
   isHalal: false,
   isLunchOnly: false,
   isSpicy: false,
@@ -789,6 +832,13 @@ const posKey = computed(() => (unlinked.value ? null : (product?.posKey ?? null)
 const canUnlink = computed(() => mode === 'edit' && canUnlinkProduct(posKey.value))
 const confirmingUnlink = ref(false)
 const catalogSync = useCatalogSync({ immediate: false })
+const unlinking = computed(() => catalogSync.busy.value !== null)
+
+// A save (an image can take over ten seconds): the form and its buttons are off, so it is neither sent twice nor closed
+// under the request.
+const submitting = ref(false)
+const busy = computed(() => submitting.value || saving)
+const actionPending = computed(() => busy.value || unlinking.value)
 
 const unlinkProduct = async () => {
   if (!product?.id) return
@@ -1180,7 +1230,23 @@ const choiceSaveFailedMessage = (failure: unknown): string =>
     ? t('hubrise.errors.managed')
     : t('validation.choiceSaveFailed')
 
+/** A price field as text: a number input may hold a number, and a comma is accepted. */
+const decimalText = (value: unknown): string =>
+  String(value ?? '')
+    .trim()
+    .replace(',', '.')
+
 const saveChanges = async () => {
+  if (actionPending.value) return
+  submitting.value = true
+  try {
+    await submitChanges()
+  } finally {
+    submitting.value = false
+  }
+}
+
+const submitChanges = async () => {
   validationErrors.value = []
 
   // Category required
@@ -1202,6 +1268,16 @@ const saveChanges = async () => {
     const priceNum = parseFloat(String(editedProduct.value.price).replace(',', '.'))
     if (isNaN(priceNum) || priceNum <= 0) {
       validationErrors.value.push(t('validation.pricePositive'))
+    }
+  }
+
+  // Own price on a pickup order (optional): a reduction, never above the price
+  const takeawayPrice = decimalText(editedProduct.value.takeawayPrice)
+  if (takeawayPrice !== '') {
+    const takeawayNum = parseFloat(takeawayPrice)
+    const priceNum = parseFloat(decimalText(editedProduct.value.price))
+    if (isNaN(takeawayNum) || takeawayNum <= 0 || takeawayNum > priceNum) {
+      validationErrors.value.push(t('validation.takeawayPriceInvalid'))
     }
   }
 
@@ -1315,6 +1391,7 @@ const saveChanges = async () => {
     const createProductInput: CreateProductInput = {
       ...(editedProduct.value as CreateProductInput),
       code: normalizeCode(editedProduct.value.code) ?? undefined,
+      takeawayPrice: decimalText(editedProduct.value.takeawayPrice),
       pieceCount: normalizePieceCount(editedProduct.value.pieceCount) ?? undefined,
     }
 
@@ -1362,6 +1439,8 @@ const saveChanges = async () => {
       ...(withoutLetters as UpdateProductInput),
       ...letters,
       code: normalizeCode(editedProduct.value.code),
+      // Empty removes it.
+      takeawayPrice: decimalText(editedProduct.value.takeawayPrice),
       pieceCount: normalizePieceCount(editedProduct.value.pieceCount),
     }
 

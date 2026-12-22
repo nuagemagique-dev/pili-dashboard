@@ -92,7 +92,13 @@
     </div>
 
     <!-- Enroll a handheld: bottom sheet on phones, modal from md -->
-    <PiliBottomSheet v-if="isMobile" v-model:open="showAdd" :title="t('terminals.add.title')" full>
+    <PiliBottomSheet
+      v-if="isMobile"
+      v-model:open="showAdd"
+      :title="t('terminals.add.title')"
+      :dismissible="!creating"
+      full
+    >
       <TerminalsEnrollmentPanel
         :enrollment="enrollment"
         :api-base-url="apiBaseUrl"
@@ -106,6 +112,8 @@
       v-else
       v-model:open="showAdd"
       :title="t('terminals.add.title')"
+      :dismissible="!creating"
+      :close="{ disabled: creating }"
       :ui="{ content: 'max-w-xl' }"
     >
       <template #body>

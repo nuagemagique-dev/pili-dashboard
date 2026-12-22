@@ -232,7 +232,8 @@
       <button
         v-if="secondaryStatuses.includes('CANCELLED')"
         type="button"
-        class="h-[52px] rounded-xl border border-error text-error text-[15px] font-bold"
+        class="h-[52px] rounded-xl border border-error text-error text-[15px] font-bold disabled:opacity-60"
+        :disabled="statusBusy"
         @click="openCancelDialog"
       >
         {{ t('orders.cancelOrder') }}
@@ -240,8 +241,8 @@
       <button
         v-if="secondaryStatuses.includes('FAILED')"
         type="button"
-        class="justify-self-center min-h-11 px-3 text-sm text-muted underline underline-offset-2"
-        :disabled="quickActionLoading"
+        class="justify-self-center min-h-11 px-3 text-sm text-muted underline underline-offset-2 disabled:opacity-60"
+        :disabled="statusBusy"
         @click="quickStatusAdvance('FAILED')"
       >
         {{ t('orders.status.failed') }}
@@ -271,7 +272,7 @@
           type="button"
           class="h-14 rounded-xl text-base font-bold font-mono tabular-nums"
           :class="confirmDisabled ? 'bg-(--pili-pressed) text-muted' : 'bg-error text-inverted'"
-          :disabled="confirmDisabled || isCancelling"
+          :disabled="confirmDisabled || statusBusy"
           @click="confirmCancellation"
         >
           {{ confirmDisabled ? `${t('orders.confirm')} (${cancelDelay})` : t('orders.confirm') }}
@@ -286,7 +287,7 @@
           v-if="hasDelta"
           type="button"
           class="flex-1 h-14 rounded-xl bg-inverted text-inverted flex flex-col items-center justify-center leading-[1.2] text-[15px] font-bold disabled:opacity-60"
-          :disabled="isSaving"
+          :disabled="statusBusy"
           @click="saveTime"
         >
           <span>{{ t('common.save') }}</span>
@@ -301,7 +302,7 @@
                 ? 'flex-[2] bg-primary text-inverted'
                 : 'flex-1 bg-accented text-default'
             "
-            :disabled="quickActionLoading"
+            :disabled="statusBusy"
             @click="quickStatusAdvance(status)"
           >
             {{
@@ -370,9 +371,8 @@ const {
   sliderDeltaMinutes,
   initialSliderValue,
   isUpdatingPayment,
-  quickActionLoading,
-  isSaving,
   isCancelling,
+  statusBusy,
   primaryStatuses,
   secondaryStatuses,
   selectOrder,

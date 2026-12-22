@@ -5,6 +5,7 @@
     :open="open"
     :title="title"
     :description="description"
+    :dismissible="!locked"
     full
     @update:open="emit('update:open', $event)"
   >
@@ -18,6 +19,8 @@
     :open="open"
     :title="title"
     :description="description ?? title"
+    :dismissible="!locked"
+    :close="{ disabled: locked }"
     :ui="{ content: 'max-w-2xl' }"
     @update:open="emit('update:open', $event)"
   >
@@ -41,10 +44,13 @@ const {
   open,
   title,
   description = undefined,
+  locked = false,
 } = defineProps<{
   open: boolean
   title: string
   description?: string
+  /** An action is running: the dialog cannot be closed under it. */
+  locked?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:open': [open: boolean] }>()

@@ -164,7 +164,8 @@
           <button
             v-if="nextActionOf(order)"
             type="button"
-            class="w-full h-[52px] border-t border-default bg-accented active:bg-(--pili-pressed) text-[15px] font-bold flex items-center justify-center gap-2"
+            class="w-full h-[52px] border-t border-default bg-accented active:bg-(--pili-pressed) text-[15px] font-bold flex items-center justify-center gap-2 disabled:opacity-60"
+            :disabled="isAdvancing(order.id)"
             @click="quickAdvanceStatus(order)"
           >
             {{ t(`orders.nextAction.${nextActionOf(order)!.toLowerCase()}`) }}
@@ -487,6 +488,7 @@
               block
               :color="idx === 0 ? 'primary' : 'neutral'"
               :loading="quickActionLoading"
+              :disabled="statusBusy"
               @click="quickStatusAdvance(status)"
             >
               <UIcon :name="getStatusIcon(status)" class="mr-2" />
@@ -708,6 +710,7 @@
                 :variant="status === 'CANCELLED' || stagedStatus !== status ? 'outline' : 'solid'"
                 :color="status === 'CANCELLED' || stagedStatus === status ? 'error' : 'neutral'"
                 :class="status === 'CANCELLED' ? 'col-span-2' : ''"
+                :disabled="statusBusy"
                 @click="handleStatusButton(status)"
               >
                 <UIcon :name="getStatusIcon(status)" class="mr-1" />
@@ -734,7 +737,7 @@
             block
             size="lg"
             :color="primaryStatuses.length ? 'neutral' : 'primary'"
-            :disabled="isSaving"
+            :disabled="statusBusy"
             :loading="isSaving"
             @click="updateOrder(stagedStatus)"
           >
@@ -779,7 +782,7 @@
         </UButton>
         <UButton
           color="error"
-          :disabled="confirmDisabled || isCancelling"
+          :disabled="confirmDisabled || statusBusy"
           :loading="isCancelling"
           @click="confirmCancellation"
         >
@@ -794,7 +797,8 @@
       <div class="grid grid-cols-2 gap-2">
         <button
           type="button"
-          class="h-14 rounded-xl bg-accented active:bg-(--pili-pressed) text-base font-bold"
+          class="h-14 rounded-xl bg-accented active:bg-(--pili-pressed) text-base font-bold disabled:opacity-60"
+          :disabled="orderingUpdating"
           @click="showPauseConfirm = false"
         >
           {{ t('orders.back') }}
@@ -877,6 +881,8 @@ const {
   sliderDeltaMinutes,
   stagedStatus,
   isUpdatingPayment,
+  statusBusy,
+  isAdvancing,
   quickActionLoading,
   isSaving,
   isCancelling,

@@ -418,6 +418,7 @@ describe('quickAdvanceStatus (one tap on a card)', () => {
     )
 
     await actions.quickAdvanceStatus(store.orders[0]!)
+    vi.advanceTimersByTime(1000)
     await actions.quickAdvanceStatus(store.orders[1]!)
 
     expect(store.orders.map((o) => o.status)).toEqual(['PICKED_UP', 'OUT_FOR_DELIVERY'])
@@ -441,6 +442,103 @@ describe('quickAdvanceStatus (one tap on a card)', () => {
 
     expect(store.orders[0]).toMatchObject({ status: 'PENDING', updatedAt: 'before' })
     expect(toasts()).toEqual([{ title: 'orders.errors.updateFailed', color: 'error' }])
+  })
+})
+
+describe('a second tap while the first is on its way', () => {
+  const hold = () => {
+    let answer: (value: unknown) => void = () => {}
+    gqlFetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
+    return (value: unknown) => {
+      answer(value)
+    }
+  }
+
+  it('does not skip a step: the card already shows the next one', async () => {
+    const { actions, store } = setup()
+    store.setOrders([makeOrder({ id: 'o-1', status: 'PENDING' }), makeOrder({ id: 'o-2' })])
+    const answer = hold()
+
+    const first = actions.quickAdvanceStatus(store.orders[0]!)
+    expect(actions.isAdvancing('o-1')).toBe(true)
+    expect(actions.isAdvancing('o-2')).toBe(false)
+    vi.advanceTimersByTime(1000)
+    await actions.quickAdvanceStatus(store.orders[0]!)
+
+    expect(gqlFetch).toHaveBeenCalledOnce()
+    expect(store.orders[0]?.status).toBe('PREPARING')
+    answer(updated({ id: 'o-1', status: 'PREPARING' }))
+    await first
+    expect(actions.isAdvancing('o-1')).toBe(false)
+  })
+
+  it('does not advance the order that takes the place of the first one under a double tap', async () => {
+    const { actions, store } = setup()
+    store.setOrders([
+      makeOrder({ id: 'o-1', status: 'PENDING' }),
+      makeOrder({ id: 'o-2', status: 'PENDING' }),
+    ])
+    gqlFetch.mockImplementation((_q: string, { variables }: { variables: { id: string } }) =>
+      Promise.resolve(updated({ id: variables.id, status: 'PREPARING' })),
+    )
+
+    await actions.quickAdvanceStatus(store.orders[0]!)
+    vi.advanceTimersByTime(300)
+    await actions.quickAdvanceStatus(store.orders[1]!)
+    expect(gqlFetch).toHaveBeenCalledOnce()
+    expect(store.orders.map((order) => order.status)).toEqual(['PREPARING', 'PENDING'])
+
+    // A tap meant for the second order goes through.
+    vi.advanceTimersByTime(300)
+    await actions.quickAdvanceStatus(store.orders[1]!)
+    expect(store.orders.map((order) => order.status)).toEqual(['PREPARING', 'PREPARING'])
+  })
+
+  it('still advances a card after the device clock was set back', async () => {
+    const { actions, store } = setup()
+    store.setOrders([
+      makeOrder({ id: 'o-1', status: 'PENDING' }),
+      makeOrder({ id: 'o-2', status: 'PENDING' }),
+    ])
+    gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'PREPARING' }))
+
+    await actions.quickAdvanceStatus(store.orders[0]!)
+    vi.setSystemTime(new Date(NOW.getTime() - 60_000))
+    await actions.quickAdvanceStatus(store.orders[1]!)
+
+    expect(gqlFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not save, advance or cancel the open order on top of a running status change', async () => {
+    const { actions } = selected({ status: 'PREPARING' })
+    const answer = hold()
+
+    const first = actions.quickStatusAdvance('AWAITING_PICK_UP')
+    expect(actions.statusBusy.value).toBe(true)
+    await actions.quickStatusAdvance('AWAITING_PICK_UP')
+    await actions.updateOrder('AWAITING_PICK_UP')
+    await actions.confirmCancellation()
+
+    expect(gqlFetch).toHaveBeenCalledOnce()
+    answer(updated({ id: 'o-1', status: 'AWAITING_PICK_UP' }))
+    await first
+    expect(actions.statusBusy.value).toBe(false)
+  })
+
+  it('does not mark a payment paid twice', async () => {
+    const { actions } = selected({ payment: { id: 'pay-1', status: 'open' } as never })
+    const answer = hold()
+
+    const first = actions.markAsPaid()
+    await actions.markAsPaid()
+
+    expect(gqlFetch).toHaveBeenCalledOnce()
+    answer({ updatePaymentStatus: { id: 'pay-1', status: 'paid' } })
+    await first
   })
 })
 

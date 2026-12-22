@@ -5,10 +5,14 @@ import type { Order, OrderStatus } from '~/types'
 import { formatTimeOnly, timeToRFC3339 } from '~/utils/utils'
 import { HUBRISE_ORDER_FIELDS } from '~/utils/hubrise'
 import { getAllowedStatuses, updateOrderErrorKey } from '~/utils/orders'
+import { usePendingKeys } from '~/composables/usePendingKeys'
 import { useOrdersStore } from '~/stores/orders'
 import { hasText } from '~/utils/guards'
 
 export type OrderActionKind = 'save' | 'advance' | 'cancel'
+
+// Two taps on the cards closer than this are one double tap.
+const DOUBLE_TAP_MS = 600
 
 interface UseOrderActionsOptions {
   /** Called after a successful save / status change / cancellation (desktop: close the slideover, mobile: go back). */
@@ -126,6 +130,13 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   // A save / cancellation is on its way to the server: its buttons are off so it cannot be sent twice.
   const isSaving = ref(false)
   const isCancelling = ref(false)
+  // One status change at a time on the open order: advance, save and cancel wait for each other.
+  const statusBusy = computed(
+    () => quickActionLoading.value || isSaving.value || isCancelling.value,
+  )
+  // Orders advanced from their card, whose button is off until the server answers.
+  const { isPending: isAdvancing, run: runAdvance } = usePendingKeys()
+  let lastCardTap = Number.NEGATIVE_INFINITY
 
   const { mutate: mutationUpdateOrder } = useGqlMutation<{ updateOrder: Order }>(
     UPDATE_ORDER_MUTATION,
@@ -228,7 +239,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
 
   // Quick status advance from slideover primary buttons (immediate save)
   const quickStatusAdvance = async (newStatus: OrderStatus) => {
-    if (!selectedOrder.value || quickActionLoading.value) return
+    if (!selectedOrder.value || statusBusy.value) return
 
     if (newStatus === 'CANCELLED') {
       openCancelDialog()
@@ -259,8 +270,17 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     }
   }
 
-  // Quick advance from card list (one-tap, picks best next status)
-  const quickAdvanceStatus = async (order: Order) => {
+  // Quick advance from card list (one-tap, picks best next status). An advanced card leaves its tab at once and the next
+  // one takes its place under the finger: without the delay, a double tap would advance that other order too.
+  const quickAdvanceStatus = async (order: Order): Promise<void> => {
+    const sinceLastTap = Date.now() - lastCardTap
+    // A negative gap is a corrected device clock, not a double tap.
+    if (sinceLastTap >= 0 && sinceLastTap < DOUBLE_TAP_MS) return
+    lastCardTap = Date.now()
+    await runAdvance(order.id, () => advanceOrder(order))
+  }
+
+  const advanceOrder = async (order: Order) => {
     const allowed = getAllowedStatuses(order.status, order.type)
     const target = allowed.find((s) => s !== 'CANCELLED' && s !== 'FAILED')
     if (!target) return
@@ -324,7 +344,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   }
 
   const updateOrder = async (newStatus?: OrderStatus) => {
-    if (!selectedOrder.value || isSaving.value) return
+    if (!selectedOrder.value || statusBusy.value) return
 
     if (newStatus === 'CANCELLED') {
       openCancelDialog()
@@ -360,7 +380,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
 
   // Mark payment as paid
   const markAsPaid = async () => {
-    if (!selectedOrder.value) return
+    if (!selectedOrder.value || isUpdatingPayment.value) return
 
     isUpdatingPayment.value = true
 
@@ -408,7 +428,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   }
 
   const confirmCancellation = async () => {
-    if (!selectedOrder.value || isCancelling.value) return
+    if (!selectedOrder.value || statusBusy.value) return
     isCancelling.value = true
     const currentStatus = selectedOrder.value.status
     try {
@@ -458,6 +478,8 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     quickActionLoading,
     isSaving,
     isCancelling,
+    statusBusy,
+    isAdvancing,
     availableStatuses,
     primaryStatuses,
     secondaryStatuses,

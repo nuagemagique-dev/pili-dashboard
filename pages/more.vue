@@ -41,8 +41,9 @@
 
       <button
         type="button"
-        class="min-h-14 px-4 rounded-[14px] bg-elevated border border-default flex items-center gap-2.5 text-base font-bold active:bg-accented"
-        @click="authStore.logout()"
+        class="min-h-14 px-4 rounded-[14px] bg-elevated border border-default flex items-center gap-2.5 text-base font-bold active:bg-accented disabled:opacity-60"
+        :disabled="loggingOut"
+        @click="logout"
       >
         <span class="size-2 rounded-full bg-error shrink-0" aria-hidden="true" />
         {{ t('navigation.logout') }}
@@ -60,6 +61,16 @@ import { hubriseNavHintKey, hubriseNavVisible } from '~/utils/hubrise'
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const authStore = useAuthStore()
+
+const loggingOut = ref(false)
+const logout = async () => {
+  loggingOut.value = true
+  try {
+    await authStore.logout()
+  } finally {
+    loggingOut.value = false
+  }
+}
 const isMobile = useIsMobile()
 const { $gqlFetch } = useNuxtApp()
 const { languages, onLanguageChange } = useLocaleSwitch()
