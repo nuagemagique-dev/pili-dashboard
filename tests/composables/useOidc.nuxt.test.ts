@@ -9,6 +9,7 @@ import { useRuntimeConfig } from '#imports'
 import { ErrorResponse, fakeUserManagers } from '../helpers/fakeOidc'
 import { isSilentRenewUnavailable } from '~/utils/silentRenewError'
 import type { useOidc as useOidcType } from '~/composables/useOidc'
+import type * as OidcClientTs from 'oidc-client-ts'
 
 /** Zitadel's token endpoint refusing the refresh token (expired, revoked or already rotated). */
 const refused = () => new ErrorResponse({ error: 'invalid_grant' })
@@ -87,6 +88,44 @@ describe('the user manager (web)', () => {
     // Tokens and the login state survive closing the browser: both stores are localStorage.
     expect(options.userStore).toMatchObject({ options: { store: localStorage } })
     expect(options.stateStore).toMatchObject({ options: { store: localStorage } })
+  })
+
+  // With the real library, on a session stored with the scopes asked at sign-in: Zitadel never granted the roles scope,
+  // and refuses a renewal that asks for it (invalid_scope).
+  it('does not ask for the roles scope when it renews a stored session', async () => {
+    const { oidc, manager } = await load()
+    await oidc.signIn()
+    const { options } = manager()
+    const real = await vi.importActual<typeof OidcClientTs>('oidc-client-ts')
+    const store = new real.WebStorageStateStore({ store: new real.InMemoryWebStorage() })
+    const mgr = new real.UserManager({
+      ...(options as unknown as OidcClientTs.UserManagerSettings),
+      metadata: { issuer: 'https://auth.test', token_endpoint: 'https://auth.test/oauth/v2/token' },
+      userStore: store,
+      stateStore: store,
+    })
+    await mgr.storeUser(
+      new real.User({
+        access_token: 'access-1',
+        refresh_token: 'refresh-1',
+        token_type: 'Bearer',
+        scope: String(options.scope),
+        profile: { sub: 'u1', iss: 'https://auth.test', aud: 'shop', exp: 0, iat: 0 },
+      }),
+    )
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(Response.json({ access_token: 'access-2', token_type: 'Bearer' })),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      await mgr.signinSilent()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    const sent = await new Response(fetchMock.mock.calls[0]?.[1]?.body).text()
+    const body = new URLSearchParams(sent)
+    expect(body.get('grant_type')).toBe('refresh_token')
+    expect(body.get('scope')).toBe('openid profile email offline_access')
   })
 
   it('returns to the callback page in the language of the page the staff member is on', async () => {
