@@ -21,6 +21,7 @@ export function makeProduct(overrides: Partial<Product> = {}): Product {
     id: 'p-1',
     isAvailable: true,
     isDiscountable: true,
+    isFeatured: false,
     isHalal: false,
     isLunchOnly: false,
     isSpicy: false,

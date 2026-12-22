@@ -80,6 +80,8 @@ export interface Product extends HubriseProductFields, ProductCatalogFields {
   id: string
   isAvailable: boolean
   isDiscountable: boolean
+  /** In the row at the top of the webshop's menu. */
+  isFeatured: boolean
   /** When the image was last stored, null if never. Versions the image URL. */
   imageUpdatedAt?: string | null
   isHalal: boolean
@@ -116,6 +118,8 @@ export interface CreateProductInput {
   code?: string
   isAvailable: boolean
   isDiscountable: boolean
+  /** In the row at the top of the webshop's menu. */
+  isFeatured: boolean
   isHalal: boolean
   isLunchOnly: boolean
   isSpicy: boolean
@@ -141,6 +145,7 @@ export interface UpdateProductInput {
   code?: string | null
   isAvailable?: boolean
   isDiscountable?: boolean
+  isFeatured?: boolean
   isHalal?: boolean
   isLunchOnly?: boolean
   isSpicy?: boolean
