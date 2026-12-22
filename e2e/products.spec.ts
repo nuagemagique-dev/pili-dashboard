@@ -33,6 +33,25 @@ test.describe('products (desktop)', () => {
     expect((await mock.state()).products.find((p) => p.id === 'prod-saumon')?.price).toBe(5.2)
   })
 
+  test('putting a product forward sends isFeatured, and the dialog shows it next time', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    await page.getByRole('cell', { name: 'Sushi saumon' }).click()
+    const dialog = page.getByRole('dialog', { name: message('products.edit') })
+    const featured = dialog.getByRole('switch', { name: message('products.featured') })
+    await expect(featured).toHaveAttribute('aria-checked', 'false')
+    await featured.click()
+    await dialog.getByRole('button', { name: message('common.save') }).click()
+
+    await expect(dialog).toHaveCount(0)
+    const [call] = await mock.operations('updateProduct')
+    expect(call?.args).toMatchObject({ id: 'prod-saumon', input: { isFeatured: true } })
+
+    await page.getByRole('cell', { name: 'Sushi saumon' }).click()
+    await expect(featured).toHaveAttribute('aria-checked', 'true')
+  })
+
   test('an invalid product is not sent', async ({ authenticatedPage: page, mock }) => {
     await page.getByRole('cell', { name: 'Sushi saumon' }).click()
     const dialog = page.getByRole('dialog', { name: message('products.edit') })

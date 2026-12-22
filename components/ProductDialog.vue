@@ -375,6 +375,16 @@
           <button
             type="button"
             role="switch"
+            :aria-checked="editedProduct.isFeatured"
+            class="flex items-center justify-between gap-3 rounded-lg border border-default bg-elevated px-3 py-2 cursor-pointer hover:bg-accented transition-colors w-full min-h-12 text-left"
+            @click="editedProduct.isFeatured = !editedProduct.isFeatured"
+          >
+            <span class="text-sm">{{ t('products.featured') }}</span>
+            <PiliSwitch :model-value="editedProduct.isFeatured" size="md" presentational />
+          </button>
+          <button
+            type="button"
+            role="switch"
             :aria-checked="editedProduct.isHalal"
             class="flex items-center justify-between gap-3 rounded-lg border border-default bg-elevated px-3 py-2 cursor-pointer hover:bg-accented transition-colors w-full min-h-12 text-left"
             @click="editedProduct.isHalal = !editedProduct.isHalal"
@@ -734,6 +744,7 @@ const createProductCopy = (sourceProduct: Product): CreateProductInput => {
     code: sourceProduct.code ?? undefined,
     isAvailable: sourceProduct.isAvailable,
     isDiscountable: sourceProduct.isDiscountable,
+    isFeatured: sourceProduct.isFeatured,
     isHalal: sourceProduct.isHalal,
     isLunchOnly: sourceProduct.isLunchOnly,
     isSpicy: sourceProduct.isSpicy,
@@ -759,6 +770,7 @@ const createDefaultProduct = (): CreateProductInput => ({
   code: undefined,
   isAvailable: false,
   isDiscountable: true,
+  isFeatured: false,
   isHalal: false,
   isLunchOnly: false,
   isSpicy: false,
