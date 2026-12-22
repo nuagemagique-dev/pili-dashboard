@@ -18,7 +18,7 @@
     "prepare": "vp config"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.167",
+    "@iconify-json/lucide": "^1.2.168",
     "@nuxt/ui": "^4.13.3",
     "@pinia/nuxt": "^1.0.4",
     "graphql-ws": "^6.5.0",
@@ -42,7 +42,7 @@
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
     "vite-plus": "1.10.0",
     "vue-tsc": "^3.4.3",
-    "ws": "^8.23.3"
+    "ws": "^8.23.4"
   },
   "devEngines": {
     "packageManager": {
