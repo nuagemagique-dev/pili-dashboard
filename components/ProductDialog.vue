@@ -98,6 +98,21 @@
               />
             </UFormField>
 
+            <UFormField
+              :label="t('products.takeawayPriceEuro')"
+              :help="t('products.takeawayPriceHint')"
+              name="takeawayPrice"
+            >
+              <UInput
+                :ui="monoInputUi"
+                v-model="editedProduct.takeawayPrice"
+                type="number"
+                min="0"
+                step="0.01"
+                data-testid="product-takeaway-price"
+              />
+            </UFormField>
+
             <UFormField :label="t('products.pieceCount')" name="pieceCount">
               <UInput
                 :ui="monoInputUi"
@@ -759,6 +774,7 @@ const createProductCopy = (sourceProduct: Product): CreateProductInput => {
     isAvailable: sourceProduct.isAvailable,
     isDiscountable: sourceProduct.isDiscountable,
     isFeatured: sourceProduct.isFeatured,
+    takeawayPrice: sourceProduct.takeawayPrice ?? '',
     isHalal: sourceProduct.isHalal,
     isLunchOnly: sourceProduct.isLunchOnly,
     isSpicy: sourceProduct.isSpicy,
@@ -785,6 +801,7 @@ const createDefaultProduct = (): CreateProductInput => ({
   isAvailable: false,
   isDiscountable: true,
   isFeatured: false,
+  takeawayPrice: '',
   isHalal: false,
   isLunchOnly: false,
   isSpicy: false,
@@ -1213,6 +1230,12 @@ const choiceSaveFailedMessage = (failure: unknown): string =>
     ? t('hubrise.errors.managed')
     : t('validation.choiceSaveFailed')
 
+/** A price field as text: a number input may hold a number, and a comma is accepted. */
+const decimalText = (value: unknown): string =>
+  String(value ?? '')
+    .trim()
+    .replace(',', '.')
+
 const saveChanges = async () => {
   if (actionPending.value) return
   submitting.value = true
@@ -1245,6 +1268,16 @@ const submitChanges = async () => {
     const priceNum = parseFloat(String(editedProduct.value.price).replace(',', '.'))
     if (isNaN(priceNum) || priceNum <= 0) {
       validationErrors.value.push(t('validation.pricePositive'))
+    }
+  }
+
+  // Own price on a pickup order (optional): a reduction, never above the price
+  const takeawayPrice = decimalText(editedProduct.value.takeawayPrice)
+  if (takeawayPrice !== '') {
+    const takeawayNum = parseFloat(takeawayPrice)
+    const priceNum = parseFloat(decimalText(editedProduct.value.price))
+    if (isNaN(takeawayNum) || takeawayNum <= 0 || takeawayNum > priceNum) {
+      validationErrors.value.push(t('validation.takeawayPriceInvalid'))
     }
   }
 
@@ -1358,6 +1391,7 @@ const submitChanges = async () => {
     const createProductInput: CreateProductInput = {
       ...(editedProduct.value as CreateProductInput),
       code: normalizeCode(editedProduct.value.code) ?? undefined,
+      takeawayPrice: decimalText(editedProduct.value.takeawayPrice),
       pieceCount: normalizePieceCount(editedProduct.value.pieceCount) ?? undefined,
     }
 
@@ -1405,6 +1439,8 @@ const submitChanges = async () => {
       ...(withoutLetters as UpdateProductInput),
       ...letters,
       code: normalizeCode(editedProduct.value.code),
+      // Empty removes it.
+      takeawayPrice: decimalText(editedProduct.value.takeawayPrice),
       pieceCount: normalizePieceCount(editedProduct.value.pieceCount),
     }
 

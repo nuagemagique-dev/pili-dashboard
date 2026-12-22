@@ -128,6 +128,7 @@ export function productOf(seed: ProductSeed): Json {
     isVegetarian: false,
     isDiscountable: true,
     isFeatured: false,
+    takeawayPrice: null,
     imageUpdatedAt: '2026-11-27T10:00:00Z',
     vatCategory: 'food',
     posKey: null,

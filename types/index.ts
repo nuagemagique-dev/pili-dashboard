@@ -82,6 +82,8 @@ export interface Product extends HubriseProductFields, ProductCatalogFields {
   isDiscountable: boolean
   /** In the row at the top of the webshop's menu. */
   isFeatured: boolean
+  /** The product's own price on a pickup order (replaces the pickup discount), null if none. */
+  takeawayPrice: string | null
   /** When the image was last stored, null if never. Versions the image URL. */
   imageUpdatedAt?: string | null
   isHalal: boolean
@@ -120,6 +122,8 @@ export interface CreateProductInput {
   isDiscountable: boolean
   /** In the row at the top of the webshop's menu. */
   isFeatured: boolean
+  /** Empty: no own price on a pickup order. */
+  takeawayPrice?: string
   isHalal: boolean
   isLunchOnly: boolean
   isSpicy: boolean
@@ -146,6 +150,8 @@ export interface UpdateProductInput {
   isAvailable?: boolean
   isDiscountable?: boolean
   isFeatured?: boolean
+  /** Empty removes it. */
+  takeawayPrice?: string
   isHalal?: boolean
   isLunchOnly?: boolean
   isSpicy?: boolean
