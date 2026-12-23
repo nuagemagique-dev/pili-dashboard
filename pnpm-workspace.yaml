@@ -4,7 +4,7 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - tar@8.1.9
 overrides:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4000
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   # tar 7 has high advisories with no 7.x fix (Security scan, 2026-12). It only reaches
   # us through nitropack > @vercel/nft > @mapbox/node-pre-gyp, whose latest release
   # still asks ^7.4.0; nft only uses node-pre-gyp to locate binaries, never to
