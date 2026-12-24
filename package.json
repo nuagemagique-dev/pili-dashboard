@@ -41,7 +41,7 @@
     "typescript": "^6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
     "vite-plus": "1.11.0",
-    "vue-tsc": "^3.4.3",
+    "vue-tsc": "^3.4.4",
     "ws": "^8.23.4"
   },
   "devEngines": {
