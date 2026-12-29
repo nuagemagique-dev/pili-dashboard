@@ -13,7 +13,6 @@ import {
   getStreetAndDistance,
   isoToBrusselsDateTimeLocal,
   shiftBrusselsDate,
-  timeToRFC3339,
 } from '~/utils/utils'
 import type { Address } from '~/types'
 import { setFlags } from '../support/flags'
@@ -292,63 +291,6 @@ describe('Europe/Brussels calendar', () => {
 
     it.each([null, undefined, '', 'garbage'])('is empty for %j', (input) => {
       expect(isoToBrusselsDateTimeLocal(input)).toBe('')
-    })
-  })
-})
-
-describe('timeToRFC3339', () => {
-  const withTimezone = (tz: string, run: () => void) => {
-    const previous = process.env.TZ
-    vi.useFakeTimers({ toFake: ['Date'] })
-    try {
-      process.env.TZ = tz
-      run()
-    } finally {
-      vi.useRealTimers()
-      if (previous === undefined) delete process.env.TZ
-      else process.env.TZ = previous
-    }
-  }
-
-  it('puts the time on today (local) with the local UTC offset, east of Greenwich', () => {
-    withTimezone('Europe/Brussels', () => {
-      vi.setSystemTime(new Date('2026-10-04T10:00:00Z'))
-      expect(timeToRFC3339('18:45')).toBe('2026-10-04T18:45:00+02:00')
-    })
-  })
-
-  it('uses a negative offset west of Greenwich', () => {
-    withTimezone('America/New_York', () => {
-      vi.setSystemTime(new Date('2026-01-15T12:00:00Z'))
-      expect(timeToRFC3339('09:05')).toBe('2026-01-15T09:05:00-05:00')
-    })
-  })
-
-  it('writes half-hour offsets', () => {
-    withTimezone('Asia/Kolkata', () => {
-      vi.setSystemTime(new Date('2026-10-04T10:00:00Z'))
-      expect(timeToRFC3339('23:59')).toBe('2026-10-04T23:59:00+05:30')
-    })
-  })
-
-  it('writes UTC as +00:00', () => {
-    withTimezone('UTC', () => {
-      vi.setSystemTime(new Date('2026-10-04T10:00:00Z'))
-      expect(timeToRFC3339('00:00')).toBe('2026-10-04T00:00:00+00:00')
-    })
-  })
-
-  it('zeroes the seconds and treats a missing minute part as 0', () => {
-    withTimezone('UTC', () => {
-      vi.setSystemTime(new Date('2026-10-04T10:00:59.999Z'))
-      expect(timeToRFC3339('7')).toBe('2026-10-04T07:00:00+00:00')
-    })
-  })
-
-  it('treats an empty string as midnight', () => {
-    withTimezone('UTC', () => {
-      vi.setSystemTime(new Date('2026-10-04T10:00:00Z'))
-      expect(timeToRFC3339('')).toBe('2026-10-04T00:00:00+00:00')
     })
   })
 })

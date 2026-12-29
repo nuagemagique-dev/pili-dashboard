@@ -141,9 +141,9 @@
               <span
                 v-if="isActiveStatus(order.status)"
                 class="font-mono tabular-nums text-sm font-bold"
-                :class="getTimeSince(order.createdAt).color"
+                :class="getTimeSince(order).color"
               >
-                {{ getTimeSince(order.createdAt).text }}
+                {{ getTimeSince(order).text }}
               </span>
               <PiliChip
                 v-if="!isActiveStatus(order.status)"
@@ -337,7 +337,7 @@
                     class="flex flex-wrap items-center gap-x-1.5 gap-y-1"
                   >
                     <UBadge
-                      v-if="getTimeSince(order.createdAt).isStale"
+                      v-if="isLateOrder(order)"
                       color="error"
                       variant="solid"
                       size="xs"
@@ -356,10 +356,10 @@
                     <span
                       :class="[
                         'font-bold font-mono tabular-nums whitespace-nowrap shrink-0',
-                        getTimeSince(order.createdAt).color,
+                        getTimeSince(order).color,
                       ]"
                     >
-                      {{ getTimeSince(order.createdAt).text }}
+                      {{ getTimeSince(order).text }}
                     </span>
                   </div>
                   <UBadge
@@ -460,16 +460,14 @@
 
           <!-- 2. Stale order alert (Phase 8) -->
           <div
-            v-if="
-              isActiveStatus(selectedOrder.status) && getTimeSince(selectedOrder.createdAt).isStale
-            "
+            v-if="isLateOrder(selectedOrder)"
             class="flex items-center gap-2 px-3 py-2 rounded-lg bg-error text-inverted text-sm font-medium"
           >
             <UIcon name="i-lucide-alert-triangle" class="size-4 shrink-0" />
             <i18n-t keypath="orders.staleDetailAlert" tag="span">
               <template #hours>
                 <span class="font-mono font-bold tabular-nums">{{
-                  hoursSince(selectedOrder.createdAt, now)
+                  hoursWaited(selectedOrder, now)
                 }}</span>
               </template>
             </i18n-t>
@@ -501,7 +499,7 @@
             <div class="divide-y divide-default">
               <div
                 v-for="(item, idx) in selectedOrder.items"
-                :key="`${item.product.id}-${item.choice?.id ?? idx}`"
+                :key="`${item.product.id}-${idx}`"
                 class="flex items-center justify-between px-3 py-2"
               >
                 <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -514,7 +512,9 @@
                         >{{ item.product.code }} -</span
                       >
                       {{ itemNames(item).main }}
-                      <span v-if="item.choice" class="text-muted">({{ item.choice.name }})</span>
+                    </p>
+                    <p v-for="option in itemOptions(item)" :key="option" class="text-sm text-muted">
+                      + {{ option }}
                     </p>
                     <p
                       v-if="itemNames(item).zh"
@@ -557,6 +557,15 @@
                 <span>{{ t('orders.deliveryFeeLabel') }}</span>
                 <span class="font-mono tabular-nums">{{
                   formatPrice(selectedOrder.deliveryFee)
+                }}</span>
+              </div>
+              <div
+                v-if="toCents(selectedOrder.transactionFee) > 0"
+                class="flex items-center justify-between px-3 py-1.5 text-sm text-muted"
+              >
+                <span>{{ t('orders.transactionFeeLabel') }}</span>
+                <span class="font-mono tabular-nums">{{
+                  formatPrice(selectedOrder.transactionFee ?? 0)
                 }}</span>
               </div>
             </template>
@@ -623,13 +632,21 @@
                 {{ paymentChip(selectedOrder, true)!.label }}
               </UBadge>
             </div>
+            <p v-if="cashDetails(selectedOrder)" class="font-medium" data-testid="cash-details">
+              {{
+                t('orders.cashDetails', {
+                  given: formatPrice(cashDetails(selectedOrder)!.given),
+                  change: formatPrice(cashDetails(selectedOrder)!.change),
+                })
+              }}
+            </p>
             <div v-if="selectedOrder.orderNote" class="flex items-start gap-2 text-muted">
               <UIcon name="i-lucide-message-square" class="size-4 shrink-0 mt-0.5" />
               <span class="italic">{{ selectedOrder.orderNote }}</span>
             </div>
             <!-- Inline payment action -->
             <UButton
-              v-if="selectedOrder.payment?.status?.toLowerCase() !== 'paid'"
+              v-if="canMarkAsPaid(selectedOrder)"
               color="success"
               size="sm"
               :loading="isUpdatingPayment"
@@ -765,7 +782,8 @@
           <p v-if="selectedOrder?.isOnlinePayment" class="text-error">
             {{ t('orders.refundNotice') }}
           </p>
-          <p v-if="confirmDisabled" class="text-sm">
+          <CancelReasonPicker v-model="cancelReason" />
+          <p v-if="cancelDelay > 0" class="text-sm">
             {{ t('orders.waitMessage', { seconds: cancelDelay }) }}
           </p>
         </div>
@@ -830,16 +848,19 @@ import {
   paymentChip as buildPaymentChip,
   getTimeSince as buildTimeSince,
   canDropOnColumn,
+  canMarkAsPaid,
+  cashDetails,
   oldestLateOrder as findOldestLateOrder,
   staleOrders as findStaleOrders,
   getPaymentIconClass,
   getStatusColor,
   getStatusIcon,
-  hoursSince,
+  hoursWaited,
   isActiveStatus,
   isLateOrder as isLateAt,
   isUnpaidCash,
   itemNames,
+  itemOptions,
   itemsSubtotalCents,
   nextActionOf,
   statusActionLabelKey,
@@ -852,6 +873,7 @@ import { centsToEuros, toCents } from '~/utils/money'
 import HubriseOrderBadges from '~/components/hubrise/OrderBadges.vue'
 import HubriseOrderPanel from '~/components/hubrise/OrderPanel.vue'
 import { HUBRISE_ORDER_FIELDS, orderDocument } from '~/utils/hubrise'
+import { ORDER_FIELDS } from '~/utils/orderFields'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   brusselsDateISO,
@@ -900,6 +922,7 @@ const {
   showCancelDialog,
   openCancelDialog,
   cancelDelay,
+  cancelReason,
   confirmDisabled,
   confirmCancellation,
   cancelCancellation,
@@ -1071,7 +1094,7 @@ onUnmounted(() => {
   document.removeEventListener('touchcancel', onDocTouchEnd)
 })
 
-const getTimeSince = (createdAt: string) => buildTimeSince(createdAt, now.value, t)
+const getTimeSince = (order: Order) => buildTimeSince(order, now.value, t)
 
 // Discount breakdown helpers
 const itemsSubtotal = computed(() => centsToEuros(itemsSubtotalCents(selectedOrder.value)))
@@ -1096,69 +1119,7 @@ const withHubrise = (document: string): string => orderDocument(document, hubris
 const ORDERS_QUERY = withHubrise(/* GraphQL */ `
   query {
     orders {
-      id
-      createdAt
-      updatedAt
-      status
-      type
-      isOnlinePayment
-      couponCode
-      discountAmount
-      deliveryFee
-      totalPrice
-      preferredReadyTime
-      estimatedReadyTime
-      addressExtra
-      orderNote
-      orderExtra
-      isManualAddress
-      displayCustomerName
-      displayAddress
-      address {
-        id
-        streetName
-        houseNumber
-        boxNumber
-        municipalityName
-        postcode
-        distance
-      }
-      customer {
-        id
-        firstName
-        lastName
-        phoneNumber
-      }
-      payment {
-        status
-      }
-      items {
-        unitPrice
-        quantity
-        totalPrice
-        product {
-          id
-          code
-          name
-          translations {
-            language
-            name
-          }
-          category {
-            id
-            name
-            translations {
-              language
-              name
-            }
-          }
-        }
-        choice {
-          id
-          name
-        }
-      }
-      ${HUBRISE_ORDER_FIELDS}
+      ${ORDER_FIELDS}
     }
   }
 `)
@@ -1225,69 +1186,7 @@ const { data: orderCreated } = useGqlSubscription<{
   withHubrise(/* GraphQL */ `
     subscription {
       orderCreated {
-        id
-        createdAt
-        updatedAt
-        status
-        type
-        isOnlinePayment
-        couponCode
-        discountAmount
-        deliveryFee
-        totalPrice
-        preferredReadyTime
-        estimatedReadyTime
-        addressExtra
-        orderNote
-        orderExtra
-        isManualAddress
-        displayCustomerName
-        displayAddress
-        address {
-          id
-          streetName
-          houseNumber
-          boxNumber
-          municipalityName
-          postcode
-          distance
-        }
-        customer {
-          id
-          firstName
-          lastName
-          phoneNumber
-        }
-        payment {
-          status
-        }
-        items {
-          unitPrice
-          quantity
-          totalPrice
-          product {
-            id
-            code
-            name
-            translations {
-              language
-              name
-            }
-            category {
-              id
-              name
-              translations {
-                language
-                name
-              }
-            }
-          }
-          choice {
-            id
-            name
-          }
-        }
-        ${HUBRISE_ORDER_FIELDS}
+        ${ORDER_FIELDS}
       }
     }
   `),
@@ -1351,7 +1250,6 @@ const mobileCards = computed(() =>
 const ordersInProgress = computed(() => orders.value.filter((o) => isActiveStatus(o.status)).length)
 const nowLabel = computed(() => formatTimeOnly(now.value.toISOString(), locale.value))
 
-// Late = active order waiting for more than 2 hours
 const isLateOrder = (order: Order): boolean => isLateAt(order, now.value)
 
 const oldestLateOrder = computed(() => findOldestLateOrder(orders.value, now.value))

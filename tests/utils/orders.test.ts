@@ -17,18 +17,22 @@ import {
   getStatusIcon,
   getTimeSince,
   gqlErrorCodes,
+  canMarkAsPaid,
+  cashDetails,
   hasBreakdown,
-  hoursSince,
+  hoursWaited,
   isActiveStatus,
   isLateOrder,
   isUnpaidCash,
   itemNames,
+  itemOptions,
   itemsSubtotalCents,
   mobileCards,
   mobileTabOrders,
   nextActionOf,
   oldestLateOrder,
   paymentChip,
+  requestedReadyTime,
   resolveDrop,
   staleOrders,
   updateOrderErrorKey,
@@ -122,37 +126,60 @@ describe('status machine', () => {
 })
 
 describe('getTimeSince', () => {
+  const since = (order: Partial<Order>, now: Date | number = NOW) =>
+    getTimeSince(makeOrder(order), now, fakeT)
+
   it.each([
-    [0, 'orders.timeSince.minutes{"count":0}', 'text-success', false],
-    [4, 'orders.timeSince.minutes{"count":4}', 'text-success', false],
-    [5, 'orders.timeSince.minutes{"count":5}', 'text-warning', false],
-    [14, 'orders.timeSince.minutes{"count":14}', 'text-warning', false],
-    [15, 'orders.timeSince.minutes{"count":15}', 'text-error', false],
-    [59, 'orders.timeSince.minutes{"count":59}', 'text-error', false],
-    [60, 'orders.timeSince.hours{"count":1}', 'text-error', false],
-    [135, 'orders.timeSince.hours{"count":2}', 'text-error', false],
-    [1439, 'orders.timeSince.hours{"count":23}', 'text-error', false],
-    [1440, 'orders.timeSince.hours{"count":24}', 'text-error', true],
-  ])('%d minutes old', (minutes, text, color, isStale) => {
-    expect(getTimeSince(ago(minutes), NOW, fakeT)).toEqual({ text, color, isStale })
+    [0, 'orders.timeSince.minutes{"count":0}', 'text-success'],
+    [4, 'orders.timeSince.minutes{"count":4}', 'text-success'],
+    [5, 'orders.timeSince.minutes{"count":5}', 'text-warning'],
+    [14, 'orders.timeSince.minutes{"count":14}', 'text-warning'],
+    [15, 'orders.timeSince.minutes{"count":15}', 'text-error'],
+    [59, 'orders.timeSince.minutes{"count":59}', 'text-error'],
+    [60, 'orders.timeSince.hours{"count":1}', 'text-error'],
+    [1440, 'orders.timeSince.hours{"count":24}', 'text-error'],
+  ])('%d minutes old', (minutes, text, color) => {
+    expect(since({ createdAt: ago(minutes) })).toEqual({ text, color })
   })
 
   it('rounds down to whole minutes', () => {
-    expect(getTimeSince(new Date(NOW - 4 * MIN - 59_000).toISOString(), NOW, fakeT).color).toBe(
+    expect(since({ createdAt: new Date(NOW - 4 * MIN - 59_000).toISOString() }).color).toBe(
       'text-success',
     )
   })
 
   it('counts a creation date in the future (clock skew) as 0 minutes', () => {
-    expect(getTimeSince(ago(-10), NOW, fakeT)).toEqual({
+    expect(since({ createdAt: ago(-10) })).toEqual({
       text: 'orders.timeSince.minutes{"count":0}',
       color: 'text-success',
-      isStale: false,
     })
   })
 
   it('accepts a Date as well as a timestamp', () => {
-    expect(getTimeSince(ago(7), new Date(NOW), fakeT).color).toBe('text-warning')
+    expect(since({ createdAt: ago(7) }, new Date(NOW)).color).toBe('text-warning')
+  })
+
+  it('keeps the age of a pre-order but only colours it once the requested time has passed', () => {
+    const text = 'orders.timeSince.hours{"count":5}'
+    expect(since({ createdAt: ago(300), preferredReadyTime: ago(-60) })).toEqual({
+      text,
+      color: 'text-success',
+    })
+    expect(since({ createdAt: ago(300), preferredReadyTime: ago(10) })).toEqual({
+      text,
+      color: 'text-warning',
+    })
+  })
+})
+
+describe('requestedReadyTime', () => {
+  it('is the time the customer asked for while it is ahead', () => {
+    const at = ago(-90)
+    expect(requestedReadyTime(makeOrder({ preferredReadyTime: at }), NOW)?.toISOString()).toBe(at)
+  })
+
+  it.each([null, '', 'garbage', ago(0), ago(5)])('is null for %j', (preferredReadyTime) => {
+    expect(requestedReadyTime(makeOrder({ preferredReadyTime }), NOW)).toBeNull()
   })
 })
 
@@ -189,9 +216,24 @@ describe('lateness', () => {
   })
 
   it('counts whole hours waited', () => {
-    expect(hoursSince(ago(59), NOW)).toBe(0)
-    expect(hoursSince(ago(180), NOW)).toBe(3)
-    expect(hoursSince(ago(239), new Date(NOW))).toBe(3)
+    const waited = (minutes: number, now: Date | number = NOW) =>
+      hoursWaited(makeOrder({ createdAt: ago(minutes) }), now)
+    expect(waited(59)).toBe(0)
+    expect(waited(180)).toBe(3)
+    expect(waited(239, new Date(NOW))).toBe(3)
+  })
+
+  it('counts a pre-order from the time the customer asked for, not from the order', () => {
+    const preorder = (minutesPast: number) =>
+      makeOrder({ createdAt: ago(600), preferredReadyTime: ago(minutesPast) })
+    expect(isLateOrder(preorder(-60), NOW)).toBe(false)
+    expect(isLateOrder(preorder(119), NOW)).toBe(false)
+    expect(isLateOrder(preorder(121), NOW)).toBe(true)
+    expect(hoursWaited(preorder(121), NOW)).toBe(2)
+  })
+
+  it('falls back to the order date when the requested time is not a date', () => {
+    expect(isLateOrder(makeOrder({ createdAt: ago(130), preferredReadyTime: 'x' }), NOW)).toBe(true)
   })
 })
 
@@ -337,6 +379,10 @@ describe('items and amounts', () => {
   })
 
   describe('hasBreakdown', () => {
+    it('is on for an online payment fee alone', () => {
+      expect(hasBreakdown(makeOrder({ transactionFee: '0.35' }))).toBe(true)
+    })
+
     it.each([
       ['0.00', null, false],
       ['0.00', '0.00', false],
@@ -690,5 +736,56 @@ describe('why an order update failed', () => {
         }),
       ).toBe('orders.errors.paymentSettlementFailed')
     })
+  })
+})
+
+describe('canMarkAsPaid', () => {
+  it.each<[string | null, OrderStatus, boolean]>([
+    [null, 'PREPARING', true],
+    ['open', 'DELIVERED', true],
+    ['paid', 'PREPARING', false],
+    [null, 'CANCELLED', false],
+  ])('payment %j, order %s: %s', (status, orderStatus, expected) => {
+    const payment = status === null ? null : ({ id: 'p', status } as Order['payment'])
+    expect(canMarkAsPaid(makeOrder({ status: orderStatus, payment }))).toBe(expected)
+  })
+})
+
+describe('cashDetails', () => {
+  const cash = (overrides: Partial<Order>) =>
+    cashDetails(makeOrder({ isOnlinePayment: false, totalPrice: '37.60', ...overrides }))
+
+  it('gives what the customer pays with and the change to bring', () => {
+    expect(cash({ cashPaymentAmount: '50.00' })).toEqual({ given: 50, change: 12.4 })
+    expect(cash({ cashPaymentAmount: '37.60' })).toEqual({ given: 37.6, change: 0 })
+  })
+
+  it('never asks for a negative change', () => {
+    expect(cash({ cashPaymentAmount: '20.00' })).toEqual({ given: 20, change: 0 })
+  })
+
+  it('is null when the customer did not say, or pays online', () => {
+    expect(cash({ cashPaymentAmount: null })).toBeNull()
+    expect(cash({ cashPaymentAmount: '50.00', isOnlinePayment: true })).toBeNull()
+  })
+})
+
+describe('itemOptions', () => {
+  it('names every chosen option, with its quantity above one', () => {
+    const item = makeOrderItem({
+      choice: { id: 'a', name: 'Riz' },
+      selections: [
+        { quantity: 1, choice: { id: 'a', name: 'Riz' } },
+        { quantity: 2, choice: { id: 'b', name: 'Œuf' } },
+      ],
+    } as never)
+    expect(itemOptions(item)).toEqual(['Riz', 'Œuf ×2'])
+  })
+
+  it('uses the single choice of an older order, or nothing', () => {
+    expect(itemOptions(makeOrderItem({ choice: { id: 'a', name: 'Riz' } } as never))).toEqual([
+      'Riz',
+    ])
+    expect(itemOptions(makeOrderItem({ choice: null, selections: [] } as never))).toEqual([])
   })
 })

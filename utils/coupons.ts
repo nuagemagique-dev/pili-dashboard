@@ -60,11 +60,11 @@ export const couponToForm = (coupon: Coupon): CouponForm => ({
  */
 export const validateCouponForm = (form: CouponForm, t: Translate): string => {
   if (!form.code.trim()) {
-    return `${t('coupons.code')} is required`
+    return t('coupons.errors.codeRequired')
   }
   const val = Number(form.discountValue)
   if (!form.discountValue || isNaN(val) || val <= 0) {
-    return `${t('coupons.value')} must be greater than 0`
+    return t('coupons.errors.valuePositive')
   }
   // Mirror the backend validateDiscount rule.
   if (form.discountType === 'PERCENTAGE' && val > 100) {
@@ -72,7 +72,7 @@ export const validateCouponForm = (form: CouponForm, t: Translate): string => {
   }
   if (form.validFrom && form.validUntil) {
     if (new Date(form.validUntil) <= new Date(form.validFrom)) {
-      return `${t('coupons.validUntil')} must be after ${t('coupons.validFrom')}`
+      return t('coupons.errors.endBeforeStart')
     }
   }
   return ''

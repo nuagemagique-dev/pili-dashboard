@@ -111,13 +111,17 @@ test.describe('orders board (desktop)', () => {
     const dialog = page.getByRole('dialog', { name: message('orders.confirmCancelTitle') })
     await expect(dialog).toBeVisible()
     const confirm = dialog.getByRole('button', { name: message('orders.confirm') })
+    await page.getByRole('button', { name: message('orders.cancelReason.out_of_stock') }).click()
     await expect(confirm).toBeEnabled({ timeout: 10_000 })
     await confirm.click()
 
     await expect(column(page, 'COMPLETED').getByText('Alice Martin')).toBeVisible()
     const calls = await mock.operations('updateOrder')
     expect(calls).toHaveLength(1)
-    expect(calls[0]?.args).toMatchObject({ id: 'order-pending', input: { status: 'CANCELLED' } })
+    expect(calls[0]?.args).toMatchObject({
+      id: 'order-pending',
+      input: { status: 'CANCELLED', cancellationReason: 'OUT_OF_STOCK' },
+    })
   })
 
   test('a refused status change leaves the order where it was and says so', async ({
@@ -147,6 +151,7 @@ test.describe('orders board (desktop)', () => {
     const confirm = page
       .getByRole('dialog', { name: message('orders.confirmCancelTitle') })
       .getByRole('button', { name: message('orders.confirm') })
+    await page.getByRole('button', { name: message('orders.cancelReason.out_of_stock') }).click()
     await expect(confirm).toBeEnabled({ timeout: 10_000 })
     await confirm.click()
 

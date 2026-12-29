@@ -117,12 +117,16 @@ test.describe('orders (phone)', () => {
 
     expect(await mock.operations('updateOrder')).toHaveLength(0)
     const confirm = page.getByRole('button', { name: new RegExp(message('orders.confirm'), 'u') })
+    await page.getByRole('button', { name: message('orders.cancelReason.out_of_stock') }).click()
     await expect(confirm).toBeEnabled({ timeout: 10_000 })
     await confirm.click()
 
     await expect(page).toHaveURL(/\/fr\/orders$/u)
     const [call] = await mock.operations('updateOrder')
-    expect(call?.args).toMatchObject({ id: 'order-pending', input: { status: 'CANCELLED' } })
+    expect(call?.args).toMatchObject({
+      id: 'order-pending',
+      input: { status: 'CANCELLED', cancellationReason: 'OUT_OF_STOCK' },
+    })
     await tab(page, 'done').click()
     await expect(card(page, 'Alice Martin')).toBeVisible()
   })

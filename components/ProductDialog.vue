@@ -1354,6 +1354,8 @@ const submitChanges = async () => {
       const pm = parseFloat(String(choice.priceModifier).replace(',', '.'))
       if (isNaN(pm)) {
         validationErrors.value.push(t('validation.choicePriceRequired', { index: cIdx + 1 }))
+      } else if (pm < 0) {
+        validationErrors.value.push(t('validation.choicePriceNegative', { index: cIdx + 1 }))
       }
     }
   }

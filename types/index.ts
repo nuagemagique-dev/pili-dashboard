@@ -271,6 +271,10 @@ export interface Order {
   addressId: string | null
   createdAt: string
   deliveryFee: string | null
+  /** Fee of an online payment, null or zero for cash. */
+  transactionFee?: string | null
+  /** Cash order: the note the customer pays with, so the courier brings change. */
+  cashPaymentAmount?: string | null
   couponCode: string | null
   discountAmount: string
   preferredReadyTime: string | null
@@ -295,7 +299,7 @@ export interface Order {
   address: Address | null
   customer: Customer | null
   items: OrderProduct[]
-  payment: MolliePayment | null
+  payment: OrderPayment | null
 }
 
 export interface OrderProduct {
@@ -304,8 +308,23 @@ export interface OrderProduct {
   unitPrice: string
 
   product: Product
+  /** First chosen option, for the orders from before the option groups. */
   choice: ProductChoice | null
+  /** Every chosen option. */
+  selections?: { quantity: number; choice: Pick<ProductChoice, 'id' | 'name'> }[]
 }
+
+/** What the board knows of a payment: a Mollie one, or cash that staff collected. */
+export type OrderPayment = Partial<MolliePayment> & { status: string }
+
+export const CANCELLATION_REASONS = [
+  'OUT_OF_STOCK',
+  'KITCHEN_CLOSED',
+  'DELIVERY_AREA',
+  'DUPLICATE',
+  'OTHER',
+] as const
+export type CancellationReason = (typeof CANCELLATION_REASONS)[number]
 
 export interface MolliePayment {
   createdAt: string

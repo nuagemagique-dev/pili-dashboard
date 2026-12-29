@@ -513,7 +513,7 @@ describe('ProductDialog: options of a new product', () => {
     editedProduct: { categoryId: string; price: string; translations: { name: string }[] }
     editedChoiceGroups: {
       translations: { name: string }[]
-      choices: { translations: { name: string }[] }[]
+      choices: { priceModifier: string; translations: { name: string }[] }[]
     }[]
     addNewChoiceGroup: () => void
     addNewChoice: (groupIdx: number) => void
@@ -541,6 +541,14 @@ describe('ProductDialog: options of a new product', () => {
     query.includes('createProductChoiceGroup')
       ? { createProductChoiceGroup: { id: 'g-new' } }
       : { createProductChoice: { id: 'c-new' } }
+
+  it('refuses a negative option price, which would lower the price of the dish', async () => {
+    const { vm, onCreate } = await mountCreate()
+    vm.editedChoiceGroups[0]!.choices[1]!.priceModifier = '-1,50'
+    await vm.saveChanges()
+    expect(vm.validationErrors).toEqual(['validation.choicePriceNegative{"index":2}'])
+    expect(onCreate).not.toHaveBeenCalled()
+  })
 
   it('saves them on the created product, then tells the page to read the products again', async () => {
     h.gqlFetch.mockImplementation((query: string) => Promise.resolve(answer(query)))

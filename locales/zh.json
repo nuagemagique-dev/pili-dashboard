@@ -305,6 +305,16 @@
           "body": "此订单需要在 HubRise 中核对。"
         }
       }
+    },
+    "transactionFeeLabel": "在线支付手续费",
+    "cashDetails": "顾客付 {given}，需找零 {change}",
+    "cancelReason": {
+      "title": "取消原因",
+      "out_of_stock": "缺货",
+      "kitchen_closed": "厨房已关闭",
+      "delivery_area": "配送范围",
+      "duplicate": "重复订单",
+      "other": "其他"
     }
   },
   "orderHistory": {
@@ -369,7 +379,10 @@
     "updated": "优惠券更新成功",
     "errors": {
       "saveFailed": "保存优惠券失败，请重试。",
-      "percentageMax": "百分比折扣不能超过 100%。"
+      "percentageMax": "百分比折扣不能超过 100%。",
+      "codeRequired": "请填写优惠码。",
+      "valuePositive": "数值必须大于 0。",
+      "endBeforeStart": "结束日期必须晚于开始日期。"
     },
     "addShort": "添加",
     "perUser": "每位客户",
@@ -578,7 +591,8 @@
     "choiceSaveFailed": "保存产品分组/选项失败",
     "vatCategoryRequired": "必须填写增值税类别，且必须为：食品、饮料、零税率或不适用",
     "vatLettersRequired": "请选择堂食和外带的增值税。",
-    "sortOrderInvalid": "POS 上的排序是从 0 开始的整数。"
+    "sortOrderInvalid": "POS 上的排序是从 0 开始的整数。",
+    "choicePriceNegative": "选项 {index}：加价不能为负数"
   },
   "notifications": {
     "productCreated": "产品创建成功",

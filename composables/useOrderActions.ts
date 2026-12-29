@@ -1,10 +1,10 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGqlMutation, useToast } from '#imports'
-import type { Order, OrderStatus } from '~/types'
-import { formatTimeOnly, timeToRFC3339 } from '~/utils/utils'
-import { HUBRISE_ORDER_FIELDS } from '~/utils/hubrise'
-import { getAllowedStatuses, updateOrderErrorKey } from '~/utils/orders'
+import type { CancellationReason, Order, OrderStatus } from '~/types'
+import { formatTimeOnly } from '~/utils/utils'
+import { ORDER_FIELDS } from '~/utils/orderFields'
+import { getAllowedStatuses, requestedReadyTime, updateOrderErrorKey } from '~/utils/orders'
 import { usePendingKeys } from '~/composables/usePendingKeys'
 import { useOrdersStore } from '~/stores/orders'
 import { hasText } from '~/utils/guards'
@@ -13,6 +13,8 @@ export type OrderActionKind = 'save' | 'advance' | 'cancel'
 
 // Two taps on the cards closer than this are one double tap.
 const DOUBLE_TAP_MS = 600
+// Preparation time of an "as soon as possible" order, unless staff pick another one.
+const DEFAULT_ACCEPT_MINUTES = 30
 
 interface UseOrderActionsOptions {
   /** Called after a successful save / status change / cancellation (desktop: close the slideover, mobile: go back). */
@@ -39,77 +41,20 @@ const UPDATE_PAYMENT_STATUS_MUTATION = /* GraphQL */ `
   }
 `
 
-// Same fields as the orders list query in pages/orders.vue. A caller goes through orderDocument for a
-// server without HubRise.
+// A caller goes through orderDocument for a server without HubRise.
 export const ORDER_BY_ID_QUERY = /* GraphQL */ `
   query ($id: ID!) {
     order(id: $id) {
-      id
-      createdAt
-      updatedAt
-      status
-      type
-      isOnlinePayment
-      couponCode
-      discountAmount
-      deliveryFee
-      totalPrice
-      preferredReadyTime
-      estimatedReadyTime
-      addressExtra
-      orderNote
-      orderExtra
-      isManualAddress
-      displayCustomerName
-      displayAddress
-      address {
-        id
-        streetName
-        houseNumber
-        boxNumber
-        municipalityName
-        postcode
-        distance
-      }
-      customer {
-        id
-        firstName
-        lastName
-        phoneNumber
-      }
-      payment {
-        status
-      }
-      items {
-        unitPrice
-        quantity
-        totalPrice
-        product {
-          id
-          code
-          name
-          translations {
-            language
-            name
-          }
-          category {
-            id
-            name
-            translations {
-              language
-              name
-            }
-          }
-        }
-        choice {
-          id
-          name
-        }
-      }
-      ${HUBRISE_ORDER_FIELDS}
+      ${ORDER_FIELDS}
     }
   }
 `
+
+const isAcceptance = (order: Order, newStatus?: OrderStatus): boolean =>
+  order.status === 'PENDING' && newStatus === 'PREPARING'
+
+/** An instant as the API takes it, cut to the minute. */
+const toMinuteISO = (ms: number): string => new Date(Math.floor(ms / 60000) * 60000).toISOString()
 
 /**
  * Order actions shared by the desktop slideover and the mobile detail page:
@@ -179,8 +124,10 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
       const currentNow = new Date()
 
       if (order.status === 'PENDING') {
-        baseEstimatedTime.value = currentNow
-        sliderDeltaMinutes.value = 30
+        // A pre-order is ready at the time the customer asked for, unless staff move it from there.
+        const requested = requestedReadyTime(order, currentNow)
+        baseEstimatedTime.value = requested ?? currentNow
+        sliderDeltaMinutes.value = requested ? 0 : DEFAULT_ACCEPT_MINUTES
         initialSliderValue.value = 0
       } else if (hasText(order.estimatedReadyTime)) {
         const estimatedDate = new Date(order.estimatedReadyTime)
@@ -227,14 +174,21 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     () => stagedStatus.value !== undefined || sliderDeltaMinutes.value !== initialSliderValue.value,
   )
 
-  // Estimated ready time to send with a mutation, when the delta was changed
-  const pendingEstimatedReadyTime = (): string | undefined => {
-    if (baseEstimatedTime.value && sliderDeltaMinutes.value !== initialSliderValue.value) {
-      const adjustment = sliderDeltaMinutes.value - initialSliderValue.value
-      const newTime = new Date(baseEstimatedTime.value.getTime() + adjustment * 60000)
-      return timeToRFC3339(formatTimeOnly(newTime.toISOString(), locale.value))
-    }
-    return undefined
+  // Estimated ready time to send with a mutation: the one staff changed or, when accepting, the one shown to them.
+  const pendingEstimatedReadyTime = (order: Order, newStatus?: OrderStatus): string | undefined => {
+    const adjustment = sliderDeltaMinutes.value - initialSliderValue.value
+    if (!baseEstimatedTime.value || (adjustment === 0 && !isAcceptance(order, newStatus)))
+      return undefined
+    return toMinuteISO(baseEstimatedTime.value.getTime() + adjustment * 60000)
+  }
+
+  // Input of a status change made straight from the board, without opening the order.
+  const boardStatusInput = (order: Order, status: OrderStatus) => {
+    if (!isAcceptance(order, status)) return { status }
+    const now = new Date()
+    const readyAt =
+      requestedReadyTime(order, now) ?? new Date(now.getTime() + DEFAULT_ACCEPT_MINUTES * 60000)
+    return { status, estimatedReadyTime: toMinuteISO(readyAt.getTime()) }
   }
 
   // Quick status advance from slideover primary buttons (immediate save)
@@ -250,7 +204,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     const currentStatus = selectedOrder.value.status
 
     // Also send time estimation if changed
-    const estimatedReadyTime = pendingEstimatedReadyTime()
+    const estimatedReadyTime = pendingEstimatedReadyTime(selectedOrder.value, newStatus)
 
     try {
       const res = await mutationUpdateOrder({
@@ -287,12 +241,13 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
 
     const previousStatus = order.status
     const previousUpdatedAt = order.updatedAt
+    const input = boardStatusInput(order, target)
 
     // Optimistic update
     ordersStore.updateOrder({ id: order.id, status: target, updatedAt: new Date().toISOString() })
 
     try {
-      const res = await mutationUpdateOrder({ id: order.id, input: { status: target } })
+      const res = await mutationUpdateOrder({ id: order.id, input })
       ordersStore.updateOrder(res.updateOrder)
       toast.add({ title: t('orders.statusAdvanced'), color: 'success' })
     } catch (error) {
@@ -314,6 +269,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   const dropOrderStatus = async (order: Order, targetStatus: OrderStatus) => {
     const previousStatus = order.status
     const previousUpdatedAt = order.updatedAt
+    const input = boardStatusInput(order, targetStatus)
 
     // Optimistic update (include updatedAt for COMPLETED column date filter)
     ordersStore.updateOrder({
@@ -323,10 +279,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     })
 
     try {
-      const res = await mutationUpdateOrder({
-        id: order.id,
-        input: { status: targetStatus },
-      })
+      const res = await mutationUpdateOrder({ id: order.id, input })
       // Apply server response (authoritative updatedAt)
       ordersStore.updateOrder(res.updateOrder)
     } catch (error) {
@@ -352,7 +305,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     }
 
     const status = newStatus
-    const estimatedReadyTime = pendingEstimatedReadyTime()
+    const estimatedReadyTime = pendingEstimatedReadyTime(selectedOrder.value, newStatus)
 
     isSaving.value = true
     const currentStatus = selectedOrder.value.status
@@ -390,16 +343,10 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
         status: 'paid',
       })
 
-      if (selectedOrder.value.payment) {
-        selectedOrder.value.payment.status = res.updatePaymentStatus.status
-      }
-
-      ordersStore.updateOrder({
-        id: selectedOrder.value.id,
-        payment: selectedOrder.value.payment
-          ? { ...selectedOrder.value.payment, status: res.updatePaymentStatus.status }
-          : null,
-      })
+      // A cash order has no payment until it is marked as paid: the server's answer is its payment.
+      const payment = { ...selectedOrder.value.payment, ...res.updatePaymentStatus }
+      selectedOrder.value.payment = payment
+      ordersStore.updateOrder({ id: selectedOrder.value.id, payment })
     } catch (error) {
       if (import.meta.dev) console.error('Failed to update payment status:', error)
       toast.add({ title: t('orders.errors.paymentUpdateFailed'), color: 'error' })
@@ -411,11 +358,13 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   // Cancellation dialog state
   const showCancelDialog = ref(false)
   const cancelDelay = ref(5)
-  const confirmDisabled = computed(() => cancelDelay.value > 0)
+  const cancelReason = ref<CancellationReason | null>(null)
+  const confirmDisabled = computed(() => cancelDelay.value > 0 || cancelReason.value === null)
   let cancelTimer: number | undefined = undefined
 
   const openCancelDialog = () => {
     cancelDelay.value = 3
+    cancelReason.value = null
     showCancelDialog.value = true
     cancelTimer = window.setInterval(() => {
       if (cancelDelay.value > 0) {
@@ -428,13 +377,13 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   }
 
   const confirmCancellation = async () => {
-    if (!selectedOrder.value || statusBusy.value) return
+    if (!selectedOrder.value || statusBusy.value || cancelReason.value === null) return
     isCancelling.value = true
     const currentStatus = selectedOrder.value.status
     try {
       const res = await mutationUpdateOrder({
         id: selectedOrder.value.id,
-        input: { status: 'CANCELLED' as OrderStatus },
+        input: { status: 'CANCELLED' as OrderStatus, cancellationReason: cancelReason.value },
       })
       ordersStore.updateOrder(res.updateOrder)
       showCancelDialog.value = false
@@ -495,6 +444,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     markAsPaid,
     showCancelDialog,
     cancelDelay,
+    cancelReason,
     confirmDisabled,
     openCancelDialog,
     confirmCancellation,

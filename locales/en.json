@@ -305,6 +305,16 @@
           "body": "This order needs a check in HubRise."
         }
       }
+    },
+    "transactionFeeLabel": "Online payment fee",
+    "cashDetails": "Pays with {given}, change due: {change}",
+    "cancelReason": {
+      "title": "Reason for cancelling",
+      "out_of_stock": "Out of stock",
+      "kitchen_closed": "Kitchen closed",
+      "delivery_area": "Delivery area",
+      "duplicate": "Duplicate order",
+      "other": "Other"
     }
   },
   "orderHistory": {
@@ -369,7 +379,10 @@
     "updated": "Coupon updated successfully",
     "errors": {
       "saveFailed": "Failed to save coupon. Please try again.",
-      "percentageMax": "A percentage discount cannot exceed 100%."
+      "percentageMax": "A percentage discount cannot exceed 100%.",
+      "codeRequired": "The code is required.",
+      "valuePositive": "The value must be greater than 0.",
+      "endBeforeStart": "The end date must be after the start date."
     },
     "addShort": "Add",
     "perUser": "Per customer",
@@ -578,7 +591,8 @@
     "choiceSaveFailed": "Failed to save product groups/choices",
     "vatCategoryRequired": "VAT category is required and must be one of: food, beverage, zero-rated, out of scope",
     "vatLettersRequired": "Choose the VAT eaten in and taken away.",
-    "sortOrderInvalid": "The POS order is a whole number from 0."
+    "sortOrderInvalid": "The POS order is a whole number from 0.",
+    "choicePriceNegative": "Option {index}: the extra price cannot be negative"
   },
   "notifications": {
     "productCreated": "Product created successfully",

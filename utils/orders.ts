@@ -1,7 +1,7 @@
 import type { Translate } from '~/utils/translate'
 import type { Order, OrderStatus, OrderType } from '~/types'
 import { brusselsDateISO, formatTimeOnly } from '~/utils/utils'
-import { toCents } from '~/utils/money'
+import { centsToEuros, toCents } from '~/utils/money'
 import { hasText, isRecord } from '~/utils/guards'
 
 /*
@@ -118,43 +118,52 @@ export const LATE_AFTER_MS = 2 * 60 * MINUTE_MS
 /** Minutes after which the elapsed time turns amber, then red. */
 export const WARNING_AFTER_MIN = 5
 export const ERROR_AFTER_MIN = 15
-/** Minutes after which an order counts as stale in the time-since badge (24 h). */
-export const STALE_AFTER_MIN = 1440
+const timeOf = (now: Date | number): number => (typeof now === 'number' ? now : now.getTime())
 
-/**
- * Elapsed time since `createdAt`: label ("il y a 12 min" / "il y a 3h"), colour class (green < 5 min, amber < 15 min,
- * red beyond) and whether the order is stale (24 h). A creation date in the future counts as 0 minutes.
- */
-export const getTimeSince = (
-  createdAt: string,
-  now: Date | number,
-  t: Translate,
-): { text: string; color: string; isStale: boolean } => {
-  const diffMs = (typeof now === 'number' ? now : now.getTime()) - new Date(createdAt).getTime()
-  const diffMin = Math.max(0, Math.floor(diffMs / MINUTE_MS))
-
-  const text =
-    diffMin < 60
-      ? t('orders.timeSince.minutes', { count: diffMin })
-      : t('orders.timeSince.hours', { count: Math.floor(diffMin / 60) })
-
-  let color: string
-  if (diffMin < WARNING_AFTER_MIN) {
-    color = 'text-success'
-  } else if (diffMin < ERROR_AFTER_MIN) {
-    color = 'text-warning'
-  } else {
-    color = 'text-error'
-  }
-
-  return { text, color, isStale: diffMin >= STALE_AFTER_MIN }
+/** The ready time the customer asked for, while it is still ahead; null for "as soon as possible" or a past time. */
+export const requestedReadyTime = (order: Order, now: Date | number): Date | null => {
+  if (!hasText(order.preferredReadyTime)) return null
+  const requested = new Date(order.preferredReadyTime)
+  return requested.getTime() > timeOf(now) ? requested : null
 }
 
-/** Late = active order waiting for more than 2 hours. */
+/** Since when (ms) an order keeps its customer waiting: a pre-order only from the time the customer asked for. */
+export const waitingSince = (order: Order): number => {
+  const created = new Date(order.createdAt).getTime()
+  if (!hasText(order.preferredReadyTime)) return created
+  return Math.max(created, new Date(order.preferredReadyTime).getTime() || created)
+}
+
+/**
+ * Elapsed time since the order came in ("il y a 12 min" / "il y a 3h"), and the colour class of how long its customer
+ * has been waiting (green < 5 min, amber < 15 min, red beyond). A creation date in the future counts as 0 minutes.
+ */
+export const getTimeSince = (
+  order: Order,
+  now: Date | number,
+  t: Translate,
+): { text: string; color: string } => {
+  const minutesSince = (ms: number) => Math.max(0, Math.floor((timeOf(now) - ms) / MINUTE_MS))
+  const age = minutesSince(new Date(order.createdAt).getTime())
+  const waiting = minutesSince(waitingSince(order))
+
+  const text =
+    age < 60
+      ? t('orders.timeSince.minutes', { count: age })
+      : t('orders.timeSince.hours', { count: Math.floor(age / 60) })
+  const color =
+    waiting < WARNING_AFTER_MIN
+      ? 'text-success'
+      : waiting < ERROR_AFTER_MIN
+        ? 'text-warning'
+        : 'text-error'
+
+  return { text, color }
+}
+
+/** Late = active order whose customer has been waiting for more than 2 hours. */
 export const isLateOrder = (order: Order, now: Date | number): boolean =>
-  isActiveStatus(order.status) &&
-  (typeof now === 'number' ? now : now.getTime()) - new Date(order.createdAt).getTime() >
-    LATE_AFTER_MS
+  isActiveStatus(order.status) && timeOf(now) - waitingSince(order) > LATE_AFTER_MS
 
 /** The late orders of the list, in list order. */
 export const staleOrders = (orders: Order[], now: Date | number): Order[] =>
@@ -162,15 +171,11 @@ export const staleOrders = (orders: Order[], now: Date | number): Order[] =>
 
 /** The late order that has waited longest (null when none is late). */
 export const oldestLateOrder = (orders: Order[], now: Date | number): Order | null =>
-  [...staleOrders(orders, now)].sort(
-    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-  )[0] ?? null
+  [...staleOrders(orders, now)].sort((a, b) => waitingSince(a) - waitingSince(b))[0] ?? null
 
-/** Whole hours an order has waited (for the "late since N hours" alert). */
-export const hoursSince = (createdAt: string, now: Date | number): number =>
-  Math.floor(
-    ((typeof now === 'number' ? now : now.getTime()) - new Date(createdAt).getTime()) / 3_600_000,
-  )
+/** Whole hours the customer has waited (for the "late since N hours" alert). */
+export const hoursWaited = (order: Order, now: Date | number): number =>
+  Math.floor((timeOf(now) - waitingSince(order)) / 3_600_000)
 
 // ─── Payment ────────────────────────────────────────────────────────────────────
 
@@ -225,6 +230,20 @@ export const paymentChip = (
   }
 }
 
+/** Whether staff can still mark the order as paid. */
+export const canMarkAsPaid = (order: Order): boolean =>
+  paymentStatusOf(order) !== 'paid' && order.status !== 'CANCELLED'
+
+/** What a cash customer pays with and the change to bring, in euros; null when they did not say. */
+export const cashDetails = (order: Order): { given: number; change: number } | null => {
+  const given = toCents(order.cashPaymentAmount)
+  if (order.isOnlinePayment || !given) return null
+  return {
+    given: centsToEuros(given),
+    change: centsToEuros(Math.max(0, given - toCents(order.totalPrice))),
+  }
+}
+
 // ─── Items and amounts ──────────────────────────────────────────────────────────
 
 /** Item names: French first, Chinese translation below when it exists and differs. */
@@ -236,16 +255,27 @@ export const itemNames = (item: Order['items'][number]): { main: string; zh: str
   return { main, zh: hasText(zh) && zh !== main ? zh : '' }
 }
 
+/** The chosen options of a line, one label each ("Œuf ×2" when taken twice). */
+export const itemOptions = (item: Order['items'][number]): string[] => {
+  const selections = item.selections ?? []
+  if (!selections.length) return item.choice ? [item.choice.name] : []
+  return selections.map(({ choice, quantity }) =>
+    quantity > 1 ? `${choice.name} ×${quantity}` : choice.name,
+  )
+}
+
 /** Sum of the line totals, in integer cents. */
 export const itemsSubtotalCents = (order: Pick<Order, 'items'> | null | undefined): number =>
   (order?.items ?? []).reduce((sum, item) => sum + toCents(item.totalPrice), 0)
 
-/** Whether the order has a discount or a delivery fee to show between the items and the total. */
+/** Whether the order has a discount or a fee to show between the items and the total. */
 export const hasBreakdown = (
-  order: Pick<Order, 'discountAmount' | 'deliveryFee'> | null | undefined,
+  order: Pick<Order, 'discountAmount' | 'deliveryFee' | 'transactionFee'> | null | undefined,
 ): boolean => {
   if (!order) return false
-  return toCents(order.discountAmount) > 0 || toCents(order.deliveryFee) > 0
+  return [order.discountAmount, order.deliveryFee, order.transactionFee].some(
+    (amount) => toCents(amount) > 0,
+  )
 }
 
 // ─── Mobile card ────────────────────────────────────────────────────────────────

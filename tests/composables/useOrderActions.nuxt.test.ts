@@ -210,6 +210,30 @@ describe('the estimated ready time (initTime)', () => {
     expect(actions.newEstimatedTime.value).toBe('12:30')
   })
 
+  it('starts a pre-order at the time the customer asked for, and saves that exact time', async () => {
+    const preferredReadyTime = inMinutes(26 * 60)
+    const { actions } = selected({ status: 'PENDING', preferredReadyTime })
+    expect(actions.sliderDeltaMinutes.value).toBe(0)
+    expect(actions.newEstimatedTime.value).toBe('14:00')
+
+    gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'PREPARING' }))
+    await actions.quickStatusAdvance('PREPARING')
+    expect(gqlFetch.mock.calls[0]![1].variables.input.estimatedReadyTime).toBe(preferredReadyTime)
+  })
+
+  it('moves a pre-order from the time the customer asked for', async () => {
+    const { actions } = selected({ status: 'PENDING', preferredReadyTime: inMinutes(180) })
+    actions.sliderDeltaMinutes.value = 15
+    gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'PREPARING' }))
+    await actions.updateOrder('PREPARING')
+    expect(gqlFetch.mock.calls[0]![1].variables.input.estimatedReadyTime).toBe(inMinutes(195))
+  })
+
+  it('goes back to 30 minutes when the requested time has passed', () => {
+    const { actions } = selected({ status: 'PENDING', preferredReadyTime: inMinutes(-5) })
+    expect(actions.sliderDeltaMinutes.value).toBe(30)
+  })
+
   it('ignores any estimate on a PENDING order: staff always set it again', () => {
     const { actions } = selected({ status: 'PENDING', estimatedReadyTime: inMinutes(50) })
     expect(actions.sliderDeltaMinutes.value).toBe(30)
@@ -311,7 +335,7 @@ describe('quickStatusAdvance (slideover primary buttons)', () => {
     expect(actions.quickActionLoading.value).toBe(false)
   })
 
-  it('sends the adjusted ready time (as the shop-local time today) along with the status', async () => {
+  it('sends the adjusted ready time along with the status', async () => {
     const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: inMinutes(20) })
     actions.sliderDeltaMinutes.value = 35
     gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'AWAITING_PICK_UP' }))
@@ -320,15 +344,15 @@ describe('quickStatusAdvance (slideover primary buttons)', () => {
 
     const { input } = gqlFetch.mock.calls[0]![1].variables
     expect(input.status).toBe('AWAITING_PICK_UP')
-    expect(input.estimatedReadyTime).toMatch(/^2026-10-04T12:35:00[+-]\d\d:\d\d$/u)
+    expect(input.estimatedReadyTime).toBe(new Date(2026, 9, 4, 12, 35).toISOString())
   })
 
   it('always sends a ready time when confirming a new order (it goes straight to PREPARING) (the 30 minute default is part of the save)', async () => {
     const { actions } = selected({ status: 'PENDING' })
     gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'PREPARING' }))
     await actions.quickStatusAdvance('PREPARING')
-    expect(gqlFetch.mock.calls[0]![1].variables.input.estimatedReadyTime).toMatch(
-      /^2026-10-04T12:30:00[+-]\d\d:\d\d$/u,
+    expect(gqlFetch.mock.calls[0]![1].variables.input.estimatedReadyTime).toBe(
+      new Date(2026, 9, 4, 12, 30).toISOString(),
     )
   })
 
@@ -398,10 +422,23 @@ describe('quickAdvanceStatus (one tap on a card)', () => {
     await pending
 
     expect(gqlFetch).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('updateOrder'), {
-      variables: { id: 'o-1', input: { status: 'PREPARING' } },
+      variables: { id: 'o-1', input: { status: 'PREPARING', estimatedReadyTime: inMinutes(30) } },
     })
     expect(store.orders[0]).toMatchObject({ status: 'PREPARING', updatedAt: 'server' })
     expect(toasts()).toEqual([{ title: 'orders.statusAdvanced', color: 'success' }])
+  })
+
+  it('accepts a pre-order at the time the customer asked for', async () => {
+    const { actions, store } = setup()
+    store.setOrders([
+      makeOrder({ id: 'o-1', status: 'PENDING', preferredReadyTime: inMinutes(300) }),
+    ])
+    gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'PREPARING' }))
+    await actions.quickAdvanceStatus(store.orders[0]!)
+    expect(gqlFetch.mock.calls[0]![1].variables.input).toEqual({
+      status: 'PREPARING',
+      estimatedReadyTime: inMinutes(300),
+    })
   })
 
   it('picks the next forward status of the order type: pick-up goes to picked up, delivery to out for delivery', async () => {
@@ -560,7 +597,7 @@ describe('dropOrderStatus (kanban drop)', () => {
     await pending
 
     expect(gqlFetch).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('updateOrder'), {
-      variables: { id: 'o-1', input: { status: 'PREPARING' } },
+      variables: { id: 'o-1', input: { status: 'PREPARING', estimatedReadyTime: inMinutes(30) } },
     })
     expect(store.orders[0]).toMatchObject({ status: 'PREPARING', updatedAt: 'server' })
     expect(toast.add).not.toHaveBeenCalled()
@@ -615,7 +652,7 @@ describe('updateOrder (save from the slideover)', () => {
 
     const { input } = gqlFetch.mock.calls[0]![1].variables
     expect(input.status).toBeUndefined()
-    expect(input.estimatedReadyTime).toMatch(/^2026-10-04T12:40:00[+-]\d\d:\d\d$/u)
+    expect(input.estimatedReadyTime).toBe(new Date(2026, 9, 4, 12, 40).toISOString())
   })
 
   it('opens the cancellation dialog for CANCELLED instead of saving', async () => {
@@ -773,7 +810,8 @@ describe('markAsPaid', () => {
 
     await actions.markAsPaid()
 
-    expect(store.orders[0]?.payment).toBeNull()
+    expect(store.orders[0]?.payment).toEqual({ id: 'pay-new', status: 'paid' })
+    expect(actions.selectedOrder.value?.payment?.status).toBe('paid')
     expect(toast.add).not.toHaveBeenCalled()
   })
 
@@ -816,6 +854,7 @@ describe('the cancellation dialog', () => {
   it('opens locked, and unlocks the confirm button after 3 seconds', () => {
     const { actions } = selected({ status: 'PENDING' })
     actions.openCancelDialog()
+    actions.cancelReason.value = 'OUT_OF_STOCK'
     expect(actions.showCancelDialog.value).toBe(true)
     expect(actions.cancelDelay.value).toBe(3)
     expect(actions.confirmDisabled.value).toBe(true)
@@ -832,6 +871,7 @@ describe('the cancellation dialog', () => {
   it('stops counting once it reaches zero (the timer cleans itself up)', () => {
     const { actions } = selected({ status: 'PENDING' })
     actions.openCancelDialog()
+    actions.cancelReason.value = 'OUT_OF_STOCK'
     vi.advanceTimersByTime(4000)
     expect(actions.cancelDelay.value).toBe(0)
     expect(vi.getTimerCount()).toBe(0)
@@ -842,9 +882,11 @@ describe('the cancellation dialog', () => {
   it('re-locks each time it is opened', () => {
     const { actions } = selected({ status: 'PENDING' })
     actions.openCancelDialog()
+    actions.cancelReason.value = 'OUT_OF_STOCK'
     vi.advanceTimersByTime(4000)
     actions.cancelCancellation()
     actions.openCancelDialog()
+    actions.cancelReason.value = 'OUT_OF_STOCK'
     expect(actions.cancelDelay.value).toBe(3)
     expect(actions.confirmDisabled.value).toBe(true)
   })
@@ -852,6 +894,7 @@ describe('the cancellation dialog', () => {
   it('cancelCancellation closes the dialog and stops the countdown', () => {
     const { actions } = selected({ status: 'PENDING' })
     actions.openCancelDialog()
+    actions.cancelReason.value = 'OUT_OF_STOCK'
     actions.cancelCancellation()
     expect(actions.showCancelDialog.value).toBe(false)
     expect(vi.getTimerCount()).toBe(0)
@@ -868,6 +911,7 @@ describe('the cancellation dialog', () => {
   it('the countdown does not outlive the component', () => {
     const { actions, unmount } = selected({ status: 'PENDING' })
     actions.openCancelDialog()
+    actions.cancelReason.value = 'OUT_OF_STOCK'
     expect(vi.getTimerCount()).toBe(1)
     unmount()
     expect(vi.getTimerCount()).toBe(0)
@@ -880,7 +924,26 @@ describe('the cancellation dialog', () => {
     }).not.toThrow()
   })
 
+  it('stays locked until a reason is picked, and forgets it the next time', () => {
+    const { actions } = selected({ status: 'PENDING' })
+    actions.openCancelDialog()
+    vi.advanceTimersByTime(4000)
+    expect(actions.confirmDisabled.value).toBe(true)
+    actions.cancelReason.value = 'OTHER'
+    expect(actions.confirmDisabled.value).toBe(false)
+    actions.cancelCancellation()
+    actions.openCancelDialog()
+    expect(actions.cancelReason.value).toBeNull()
+  })
+
   describe('confirmCancellation', () => {
+    it('sends nothing without a reason', async () => {
+      const { actions } = selected({ status: 'PENDING' })
+      actions.openCancelDialog()
+      await actions.confirmCancellation()
+      expect(gqlFetch).not.toHaveBeenCalled()
+    })
+
     it('does nothing without a selected order', async () => {
       const { actions } = setup()
       await actions.confirmCancellation()
@@ -891,12 +954,16 @@ describe('the cancellation dialog', () => {
       const onDone = vi.fn()
       const { actions, store } = selected({ status: 'PENDING' }, { onDone })
       actions.openCancelDialog()
+      actions.cancelReason.value = 'OUT_OF_STOCK'
       gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'CANCELLED' }))
 
       await actions.confirmCancellation()
 
       expect(gqlFetch).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('updateOrder'), {
-        variables: { id: 'o-1', input: { status: 'CANCELLED' } },
+        variables: {
+          id: 'o-1',
+          input: { status: 'CANCELLED', cancellationReason: 'OUT_OF_STOCK' },
+        },
       })
       expect(store.orders[0]?.status).toBe('CANCELLED')
       expect(actions.showCancelDialog.value).toBe(false)
@@ -907,6 +974,7 @@ describe('the cancellation dialog', () => {
     it('says the payment could not be refunded or cancelled, and that the order is unchanged, then lets the staff try again', async () => {
       const { actions, store } = selected({ status: 'PENDING', isOnlinePayment: true })
       actions.openCancelDialog()
+      actions.cancelReason.value = 'OUT_OF_STOCK'
       gqlFetch.mockRejectedValueOnce(gqlFailure('PAYMENT_SETTLEMENT_FAILED'))
 
       await actions.confirmCancellation()
@@ -926,6 +994,7 @@ describe('the cancellation dialog', () => {
     it('says Mollie cannot refund this payment and the customer must be refunded by hand', async () => {
       const { actions, store } = selected({ status: 'PREPARING', isOnlinePayment: true })
       actions.openCancelDialog()
+      actions.cancelReason.value = 'OUT_OF_STOCK'
       gqlFetch.mockRejectedValue(gqlFailure('PAYMENT_NOT_REFUNDABLE'))
 
       await actions.confirmCancellation()
@@ -939,6 +1008,7 @@ describe('the cancellation dialog', () => {
       const onDone = vi.fn()
       const { actions } = selected({ status: 'PENDING' }, { onDone })
       actions.openCancelDialog()
+      actions.cancelReason.value = 'OUT_OF_STOCK'
       let answer: (value: unknown) => void = () => {}
       gqlFetch.mockReturnValue(
         new Promise((resolve) => {
@@ -965,6 +1035,7 @@ describe('the cancellation dialog', () => {
     it('is not "cancelling" any more after a failure, so the staff can go back or confirm again', async () => {
       const { actions } = selected({ status: 'PENDING' })
       actions.openCancelDialog()
+      actions.cancelReason.value = 'OUT_OF_STOCK'
       gqlFetch.mockRejectedValue(new Error('network'))
       await actions.confirmCancellation()
       expect(actions.isCancelling.value).toBe(false)
@@ -976,6 +1047,7 @@ describe('the cancellation dialog', () => {
       const onDone = vi.fn()
       const { actions, store } = selected({ status: 'PENDING' }, { onDone })
       actions.openCancelDialog()
+      actions.cancelReason.value = 'OUT_OF_STOCK'
       gqlFetch.mockRejectedValue(new Error('network'))
 
       await actions.confirmCancellation()
