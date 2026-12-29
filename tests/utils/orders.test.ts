@@ -19,6 +19,7 @@ import {
   gqlErrorCodes,
   canMarkAsPaid,
   cashDetails,
+  formatDistance,
   hasBreakdown,
   hoursWaited,
   isActiveStatus,
@@ -29,6 +30,7 @@ import {
   itemsSubtotalCents,
   mobileCards,
   mobileTabOrders,
+  movedReadyTime,
   nextActionOf,
   oldestLateOrder,
   paymentChip,
@@ -36,6 +38,7 @@ import {
   resolveDrop,
   staleOrders,
   updateOrderErrorKey,
+  urgencyOf,
   statusActionLabelKey,
 } from '~/utils/orders'
 import { formatTimeOnly } from '~/utils/utils'
@@ -63,6 +66,7 @@ describe('status machine', () => {
     ['PENDING', 'DELIVERY', ['PREPARING', 'CANCELLED']],
     ['PENDING', 'PICKUP', ['PREPARING', 'CANCELLED']],
     ['PREPARING', 'PICKUP', ['AWAITING_PICK_UP', 'CANCELLED']],
+    ['PREPARING', 'DELIVERY', ['OUT_FOR_DELIVERY', 'CANCELLED']],
     ['AWAITING_PICK_UP', 'DELIVERY', ['OUT_FOR_DELIVERY', 'CANCELLED']],
     ['AWAITING_PICK_UP', 'PICKUP', ['PICKED_UP', 'FAILED', 'CANCELLED']],
     ['OUT_FOR_DELIVERY', 'DELIVERY', ['DELIVERED', 'FAILED', 'CANCELLED']],
@@ -406,19 +410,23 @@ describe('cardMeta', () => {
   const fr = 'fr'
   const clock = (iso: string) => formatTimeOnly(iso, fr)
 
-  it('shows the article count (plural-aware) alone for a pickup without a time', () => {
+  it('shows the article count (plural-aware) and the payment method for a pickup without a time', () => {
     expect(cardMeta(makeOrder({ items: [makeOrderItem(), makeOrderItem()] }), fakeT, fr)).toBe(
-      'orders.articles{"count":2}#2',
+      'orders.articles{"count":2}#2 · orders.paymentMethod.cash',
     )
   })
 
-  it('prefers the estimated ready time over the wanted time', () => {
-    const order = makeOrder({
-      estimatedReadyTime: '2026-10-04T17:30:00.000Z',
-      preferredReadyTime: '2026-10-04T18:00:00.000Z',
-    })
-    expect(cardMeta(order, fakeT, fr)).toBe(
-      `orders.articles{"count":1}#1 · orders.readyAround${JSON.stringify({ time: clock(order.estimatedReadyTime!) })}`,
+  it('shows the estimate, and the wanted time next to it when they differ', () => {
+    const preferredReadyTime = '2026-10-04T17:30:00.000Z'
+    const later = '2026-10-04T18:00:00.000Z'
+    expect(cardMeta(makeOrder({ estimatedReadyTime: later }), fakeT, fr)).toContain(
+      `orders.readyAround${JSON.stringify({ time: clock(later) })}`,
+    )
+    const same = makeOrder({ preferredReadyTime, estimatedReadyTime: preferredReadyTime })
+    expect(movedReadyTime(same, fr)).toBe('')
+    const moved = makeOrder({ preferredReadyTime, estimatedReadyTime: later })
+    expect(cardMeta(moved, fakeT, fr)).toContain(
+      ` · ${clock(preferredReadyTime)} → ${clock(later)} · `,
     )
   })
 
@@ -430,23 +438,77 @@ describe('cardMeta', () => {
   })
 
   it('adds the street and number of a delivery', () => {
-    const order = makeOrder({ type: 'DELIVERY', address: makeAddress() })
-    expect(cardMeta(order, fakeT, fr)).toBe('orders.articles{"count":1}#1 · Rue Saint-Gilles 12')
+    const order = makeOrder({ type: 'DELIVERY', address: makeAddress(), isOnlinePayment: true })
+    expect(cardMeta(order, fakeT, fr).replace(/\s/gu, ' ')).toBe(
+      'orders.articles{"count":1}#1 · Rue Saint-Gilles 12 · 1,5 km · orders.paymentMethod.online',
+    )
   })
 
   it('falls back to the first part of the display address when there is no structured address', () => {
     const order = makeOrder({ type: 'DELIVERY', displayAddress: 'Rue Vivegnis 5, 4000 Liège' })
-    expect(cardMeta(order, fakeT, fr)).toBe('orders.articles{"count":1}#1 · Rue Vivegnis 5')
+    expect(cardMeta(order, fakeT, fr)).toBe(
+      'orders.articles{"count":1}#1 · Rue Vivegnis 5 · orders.paymentMethod.cash',
+    )
   })
 
   it('shows no street for a delivery without any address, nor for a pickup that has one', () => {
     expect(cardMeta(makeOrder({ type: 'DELIVERY' }), fakeT, fr)).toBe(
-      'orders.articles{"count":1}#1',
+      'orders.articles{"count":1}#1 · orders.paymentMethod.cash',
     )
     const pickup = makeOrder({ type: 'PICKUP', address: makeAddress() })
-    expect(cardMeta(pickup, fakeT, fr)).toBe('orders.articles{"count":1}#1')
+    expect(cardMeta(pickup, fakeT, fr)).toBe(
+      'orders.articles{"count":1}#1 · orders.paymentMethod.cash',
+    )
     const noAddress = makeOrder({ type: 'DELIVERY', displayAddress: undefined as never })
-    expect(cardMeta(noAddress, fakeT, fr)).toBe('orders.articles{"count":1}#1')
+    expect(cardMeta(noAddress, fakeT, fr)).toBe(
+      'orders.articles{"count":1}#1 · orders.paymentMethod.cash',
+    )
+  })
+})
+
+describe('formatDistance', () => {
+  const delivery = (distance: number) =>
+    makeOrder({ type: 'DELIVERY', address: makeAddress({ distance }) })
+
+  it.each([
+    ['fr', '1,8 km'],
+    ['en', '1.8 km'],
+    ['nl', '1,8 km'],
+    ['zh', '1.8公里'],
+  ])('in kilometres, one decimal (%s)', (locale, text) => {
+    expect(formatDistance(delivery(1840), locale).replace(/\s/u, ' ')).toBe(text)
+  })
+
+  it('is empty for a pickup, and for a distance that is not known', () => {
+    expect(formatDistance(makeOrder({ address: makeAddress() }), 'fr')).toBe('')
+    expect(formatDistance(delivery(0), 'fr')).toBe('')
+    expect(formatDistance(makeOrder({ type: 'DELIVERY' }), 'fr')).toBe('')
+  })
+})
+
+describe('urgencyOf', () => {
+  it.each([
+    [4, 'success'],
+    [5, 'warning'],
+    [8, 'error'],
+  ])('a new order that has waited %i minutes: %s', (minutes, tone) => {
+    expect(urgencyOf(makeOrder({ createdAt: ago(minutes) }), NOW)).toBe(tone)
+  })
+
+  it.each([
+    [5, 'success'],
+    [4, 'warning'],
+    [0, 'warning'],
+    [-1, 'error'],
+  ])('an accepted order due in %i minutes: %s', (minutes, tone) => {
+    const at = ago(-minutes)
+    expect(urgencyOf(makeOrder({ status: 'PREPARING', estimatedReadyTime: at }), NOW)).toBe(tone)
+    expect(urgencyOf(makeOrder({ status: 'PREPARING', preferredReadyTime: at }), NOW)).toBe(tone)
+  })
+
+  it('has no deadline to miss without a ready time, and nothing to press once closed', () => {
+    expect(urgencyOf(makeOrder({ status: 'PREPARING' }), NOW)).toBe('success')
+    expect(urgencyOf(makeOrder({ status: 'DELIVERED', createdAt: ago(300) }), NOW)).toBe('neutral')
   })
 })
 
@@ -606,7 +668,7 @@ describe('mobile tabs', () => {
 
   it('covers every status exactly once', () => {
     const covered = MOBILE_TABS.flatMap((tab) => tab.statuses).sort()
-    expect(covered).toEqual([...ALL_STATUSES].filter((s) => s !== 'FAILED').sort())
+    expect(covered).toEqual([...ALL_STATUSES].sort())
   })
 
   it('lists the orders of a tab, in list order, and only the completed day in "done"', () => {

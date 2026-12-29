@@ -18,7 +18,9 @@
     "loadMore": "Load more",
     "back": "Back",
     "filters": "Filters",
-    "done": "Done"
+    "done": "Done",
+    "undo": "Undo",
+    "edit": "Edit"
   },
   "products": {
     "search": "Search Products",
@@ -135,7 +137,6 @@
     "items": "Items",
     "timeManagement": "Time Management",
     "currentEstimate": "Current estimate",
-    "newEstimate": "New estimate",
     "minutes": "minutes",
     "createdAt": "Created at",
     "preferredTime": "Wished Time",
@@ -315,7 +316,31 @@
       "delivery_area": "Delivery area",
       "duplicate": "Duplicate order",
       "other": "Other"
-    }
+    },
+    "readyIn": "Ready in (min)",
+    "newReadyTime": "New estimate: {time}",
+    "overlay": {
+      "title": "New order",
+      "description": "Accept or refuse this order",
+      "toAccept": "to accept",
+      "accept": "Accept",
+      "reject": "Refuse"
+    },
+    "extras": {
+      "chopsticks": "Chopsticks",
+      "wasabi": "Wasabi",
+      "ginger": "Ginger",
+      "sauce": "Sauce",
+      "yes": "Yes",
+      "no": "No",
+      "sauces": {
+        "none": "No sauce",
+        "sweet": "Sweet",
+        "salty": "Salty",
+        "both": "Both"
+      }
+    },
+    "readyAt": "Ready at"
   },
   "orderHistory": {
     "title": "Order History",

@@ -18,7 +18,9 @@
     "loadMore": "Charger plus",
     "back": "Retour",
     "filters": "Filtres",
-    "done": "Terminé"
+    "done": "Terminé",
+    "undo": "Annuler",
+    "edit": "Modifier"
   },
   "products": {
     "search": "Rechercher des produits",
@@ -135,7 +137,6 @@
     "items": "Articles",
     "timeManagement": "Gestion du temps",
     "currentEstimate": "Estimation actuelle",
-    "newEstimate": "Nouvelle estimation",
     "minutes": "minutes",
     "createdAt": "Créée le",
     "preferredTime": "Heure souhaitée",
@@ -315,7 +316,31 @@
       "delivery_area": "Zone de livraison",
       "duplicate": "Commande en double",
       "other": "Autre"
-    }
+    },
+    "readyIn": "Prêt dans (min)",
+    "newReadyTime": "Nouvelle estimation : {time}",
+    "overlay": {
+      "title": "Nouvelle commande",
+      "description": "Acceptez ou refusez cette commande",
+      "toAccept": "pour accepter",
+      "accept": "Accepter",
+      "reject": "Refuser"
+    },
+    "extras": {
+      "chopsticks": "Baguettes",
+      "wasabi": "Wasabi",
+      "ginger": "Gingembre",
+      "sauce": "Sauce",
+      "yes": "Oui",
+      "no": "Non",
+      "sauces": {
+        "none": "Pas de sauce",
+        "sweet": "Sucrée",
+        "salty": "Salée",
+        "both": "Les deux"
+      }
+    },
+    "readyAt": "Prêt à"
   },
   "orderHistory": {
     "title": "Historique des commandes",

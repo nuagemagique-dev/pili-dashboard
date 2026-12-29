@@ -38,6 +38,7 @@ export const formatDate = (dateString: string, locale = 'fr-BE') =>
     hourCycle: 'h23',
   }).format(new Date(dateString))
 
+/** Hours and minutes on the restaurant's clock (Brussels), whatever the clock of the device. */
 export const formatTimeOnly = (dateString: string, locale = 'fr-BE') => {
   try {
     const date = new Date(dateString)
@@ -52,6 +53,7 @@ export const formatTimeOnly = (dateString: string, locale = 'fr-BE') => {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
+      timeZone: 'Europe/Brussels',
     }).format(date)
   } catch (e) {
     if (import.meta.dev) console.error('Date formatting error:', e)

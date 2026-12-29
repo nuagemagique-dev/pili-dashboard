@@ -1,7 +1,8 @@
-// useOrderActions: everything the staff does to an order from the board, the slideover or the mobile detail page:
-// status transitions (allowed moves, quick advance, kanban drop with optimistic update and rollback), the estimated ready
-// time slider, marking a payment as paid, the cancellation confirmation (with its delay). The GraphQL transport, the toasts and i18n are the boundaries; the orders store
-// (real Pinia) is the state that is checked.
+// useOrderActions: everything the staff does to an order from the board, the "new order" screen, the slideover or the
+// mobile detail page: status transitions (allowed moves, quick advance, kanban drop with optimistic update and rollback),
+// the ready time (picked when accepting, changed later, undone), marking a payment as paid, the cancellation confirmation
+// (with its delay). The GraphQL transport, the toasts and i18n are the boundaries; the orders store (real Pinia) is the
+// state that is checked.
 // Run: `vp test run tests/composables/useOrderActions.nuxt.test.ts`.
 import type * as VueI18NModule from 'vue-i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -35,6 +36,14 @@ const { ORDER_STATUS_CHIP_TONE, getAllowedStatuses, isActiveStatus } =
 // Local wall-clock "now" so formatted times are the same in any timezone.
 const NOW = new Date(2026, 9, 4, 12, 0, 0)
 const inMinutes = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000).toISOString()
+
+/** "HH:MM" on the wall clock of the restaurant. */
+const clockIn = (at: Date) =>
+  at.toLocaleTimeString('fr-BE', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Brussels',
+  })
 
 const ALL_STATUSES: OrderStatus[] = [
   'PENDING',
@@ -91,6 +100,7 @@ describe('getAllowedStatuses: the order workflow', () => {
     ['PENDING', 'DELIVERY', ['PREPARING', 'CANCELLED']],
     ['PENDING', 'PICKUP', ['PREPARING', 'CANCELLED']],
     ['PREPARING', 'PICKUP', ['AWAITING_PICK_UP', 'CANCELLED']],
+    ['PREPARING', 'DELIVERY', ['OUT_FOR_DELIVERY', 'CANCELLED']],
     ['AWAITING_PICK_UP', 'DELIVERY', ['OUT_FOR_DELIVERY', 'CANCELLED']],
     ['AWAITING_PICK_UP', 'PICKUP', ['PICKED_UP', 'FAILED', 'CANCELLED']],
     ['OUT_FOR_DELIVERY', 'DELIVERY', ['DELIVERED', 'FAILED', 'CANCELLED']],
@@ -187,7 +197,8 @@ describe('the selected order and its statuses', () => {
     expect(store.unacknowledgedPendingCount).toBe(0)
     expect(actions.selectedOrder.value?.id).toBe('o-new')
     expect(actions.stagedStatus.value).toBeUndefined()
-    expect(actions.baseEstimatedTime.value).toEqual(NOW)
+    expect(actions.acceptMinutes.value).toBe(30)
+    expect(actions.acceptExactTime.value).toBeNull()
   })
 
   it('handleStatusButton stages a status, and un-stages it when pressed again', () => {
@@ -201,106 +212,168 @@ describe('the selected order and its statuses', () => {
   })
 })
 
-describe('the estimated ready time (initTime)', () => {
-  it('starts a new (PENDING) order at "in 30 minutes" from now', () => {
-    const { actions } = selected({ status: 'PENDING', estimatedReadyTime: null })
-    expect(actions.baseEstimatedTime.value).toEqual(NOW)
-    expect(actions.sliderDeltaMinutes.value).toBe(30)
-    expect(actions.initialSliderValue.value).toBe(0)
-    expect(actions.newEstimatedTime.value).toBe('12:30')
-  })
-
-  it('starts a pre-order at the time the customer asked for, and saves that exact time', async () => {
-    const preferredReadyTime = inMinutes(26 * 60)
-    const { actions } = selected({ status: 'PENDING', preferredReadyTime })
-    expect(actions.sliderDeltaMinutes.value).toBe(0)
-    expect(actions.newEstimatedTime.value).toBe('14:00')
-
+describe('the time an order is accepted with', () => {
+  const accepted = async (actions: ReturnType<typeof setup>['actions']) => {
     gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'PREPARING' }))
     await actions.quickStatusAdvance('PREPARING')
-    expect(gqlFetch.mock.calls[0]![1].variables.input.estimatedReadyTime).toBe(preferredReadyTime)
+    return gqlFetch.mock.calls[0]![1].variables.input.estimatedReadyTime
+  }
+
+  it.each<[OrderType, number]>([
+    ['PICKUP', 30],
+    ['DELIVERY', 40],
+  ])('%s: in %i minutes unless staff pick another time', async (type, minutes) => {
+    const { actions } = selected({ type, estimatedReadyTime: inMinutes(50) })
+    expect(await accepted(actions)).toBe(inMinutes(minutes))
   })
 
-  it('moves a pre-order from the time the customer asked for', async () => {
-    const { actions } = selected({ status: 'PENDING', preferredReadyTime: inMinutes(180) })
-    actions.sliderDeltaMinutes.value = 15
-    gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'PREPARING' }))
-    await actions.updateOrder('PREPARING')
-    expect(gqlFetch.mock.calls[0]![1].variables.input.estimatedReadyTime).toBe(inMinutes(195))
+  it('the minutes staff picked', async () => {
+    const { actions } = selected()
+    actions.acceptMinutes.value = 50
+    expect(await accepted(actions)).toBe(inMinutes(50))
   })
 
-  it('goes back to 30 minutes when the requested time has passed', () => {
-    const { actions } = selected({ status: 'PENDING', preferredReadyTime: inMinutes(-5) })
-    expect(actions.sliderDeltaMinutes.value).toBe(30)
+  it('the exact time staff typed', async () => {
+    const { actions } = selected()
+    const at = new Date(inMinutes(47))
+    actions.acceptExactTime.value = clockIn(at)
+    expect(await accepted(actions)).toBe(at.toISOString())
   })
 
-  it('ignores any estimate on a PENDING order: staff always set it again', () => {
-    const { actions } = selected({ status: 'PENDING', estimatedReadyTime: inMinutes(50) })
-    expect(actions.sliderDeltaMinutes.value).toBe(30)
-    expect(actions.initialSliderValue.value).toBe(0)
+  it('the time the customer asked for, exactly', async () => {
+    const preferredReadyTime = inMinutes(26 * 60)
+    const { actions } = selected({ preferredReadyTime })
+    expect(await accepted(actions)).toBe(preferredReadyTime)
   })
 
-  it('shows the time left until the estimate for an order in preparation, rounded to 5 minutes', () => {
-    const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: inMinutes(23) })
-    expect(actions.baseEstimatedTime.value).toEqual(new Date(inMinutes(23)))
-    expect(actions.sliderDeltaMinutes.value).toBe(25)
-    expect(actions.initialSliderValue.value).toBe(25)
+  it('an exact time typed for a pre-order is on the day the customer asked for', async () => {
+    const { actions } = selected({ preferredReadyTime: inMinutes(26 * 60) })
+    const at = new Date(inMinutes(27 * 60))
+    actions.acceptExactTime.value = clockIn(at)
+    expect(await accepted(actions)).toBe(at.toISOString())
   })
 
-  it('rounds half a step up', () => {
-    const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: inMinutes(17.5) })
-    // 17.5 minutes rounds to 18, then to the nearest 5: 20.
-    expect(actions.sliderDeltaMinutes.value).toBe(20)
+  it('minutes from now again once the requested time has passed', async () => {
+    const { actions } = selected({ preferredReadyTime: inMinutes(-5) })
+    expect(await accepted(actions)).toBe(inMinutes(30))
+  })
+})
+
+describe('addMinutes (the +5, +10, +15 of an accepted order)', () => {
+  const accept = (at: string | null) => selected({ status: 'PREPARING', estimatedReadyTime: at })
+  const echo = () => {
+    gqlFetch.mockImplementation((_query, { variables }) =>
+      Promise.resolve(updated({ id: variables.id, ...variables.input })),
+    )
+  }
+  const inputs = () => gqlFetch.mock.calls.map(([, { variables }]) => variables.input)
+
+  it('saves the later time at once, on the board and on the open order', async () => {
+    const { actions, store, order } = accept(inMinutes(20))
+    echo()
+    await actions.addMinutes(order, 5)
+    expect(inputs()).toEqual([{ estimatedReadyTime: inMinutes(25) }])
+    expect(store.orders[0]?.estimatedReadyTime).toBe(inMinutes(25))
+    expect(actions.selectedOrder.value?.estimatedReadyTime).toBe(inMinutes(25))
   })
 
-  it('is 0 when the estimate is already past (it never goes negative)', () => {
-    const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: inMinutes(-15) })
-    expect(actions.sliderDeltaMinutes.value).toBe(0)
-    expect(actions.initialSliderValue.value).toBe(0)
+  it('leaves another open order alone', async () => {
+    const { actions, store } = accept(inMinutes(20))
+    store.addOrder(makeOrder({ id: 'o-2', status: 'PREPARING', estimatedReadyTime: inMinutes(5) }))
+    echo()
+    await actions.addMinutes(store.orders[0]!, 5)
+    expect(store.orders[0]?.estimatedReadyTime).toBe(inMinutes(10))
+    expect(actions.selectedOrder.value?.estimatedReadyTime).toBe(inMinutes(20))
   })
 
-  it('is 0 from now when there is no estimate', () => {
-    const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: null })
-    expect(actions.baseEstimatedTime.value).toEqual(NOW)
-    expect(actions.sliderDeltaMinutes.value).toBe(0)
-    expect(actions.initialSliderValue.value).toBe(0)
+  it('the toast puts the previous time back', async () => {
+    const { actions, store, order } = accept(inMinutes(20))
+    echo()
+    await actions.addMinutes(order, 10)
+    const [shown] = toasts()
+    expect(shown).toMatchObject({ color: 'success', duration: 5000 })
+    await shown.actions[0].onClick()
+    expect(store.orders[0]?.estimatedReadyTime).toBe(inMinutes(20))
   })
 
-  it('falls back to "now, no delta" for an estimate that is not a date, logging in dev only', () => {
+  it('undo does nothing once someone changed the time again', async () => {
+    const { actions, store, order } = accept(inMinutes(20))
+    echo()
+    await actions.addMinutes(order, 10)
+    store.updateOrder({ id: 'o-1', estimatedReadyTime: inMinutes(60) })
+    await toasts()[0].actions[0].onClick()
+    expect(gqlFetch).toHaveBeenCalledOnce()
+    expect(store.orders[0]?.estimatedReadyTime).toBe(inMinutes(60))
+  })
+
+  it('counts from now, with nothing to undo, for an order without an estimate', async () => {
+    const { actions, order } = accept(null)
+    echo()
+    await actions.addMinutes(order, 15)
+    expect(inputs()).toEqual([{ estimatedReadyTime: inMinutes(15) }])
+    expect(toasts()[0].actions).toEqual([])
+  })
+
+  it('keeps the time and says so when the save fails (logging in dev)', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: 'garbage' })
-    expect(actions.baseEstimatedTime.value).toEqual(NOW)
-    expect(actions.sliderDeltaMinutes.value).toBe(0)
+    const { actions, store, order } = accept(inMinutes(20))
+    gqlFetch.mockRejectedValue(new Error('network'))
+    await actions.addMinutes(order, 5)
+    expect(toasts()).toEqual([{ title: 'orders.errors.updateFailed', color: 'error' }])
+    expect(store.orders[0]?.estimatedReadyTime).toBe(inMinutes(20))
     expect(error).not.toHaveBeenCalled()
 
     setFlags({ dev: true })
-    actions.initTime(makeOrder({ status: 'PREPARING', estimatedReadyTime: 'garbage' }))
-    expect(error).toHaveBeenCalledExactlyOnceWith('Error initializing time:', expect.any(Error))
+    await actions.addMinutes(order, 5)
+    expect(error).toHaveBeenCalledOnce()
+  })
+})
+
+describe('setReadyTime (the exact time of an accepted order)', () => {
+  it('saves the time on the day of the estimate', async () => {
+    const { actions, order } = selected({
+      status: 'PREPARING',
+      estimatedReadyTime: inMinutes(24 * 60),
+    })
+    gqlFetch.mockResolvedValue(updated({ id: 'o-1' }))
+    const at = new Date(inMinutes(24 * 60 + 33))
+    await actions.setReadyTime(order, clockIn(at))
+    expect(gqlFetch.mock.calls[0]![1].variables.input).toEqual({
+      estimatedReadyTime: at.toISOString(),
+    })
+    expect(toasts()).toEqual([{ title: 'orders.estimateSaved', color: 'success' }])
   })
 
-  it('shows nothing before an order is selected', () => {
-    const { actions } = setup()
-    expect(actions.newEstimatedTime.value).toBe('')
+  it('takes today for an order without an estimate', async () => {
+    const { actions, order } = selected({ status: 'PREPARING', estimatedReadyTime: null })
+    gqlFetch.mockResolvedValue(updated({ id: 'o-1' }))
+    const at = new Date(inMinutes(33))
+    await actions.setReadyTime(order, clockIn(at))
+    expect(gqlFetch.mock.calls[0]![1].variables.input.estimatedReadyTime).toBe(at.toISOString())
   })
 
-  it('newEstimatedTime follows the slider relative to the estimate it started from', () => {
-    const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: inMinutes(20) })
-    expect(actions.newEstimatedTime.value).toBe('12:20')
-    actions.sliderDeltaMinutes.value = 35
-    expect(actions.newEstimatedTime.value).toBe('12:35')
-    actions.sliderDeltaMinutes.value = 10
-    expect(actions.newEstimatedTime.value).toBe('12:10')
+  it('sends nothing for something that is not a time, and only an error when the save fails', async () => {
+    const { actions, order } = selected({ status: 'PREPARING' })
+    await actions.setReadyTime(order, 'soon')
+    expect(gqlFetch).not.toHaveBeenCalled()
+    gqlFetch.mockRejectedValue(new Error('network'))
+    await actions.setReadyTime(order, '19:30')
+    expect(toasts()).toEqual([{ title: 'orders.errors.updateFailed', color: 'error' }])
   })
+})
 
-  it('canSave is on when a status is staged or the slider moved, off otherwise', () => {
-    const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: inMinutes(20) })
-    expect(actions.canSave.value).toBeFalsy()
-    actions.sliderDeltaMinutes.value = 25
-    expect(actions.canSave.value).toBe(true)
-    actions.sliderDeltaMinutes.value = 20
-    expect(actions.canSave.value).toBeFalsy()
-    actions.handleStatusButton('PREPARING')
-    expect(actions.canSave.value).toBeTruthy()
+describe('rejectOrder (the "new order" screen)', () => {
+  it('cancels the order with the reason, and it is no longer new', async () => {
+    const { actions, store } = setup()
+    store.addOrder(makeOrder({ id: 'o-1', status: 'PENDING' }))
+    gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'CANCELLED' }))
+    await actions.rejectOrder(store.orders[0]!, 'OUT_OF_STOCK')
+    expect(gqlFetch.mock.calls[0]![1].variables).toEqual({
+      id: 'o-1',
+      input: { status: 'CANCELLED', cancellationReason: 'OUT_OF_STOCK' },
+    })
+    expect(store.orders[0]?.status).toBe('CANCELLED')
+    expect(store.acknowledgedOrderIds.has('o-1')).toBe(true)
   })
 })
 
@@ -333,18 +406,6 @@ describe('quickStatusAdvance (slideover primary buttons)', () => {
     expect(onDone).toHaveBeenCalledExactlyOnceWith('advance')
     expect(toasts()).toEqual([{ title: 'orders.statusAdvanced', color: 'success' }])
     expect(actions.quickActionLoading.value).toBe(false)
-  })
-
-  it('sends the adjusted ready time along with the status', async () => {
-    const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: inMinutes(20) })
-    actions.sliderDeltaMinutes.value = 35
-    gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'AWAITING_PICK_UP' }))
-
-    await actions.quickStatusAdvance('AWAITING_PICK_UP')
-
-    const { input } = gqlFetch.mock.calls[0]![1].variables
-    expect(input.status).toBe('AWAITING_PICK_UP')
-    expect(input.estimatedReadyTime).toBe(new Date(2026, 9, 4, 12, 35).toISOString())
   })
 
   it('always sends a ready time when confirming a new order (it goes straight to PREPARING) (the 30 minute default is part of the save)', async () => {
@@ -643,16 +704,10 @@ describe('updateOrder (save from the slideover)', () => {
     expect(toast.add).not.toHaveBeenCalled()
   })
 
-  it('can save only a new ready time (no status)', async () => {
-    const { actions } = selected({ status: 'PREPARING', estimatedReadyTime: inMinutes(20) })
-    actions.sliderDeltaMinutes.value = 40
-    gqlFetch.mockResolvedValue(updated({ id: 'o-1' }))
-
+  it('sends nothing when no status was picked', async () => {
+    const { actions } = selected({ status: 'PREPARING' })
     await actions.updateOrder()
-
-    const { input } = gqlFetch.mock.calls[0]![1].variables
-    expect(input.status).toBeUndefined()
-    expect(input.estimatedReadyTime).toBe(new Date(2026, 9, 4, 12, 40).toISOString())
+    expect(gqlFetch).not.toHaveBeenCalled()
   })
 
   it('opens the cancellation dialog for CANCELLED instead of saving', async () => {
@@ -727,17 +782,11 @@ describe('updateOrder: why a save fails', () => {
     ])
   })
 
-  it('keeps the generic message for a USER_ERROR on any other order, and for a time-only save of a cancelled one', async () => {
+  it('keeps the generic message for a USER_ERROR on any other order', async () => {
     gqlFetch.mockRejectedValue(gqlFailure('USER_ERROR'))
     const open = selected({ status: 'PREPARING' })
     await open.actions.updateOrder('AWAITING_PICK_UP')
-    const cancelled = selected({ status: 'CANCELLED', id: 'o-2' })
-    cancelled.actions.sliderDeltaMinutes.value = 45
-    await cancelled.actions.updateOrder()
-    expect(toasts()).toEqual([
-      { title: 'orders.errors.updateFailed', color: 'error' },
-      { title: 'orders.errors.updateFailed', color: 'error' },
-    ])
+    expect(toasts()).toEqual([{ title: 'orders.errors.updateFailed', color: 'error' }])
   })
 
   it('keeps the generic message when the failure is not a GraphQL error at all (network, abort)', async () => {

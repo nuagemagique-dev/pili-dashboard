@@ -189,7 +189,7 @@ export function orderOf(seed: OrderSeed): Json {
           boxNumber: null,
           municipalityName: 'Liège',
           postcode: '4000',
-          distance: 1.8,
+          distance: 1800,
         }
       : null
   return {

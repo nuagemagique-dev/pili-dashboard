@@ -3,8 +3,14 @@ import { useI18n } from 'vue-i18n'
 import { useGqlMutation, useToast } from '#imports'
 import type { CancellationReason, Order, OrderStatus } from '~/types'
 import { formatTimeOnly } from '~/utils/utils'
+import { acceptanceTime, atClock, defaultAcceptance } from '~/utils/readyTime'
 import { ORDER_FIELDS } from '~/utils/orderFields'
-import { getAllowedStatuses, requestedReadyTime, updateOrderErrorKey } from '~/utils/orders'
+import {
+  getAllowedStatuses,
+  nextActionOf,
+  requestedReadyTime,
+  updateOrderErrorKey,
+} from '~/utils/orders'
 import { usePendingKeys } from '~/composables/usePendingKeys'
 import { useOrdersStore } from '~/stores/orders'
 import { hasText } from '~/utils/guards'
@@ -13,8 +19,8 @@ export type OrderActionKind = 'save' | 'advance' | 'cancel'
 
 // Two taps on the cards closer than this are one double tap.
 const DOUBLE_TAP_MS = 600
-// Preparation time of an "as soon as possible" order, unless staff pick another one.
-const DEFAULT_ACCEPT_MINUTES = 30
+// How long an added delay can be undone.
+const UNDO_MS = 5000
 
 interface UseOrderActionsOptions {
   /** Called after a successful save / status change / cancellation (desktop: close the slideover, mobile: go back). */
@@ -53,8 +59,13 @@ export const ORDER_BY_ID_QUERY = /* GraphQL */ `
 const isAcceptance = (order: Order, newStatus?: OrderStatus): boolean =>
   order.status === 'PENDING' && newStatus === 'PREPARING'
 
+/** Whether the server's time is the one that was sent (it may write it another way). */
+const sameInstant = (a: string | null | undefined, b: string): boolean =>
+  hasText(a) && new Date(a).getTime() === new Date(b).getTime()
+
 /** An instant as the API takes it, cut to the minute. */
-const toMinuteISO = (ms: number): string => new Date(Math.floor(ms / 60000) * 60000).toISOString()
+const toMinuteISO = (at: Date): string =>
+  new Date(Math.floor(at.getTime() / 60000) * 60000).toISOString()
 
 /**
  * Order actions shared by the desktop slideover and the mobile detail page:
@@ -66,9 +77,9 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   const ordersStore = useOrdersStore()
 
   const selectedOrder = ref<Order | null>(null)
-  const sliderDeltaMinutes = ref<number>(0)
-  const initialSliderValue = ref<number>(0)
-  const baseEstimatedTime = ref<Date | null>(null)
+  // What the open order is accepted with: minutes from now, or an exact "HH:MM".
+  const acceptMinutes = ref<number>(0)
+  const acceptExactTime = ref<string | null>(null)
   const stagedStatus = ref<OrderStatus | undefined>(undefined)
   const isUpdatingPayment = ref(false)
   const quickActionLoading = ref(false)
@@ -118,78 +129,89 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     }
   }
 
-  // Time management
-  const initTime = (order: Order) => {
-    try {
-      const currentNow = new Date()
-
-      if (order.status === 'PENDING') {
-        // A pre-order is ready at the time the customer asked for, unless staff move it from there.
-        const requested = requestedReadyTime(order, currentNow)
-        baseEstimatedTime.value = requested ?? currentNow
-        sliderDeltaMinutes.value = requested ? 0 : DEFAULT_ACCEPT_MINUTES
-        initialSliderValue.value = 0
-      } else if (hasText(order.estimatedReadyTime)) {
-        const estimatedDate = new Date(order.estimatedReadyTime)
-
-        if (isNaN(estimatedDate.getTime())) {
-          throw new Error('Invalid date format')
-        }
-
-        baseEstimatedTime.value = estimatedDate
-        const diffMs = estimatedDate.getTime() - currentNow.getTime()
-        const diffMinutes = Math.max(0, Math.round(diffMs / 60000))
-        const roundedMinutes = Math.round(diffMinutes / 5) * 5
-        sliderDeltaMinutes.value = roundedMinutes
-        initialSliderValue.value = roundedMinutes
-      } else {
-        baseEstimatedTime.value = currentNow
-        sliderDeltaMinutes.value = 0
-        initialSliderValue.value = 0
-      }
-    } catch (e) {
-      if (import.meta.dev) console.error('Error initializing time:', e)
-      baseEstimatedTime.value = new Date()
-      sliderDeltaMinutes.value = 0
-      initialSliderValue.value = 0
-    }
-  }
-
-  // Select an order: reset the staged status and initialise the time controls
+  // Select an order: reset the staged status and the acceptance time
   const selectOrder = (order: Order) => {
     ordersStore.acknowledgeOrder(order.id)
     selectedOrder.value = order
     stagedStatus.value = undefined
-    initTime(order)
+    acceptMinutes.value = defaultAcceptance(order.type)
+    acceptExactTime.value = null
   }
 
-  const newEstimatedTime = computed(() => {
-    if (!baseEstimatedTime.value) return ''
-    const adjustment = sliderDeltaMinutes.value - initialSliderValue.value
-    const newTime = new Date(baseEstimatedTime.value.getTime() + adjustment * 60000)
-    return formatTimeOnly(newTime.toISOString(), locale.value)
-  })
-
-  const canSave = computed(
-    () => stagedStatus.value !== undefined || sliderDeltaMinutes.value !== initialSliderValue.value,
-  )
-
-  // Estimated ready time to send with a mutation: the one staff changed or, when accepting, the one shown to them.
-  const pendingEstimatedReadyTime = (order: Order, newStatus?: OrderStatus): string | undefined => {
-    const adjustment = sliderDeltaMinutes.value - initialSliderValue.value
-    if (!baseEstimatedTime.value || (adjustment === 0 && !isAcceptance(order, newStatus)))
-      return undefined
-    return toMinuteISO(baseEstimatedTime.value.getTime() + adjustment * 60000)
+  // Ready time to send with a status change of the open order: only when it is accepted.
+  const readyTimeOnAccept = (order: Order, newStatus?: OrderStatus): string | undefined => {
+    if (!isAcceptance(order, newStatus)) return undefined
+    const now = new Date()
+    const exact =
+      acceptExactTime.value === null
+        ? null
+        : atClock(acceptExactTime.value, requestedReadyTime(order, now) ?? now)
+    return toMinuteISO(exact ?? acceptanceTime(order, acceptMinutes.value, now))
   }
 
   // Input of a status change made straight from the board, without opening the order.
-  const boardStatusInput = (order: Order, status: OrderStatus) => {
-    if (!isAcceptance(order, status)) return { status }
-    const now = new Date()
-    const readyAt =
-      requestedReadyTime(order, now) ?? new Date(now.getTime() + DEFAULT_ACCEPT_MINUTES * 60000)
-    return { status, estimatedReadyTime: toMinuteISO(readyAt.getTime()) }
+  const boardStatusInput = (
+    order: Order,
+    status: OrderStatus,
+    minutes = defaultAcceptance(order.type),
+  ) =>
+    isAcceptance(order, status)
+      ? { status, estimatedReadyTime: toMinuteISO(acceptanceTime(order, minutes, new Date())) }
+      : { status }
+
+  // Saves another ready time for an accepted order, and says whether it was saved.
+  const saveReadyTime = async (order: Order, readyAt: string): Promise<boolean> => {
+    try {
+      const { updateOrder: saved } = await mutationUpdateOrder({
+        id: order.id,
+        input: { estimatedReadyTime: readyAt },
+      })
+      ordersStore.updateOrder(saved)
+      if (selectedOrder.value?.id === order.id)
+        selectedOrder.value = { ...selectedOrder.value, ...saved }
+      return true
+    } catch (error) {
+      if (import.meta.dev) console.error('Failed to update the ready time:', error)
+      toast.add({ title: t('orders.errors.updateFailed'), color: 'error' })
+      return false
+    }
   }
+
+  /** Adds minutes to the estimate at once; the toast can put the previous one back for a few seconds. */
+  const addMinutes = (order: Order, minutes: number) =>
+    runAdvance(order.id, async () => {
+      const previous = order.estimatedReadyTime
+      const base = hasText(previous) ? new Date(previous) : new Date()
+      const next = toMinuteISO(new Date(base.getTime() + minutes * 60000))
+      if (!(await saveReadyTime(order, next))) return
+      const undo = {
+        label: t('common.undo'),
+        onClick: async () => {
+          // Only if nobody changed it since.
+          const current = ordersStore.orders.find((o) => o.id === order.id)
+          if (hasText(previous) && sameInstant(current?.estimatedReadyTime, next))
+            await saveReadyTime(order, previous)
+        },
+      }
+      toast.add({
+        title: t('orders.newReadyTime', { time: formatTimeOnly(next, locale.value) }),
+        color: 'success',
+        duration: UNDO_MS,
+        // Without a previous estimate there is nothing to put back.
+        actions: hasText(previous) ? [undo] : [],
+      })
+    })
+
+  /** Sets the exact ready time ("HH:MM", on the day of the current estimate). */
+  const setReadyTime = (order: Order, time: string) =>
+    runAdvance(order.id, async () => {
+      const day = hasText(order.estimatedReadyTime)
+        ? new Date(order.estimatedReadyTime)
+        : new Date()
+      const at = atClock(time, day)
+      if (at && (await saveReadyTime(order, toMinuteISO(at))))
+        toast.add({ title: t('orders.estimateSaved'), color: 'success' })
+    })
 
   // Quick status advance from slideover primary buttons (immediate save)
   const quickStatusAdvance = async (newStatus: OrderStatus) => {
@@ -203,8 +225,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     quickActionLoading.value = true
     const currentStatus = selectedOrder.value.status
 
-    // Also send time estimation if changed
-    const estimatedReadyTime = pendingEstimatedReadyTime(selectedOrder.value, newStatus)
+    const estimatedReadyTime = readyTimeOnAccept(selectedOrder.value, newStatus)
 
     try {
       const res = await mutationUpdateOrder({
@@ -226,22 +247,36 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
 
   // Quick advance from card list (one-tap, picks best next status). An advanced card leaves its tab at once and the next
   // one takes its place under the finger: without the delay, a double tap would advance that other order too.
-  const quickAdvanceStatus = async (order: Order): Promise<void> => {
+  // `minutes`: the preparation time picked for a new order.
+  const quickAdvanceStatus = async (order: Order, minutes?: number): Promise<void> => {
+    const target = nextActionOf(order)
+    if (target) await tapCard(order, target, boardStatusInput(order, target, minutes))
+  }
+
+  /** Refuses a new order from the "new order" screen. */
+  const rejectOrder = (order: Order, reason: CancellationReason): Promise<void> =>
+    tapCard(order, 'CANCELLED', { status: 'CANCELLED', cancellationReason: reason })
+
+  const tapCard = async (
+    order: Order,
+    target: OrderStatus,
+    input: Record<string, unknown>,
+  ): Promise<void> => {
     const sinceLastTap = Date.now() - lastCardTap
     // A negative gap is a corrected device clock, not a double tap.
     if (sinceLastTap >= 0 && sinceLastTap < DOUBLE_TAP_MS) return
     lastCardTap = Date.now()
-    await runAdvance(order.id, () => advanceOrder(order))
+    ordersStore.acknowledgeOrder(order.id)
+    await runAdvance(order.id, () => sendFromBoard(order, target, input))
   }
 
-  const advanceOrder = async (order: Order) => {
-    const allowed = getAllowedStatuses(order.status, order.type)
-    const target = allowed.find((s) => s !== 'CANCELLED' && s !== 'FAILED')
-    if (!target) return
-
+  const sendFromBoard = async (
+    order: Order,
+    target: OrderStatus,
+    input: Record<string, unknown>,
+  ) => {
     const previousStatus = order.status
     const previousUpdatedAt = order.updatedAt
-    const input = boardStatusInput(order, target)
 
     // Optimistic update
     ordersStore.updateOrder({ id: order.id, status: target, updatedAt: new Date().toISOString() })
@@ -297,25 +332,21 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   }
 
   const updateOrder = async (newStatus?: OrderStatus) => {
-    if (!selectedOrder.value || statusBusy.value) return
+    if (!selectedOrder.value || !newStatus || statusBusy.value) return
 
     if (newStatus === 'CANCELLED') {
       openCancelDialog()
       return
     }
 
-    const status = newStatus
-    const estimatedReadyTime = pendingEstimatedReadyTime(selectedOrder.value, newStatus)
+    const estimatedReadyTime = readyTimeOnAccept(selectedOrder.value, newStatus)
 
     isSaving.value = true
     const currentStatus = selectedOrder.value.status
     try {
       const res = await mutationUpdateOrder({
         id: selectedOrder.value.id,
-        input: {
-          status,
-          estimatedReadyTime,
-        },
+        input: { status: newStatus, estimatedReadyTime },
       })
 
       ordersStore.updateOrder(res.updateOrder)
@@ -323,7 +354,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     } catch (error) {
       if (import.meta.dev) console.error('Update failed:', error)
       toast.add({
-        title: t(updateOrderErrorKey(error, { currentStatus, targetStatus: status })),
+        title: t(updateOrderErrorKey(error, { currentStatus, targetStatus: newStatus })),
         color: 'error',
       })
     } finally {
@@ -419,9 +450,11 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
 
   return {
     selectedOrder,
-    sliderDeltaMinutes,
-    initialSliderValue,
-    baseEstimatedTime,
+    acceptMinutes,
+    acceptExactTime,
+    addMinutes,
+    setReadyTime,
+    rejectOrder,
     stagedStatus,
     isUpdatingPayment,
     quickActionLoading,
@@ -433,10 +466,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     primaryStatuses,
     secondaryStatuses,
     handleStatusButton,
-    initTime,
     selectOrder,
-    newEstimatedTime,
-    canSave,
     quickStatusAdvance,
     quickAdvanceStatus,
     dropOrderStatus,

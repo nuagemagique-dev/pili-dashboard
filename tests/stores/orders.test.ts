@@ -11,13 +11,13 @@ beforeEach(() => {
 })
 
 describe('setOrders', () => {
-  it('replaces the list and acknowledges every loaded order (only later arrivals are "new")', () => {
+  it('replaces the list and acknowledges the loaded orders, except those still to accept', () => {
     const store = useOrdersStore()
-    store.setOrders([makeOrder({ id: 'o-1' }), makeOrder({ id: 'o-2' })])
+    store.setOrders([makeOrder({ id: 'o-1', status: 'PREPARING' }), makeOrder({ id: 'o-2' })])
     expect(store.orders.map((o) => o.id)).toEqual(['o-1', 'o-2'])
-    expect([...store.acknowledgedOrderIds]).toEqual(['o-1', 'o-2'])
+    expect([...store.acknowledgedOrderIds]).toEqual(['o-1'])
 
-    store.setOrders([makeOrder({ id: 'o-3' })])
+    store.setOrders([makeOrder({ id: 'o-3', status: 'PREPARING' })])
     expect(store.orders.map((o) => o.id)).toEqual(['o-3'])
     // Acknowledgements of orders that left the list are kept: a reload never makes an old order "new" again.
     expect(store.acknowledgedOrderIds.has('o-1')).toBe(true)
@@ -70,7 +70,7 @@ describe('updateOrder', () => {
 describe('acknowledgeOrder and unacknowledgedPendingCount', () => {
   it('counts the pending orders that arrived live and were not opened yet', () => {
     const store = useOrdersStore()
-    store.setOrders([makeOrder({ id: 'old', status: 'PENDING' })])
+    store.setOrders([makeOrder({ id: 'old', status: 'PREPARING' })])
     expect(store.unacknowledgedPendingCount).toBe(0)
 
     store.addOrder(makeOrder({ id: 'new-1', status: 'PENDING' }))
@@ -89,6 +89,20 @@ describe('acknowledgeOrder and unacknowledgedPendingCount', () => {
 
     store.updateOrder({ id: 'new-1', status: 'CANCELLED' })
     expect(store.unacknowledgedPendingCount).toBe(0)
+  })
+
+  it('lists the one that has waited longest first, and counts every order still to accept', () => {
+    const store = useOrdersStore()
+    store.setOrders([
+      makeOrder({ id: 'late', createdAt: '2026-10-04T12:05:00.000Z' }),
+      makeOrder({ id: 'early', createdAt: '2026-10-04T12:01:00.000Z' }),
+      makeOrder({ id: 'cooking', status: 'PREPARING' }),
+    ])
+    expect(store.unacknowledgedPending.map((o) => o.id)).toEqual(['early', 'late'])
+    store.acknowledgeOrder('early')
+    expect(store.unacknowledgedPending.map((o) => o.id)).toEqual(['late'])
+    // Seen is not answered.
+    expect(store.pendingCount).toBe(2)
   })
 
   it('acknowledging twice is harmless', () => {

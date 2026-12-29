@@ -7,17 +7,27 @@ export const useOrdersStore = defineStore('orders', {
     acknowledgedOrderIds: new Set<string>(),
   }),
   getters: {
-    unacknowledgedPendingCount(state): number {
-      return state.orders.filter(
-        (o) => o.status === 'PENDING' && !state.acknowledgedOrderIds.has(o.id),
-      ).length
+    /** New orders nobody has looked at yet, the one that has waited longest first. */
+    unacknowledgedPending(state): Order[] {
+      return state.orders
+        .filter((o) => o.status === 'PENDING' && !state.acknowledgedOrderIds.has(o.id))
+        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+    },
+    unacknowledgedPendingCount(): number {
+      return this.unacknowledgedPending.length
+    },
+    /** Orders waiting to be accepted: the chime rings until there is none. */
+    pendingCount(state): number {
+      return state.orders.filter((o) => o.status === 'PENDING').length
     },
   },
   actions: {
     setOrders(orders: Order[]) {
       this.orders = orders
-      // Mark all initially loaded orders as acknowledged
-      orders.forEach((o) => this.acknowledgedOrderIds.add(o.id))
+      // Only an order still waiting for an answer is news to whoever opens the board.
+      orders.forEach((o) => {
+        if (o.status !== 'PENDING') this.acknowledgedOrderIds.add(o.id)
+      })
     },
     updateOrder(order: Partial<Order>) {
       const index = this.orders.findIndex((o) => o.id === order.id)
