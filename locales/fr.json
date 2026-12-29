@@ -193,7 +193,8 @@
         "failed": "Échoué",
         "paid": "Payé",
         "notPaid": "Non payé"
-      }
+      },
+      "refunded": "Remboursé {amount}"
     },
     "manualAddress": "Adresse manuelle",
     "paymentMethod": {
@@ -220,7 +221,8 @@
       "orderingUpdateFailed": "Impossible de modifier l'état des commandes en ligne",
       "paymentSettlementFailed": "Le paiement n'a pas pu être remboursé ou annulé chez Mollie. La commande n'a pas été modifiée, réessayez.",
       "paymentNotRefundable": "Ce paiement ne peut pas être remboursé via Mollie. Remboursez le client manuellement.",
-      "refundedNotReopenable": "Une commande remboursée ne peut pas être rouverte."
+      "refundedNotReopenable": "Une commande remboursée ne peut pas être rouverte.",
+      "refundFailed": "Le remboursement a échoué. Rien n'a été remboursé, réessayez."
     },
     "lateChip": "EN RETARD",
     "toCollect": "À ENCAISSER",
@@ -338,9 +340,18 @@
         "sweet": "Sucrée",
         "salty": "Salée",
         "both": "Les deux"
-      }
+      },
+      "cutlery": "Couverts"
     },
-    "readyAt": "Prêt à"
+    "readyAt": "Prêt à",
+    "refund": {
+      "action": "Rembourser le client",
+      "title": "Rembourser le client ?",
+      "message": "La commande a échoué, mais elle a été payée en ligne. Vous pouvez rembourser {amount} maintenant, ou plus tard depuis la commande.",
+      "yes": "Rembourser {amount}",
+      "no": "Ne pas rembourser",
+      "done": "Client remboursé"
+    }
   },
   "orderHistory": {
     "title": "Historique des commandes",
@@ -413,7 +424,8 @@
     "perUser": "Par client",
     "fromTo": "Du {from} au {to}",
     "until": "Jusqu'au {date}",
-    "noEnd": "Sans date de fin"
+    "noEnd": "Sans date de fin",
+    "codeAutomatic": "Vide : code créé automatiquement"
   },
   "customers": {
     "title": "Statistiques clients",

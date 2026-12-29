@@ -55,6 +55,14 @@ describe('NewOrderOverlay', () => {
       expect(text).toContain(part)
   })
 
+  it('counts from the payment of an online order, not from its checkout', async () => {
+    await mount({
+      isOnlinePayment: true,
+      payment: { status: 'paid', paidAt: '2026-10-04T12:02:00.000Z' },
+    })
+    expect(bodyText()).toContain('9:00')
+  })
+
   it('accepts with the duration picked, the default of the type otherwise', async () => {
     const wrapper = await mount()
     await press('orders.overlay.accept')

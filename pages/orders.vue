@@ -740,6 +740,18 @@
               <UIcon name="i-lucide-check-circle" class="mr-1" />
               {{ t('orders.payment.markAsPaid') }}
             </UButton>
+            <UButton
+              v-if="refundableAmount(selectedOrder) > 0"
+              color="neutral"
+              size="sm"
+              icon="i-lucide-undo-2"
+              class="mt-1"
+              :disabled="statusBusy"
+              data-testid="order-refund"
+              @click="openRefundDialog"
+            >
+              {{ t('orders.refund.action') }}
+            </UButton>
           </div>
 
           <!-- 5b. HubRise: ids, status, and why staff must look -->
@@ -862,6 +874,15 @@
       </template>
     </UModal>
 
+    <OrderRefundDialog
+      v-if="selectedOrder"
+      :order="selectedOrder"
+      :open="showRefundDialog"
+      :loading="isRefunding"
+      @confirm="confirmRefund"
+      @dismiss="dismissRefund"
+    />
+
     <!-- Pause confirmation (mobile) -->
     <PiliBottomSheet v-model:open="showPauseConfirm" :title="t('orders.pauseConfirmTitle')">
       <p class="text-[15px] text-muted leading-[1.45]">{{ t('orders.pauseConfirmMessage') }}</p>
@@ -918,6 +939,7 @@ import {
   itemsSubtotalCents,
   movedReadyTime,
   nextActionOf,
+  refundableAmount,
   statusActionLabelKey,
   urgencyOf,
   hasBreakdown as orderHasBreakdown,
@@ -929,7 +951,7 @@ import { centsToEuros, toCents } from '~/utils/money'
 import HubriseOrderBadges from '~/components/hubrise/OrderBadges.vue'
 import HubriseOrderPanel from '~/components/hubrise/OrderPanel.vue'
 import { HUBRISE_ORDER_FIELDS, orderDocument } from '~/utils/hubrise'
-import { ORDER_FIELDS } from '~/utils/orderFields'
+import { ORDER_FIELDS, PAYMENT_FIELDS } from '~/utils/orderFields'
 import { INCREMENTS } from '~/utils/readyTime'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
@@ -978,6 +1000,11 @@ const {
   dropOrderStatus,
   updateOrder,
   markAsPaid,
+  showRefundDialog,
+  isRefunding,
+  openRefundDialog,
+  dismissRefund,
+  confirmRefund,
   showCancelDialog,
   openCancelDialog,
   cancelDelay,
@@ -1003,7 +1030,10 @@ const URGENCY_EDGE = {
 
 // The new order to answer. It waits while staff look at an order (the chime does not), so it never covers what they do.
 const orderToAccept = computed(() =>
-  showOrderDetails.value || showCancelDialog.value || Boolean(route.params.id)
+  showOrderDetails.value ||
+  showCancelDialog.value ||
+  showRefundDialog.value ||
+  Boolean(route.params.id)
     ? undefined
     : ordersStore.unacknowledgedPending[0],
 )
@@ -1181,7 +1211,7 @@ const staleOrders = computed(() => findStaleOrders(orders.value, now.value))
 const staleOrderCount = computed(() => staleOrders.value.length)
 const firstStaleOrder = computed(() => staleOrders.value[0] ?? null)
 
-// Payment chip: unpaid cash = amber "to collect", paid online = green.
+// Payment chip: unpaid cash = amber "to collect", paid online = green, refunded = the amount.
 // `detail` also returns a chip for paid cash and for every other payment state.
 const paymentChip = (order: Order, detail = false) => buildPaymentChip(order, t, detail)
 
@@ -1238,9 +1268,7 @@ const { data: orderUpdated } = useGqlSubscription<{
         status
         updatedAt
         estimatedReadyTime
-        payment {
-          status
-        }
+        payment {${PAYMENT_FIELDS}}
         ${HUBRISE_ORDER_FIELDS}
       }
     }

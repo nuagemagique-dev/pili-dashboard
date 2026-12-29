@@ -899,6 +899,76 @@ describe('markAsPaid', () => {
   })
 })
 
+describe('a failed order that was paid online', () => {
+  const payment = { status: 'paid', paidAt: null, amount: 20, amountRefunded: 0 }
+  const paid = { status: 'OUT_FOR_DELIVERY', type: 'DELIVERY', isOnlinePayment: true, payment }
+
+  it.each(['quickStatusAdvance', 'updateOrder'] as const)(
+    '%s asks about the refund instead of closing the order',
+    async (change) => {
+      const onDone = vi.fn()
+      const { actions } = selected(paid as Partial<Order>, { onDone })
+      gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'FAILED' }))
+      await actions[change]('FAILED')
+      expect(actions.showRefundDialog.value).toBe(true)
+      expect(onDone).not.toHaveBeenCalled()
+      actions.dismissRefund()
+      expect(actions.showRefundDialog.value).toBe(false)
+      expect(gqlFetch).toHaveBeenCalledOnce()
+    },
+  )
+
+  it('asks nothing for a cash order', async () => {
+    const onDone = vi.fn()
+    const { actions } = selected({ status: 'OUT_FOR_DELIVERY', type: 'DELIVERY' }, { onDone })
+    gqlFetch.mockResolvedValue(updated({ id: 'o-1', status: 'FAILED' }))
+    await actions.quickStatusAdvance('FAILED')
+    expect(actions.showRefundDialog.value).toBe(false)
+    expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('refunds once, on the open order and on the board', async () => {
+    const { actions, store } = selected({ ...paid, status: 'FAILED' } as Partial<Order>)
+    actions.openRefundDialog()
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    gqlFetch.mockReturnValue(promise)
+    const refunding = actions.confirmRefund()
+    await actions.confirmRefund()
+    actions.dismissRefund()
+    expect(actions.showRefundDialog.value, 'not dismissed while it is on its way').toBe(true)
+    resolve({
+      refundOrder: { id: 'o-1', status: 'FAILED', payment: { ...payment, amountRefunded: 20 } },
+    })
+    await refunding
+    expect(gqlFetch).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('refundOrder'), {
+      variables: { id: 'o-1' },
+    })
+    expect(store.orders[0]?.payment?.amountRefunded).toBe(20)
+    expect(actions.selectedOrder.value?.payment?.amountRefunded).toBe(20)
+    expect(actions.showRefundDialog.value).toBe(false)
+    expect(toasts()).toEqual([{ title: 'orders.refund.done', color: 'success' }])
+  })
+
+  it.each([
+    ['PAYMENT_NOT_REFUNDABLE', 'orders.errors.paymentNotRefundable'],
+    ['INTERNAL', 'orders.errors.refundFailed'],
+  ])('says why it failed and lets staff try again (%s)', async (code, title) => {
+    const { actions } = selected({ ...paid, status: 'FAILED' } as Partial<Order>)
+    actions.openRefundDialog()
+    gqlFetch.mockRejectedValue(gqlFailure(code))
+    await actions.confirmRefund()
+    expect(toasts()).toEqual([{ title, color: 'error' }])
+    expect(actions.showRefundDialog.value).toBe(true)
+    expect(actions.isRefunding.value).toBe(false)
+  })
+
+  it('refunds nothing without a selected order', async () => {
+    const { actions } = setup()
+    await actions.confirmRefund()
+    expect(gqlFetch).not.toHaveBeenCalled()
+  })
+})
+
 describe('the cancellation dialog', () => {
   it('opens locked, and unlocks the confirm button after 3 seconds', () => {
     const { actions } = selected({ status: 'PENDING' })

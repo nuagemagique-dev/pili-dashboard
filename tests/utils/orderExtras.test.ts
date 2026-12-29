@@ -13,10 +13,15 @@ const rows = (orderExtra: unknown) =>
   )
 
 describe('orderExtraRows', () => {
-  it('shows nothing when the customer was not asked', () => {
-    expect(rows(null)).toEqual({})
-    expect(rows([])).toEqual({})
-    expect(rows([{ name: null, options: null }])).toEqual({})
+  it('says "no chopsticks" when the customer ticked nothing', () => {
+    expect(rows(null)).toEqual({ chopsticks: 'no' })
+    expect(rows([])).toEqual({ chopsticks: 'no' })
+    expect(rows([{ name: null, options: null }])).toEqual({ chopsticks: 'no' })
+  })
+
+  it('says nothing of condiments the shop does not offer, and names the cutlery', () => {
+    expect(rows([{ name: 'chopsticks', options: null }])).toEqual({ chopsticks: 'yes' })
+    expect(rows([{ name: 'cutlery', options: null }])).toEqual({ chopsticks: 'no', cutlery: 'yes' })
   })
 
   it('says yes or no for each, and which sauce', () => {

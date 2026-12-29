@@ -56,10 +56,14 @@ export const couponToForm = (coupon: Coupon): CouponForm => ({
 
 /**
  * Validates the form for immediate feedback (the backend stays authoritative). Returns the error message, or '' when
- * the form is valid.
+ * the form is valid. A new coupon may go without a code: the server then makes a unique one.
  */
-export const validateCouponForm = (form: CouponForm, t: Translate): string => {
-  if (!form.code.trim()) {
+export const validateCouponForm = (
+  form: CouponForm,
+  t: Translate,
+  { editing = false }: { editing?: boolean } = {},
+): string => {
+  if (editing && !form.code.trim()) {
     return t('coupons.errors.codeRequired')
   }
   const val = Number(form.discountValue)

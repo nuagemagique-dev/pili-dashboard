@@ -34,6 +34,8 @@ import {
   nextActionOf,
   oldestLateOrder,
   paymentChip,
+  receivedAt,
+  refundableAmount,
   requestedReadyTime,
   resolveDrop,
   staleOrders,
@@ -264,6 +266,15 @@ describe('payment', () => {
       expect(isUnpaidCash(online())).toBe(false)
       expect(isUnpaidCash(cash(undefined, 'CANCELLED'))).toBe(false)
     })
+    it('is false for a failed order: nobody paid at the door', () => {
+      expect(isUnpaidCash(cash(undefined, 'FAILED'))).toBe(false)
+      expect(getPaymentIconClass(cash(undefined, 'FAILED'))).toBe('')
+      expect(paymentChip(cash(undefined, 'FAILED'), fakeT)).toBeNull()
+      expect(paymentChip(cash(undefined, 'FAILED'), fakeT, true)).toEqual({
+        color: 'neutral',
+        label: 'orders.payment.status.notPaid',
+      })
+    })
   })
 
   describe('getPaymentIconClass', () => {
@@ -336,6 +347,54 @@ describe('payment', () => {
       })
       expect(paymentChip(online(), fakeT, true)).not.toBeNull()
     })
+  })
+})
+
+describe('refunds', () => {
+  const order = (status: OrderStatus, payment: object | null, isOnlinePayment = true) =>
+    makeOrder({ status, isOnlinePayment, totalPrice: '20.00', payment: payment as never })
+
+  it('shows the amount given back instead of "paid", in full or in part', () => {
+    const chip = paymentChip(
+      order('CANCELLED', { status: 'paid', amount: 20, amountRefunded: 20 }),
+      fakeT,
+    )
+    expect(chip?.color).toBe('neutral')
+    expect(chip?.label).toMatch(/^orders\.payment\.refunded.*20,00/u)
+    expect(
+      paymentChip(order('DELIVERED', { status: 'paid', amountRefunded: 5 }), fakeT)?.label,
+    ).toMatch(/5,00/u)
+  })
+
+  it.each<[string, OrderStatus, object | null, boolean, number]>([
+    [
+      'a failed paid order',
+      'FAILED',
+      { status: 'paid', amount: 21.5, amountRefunded: null },
+      true,
+      21.5,
+    ],
+    ['one refunded in part', 'FAILED', { status: 'paid', amount: 20, amountRefunded: 5 }, true, 15],
+    ['one refunded', 'FAILED', { status: 'paid', amount: 20, amountRefunded: 20 }, true, 0],
+    ['one without its amount', 'FAILED', { status: 'PAID' }, true, 20],
+    ['one never paid', 'FAILED', { status: 'open' }, true, 0],
+    ['cash', 'FAILED', { status: 'paid' }, false, 0],
+    ['any other status', 'DELIVERED', { status: 'paid', amount: 20 }, true, 0],
+  ])('what can be refunded: %s', (_name, status, payment, online, expected) => {
+    expect(refundableAmount(order(status, payment, online))).toBe(expected)
+  })
+})
+
+describe('receivedAt', () => {
+  const createdAt = '2026-10-04T12:00:00.000Z'
+  const paidAt = '2026-10-04T12:06:00.000Z'
+  it.each([
+    ['an online order once it is paid', true, { status: 'paid', paidAt }, paidAt],
+    ['an online order without the time of its payment', true, { status: 'paid' }, createdAt],
+    ['cash collected later', false, { status: 'paid', paidAt }, createdAt],
+    ['no payment', true, null, createdAt],
+  ])('%s', (_name, isOnlinePayment, payment, expected) => {
+    expect(receivedAt(makeOrder({ createdAt, isOnlinePayment, payment }))).toBe(expected)
   })
 })
 
@@ -807,6 +866,7 @@ describe('canMarkAsPaid', () => {
     ['open', 'DELIVERED', true],
     ['paid', 'PREPARING', false],
     [null, 'CANCELLED', false],
+    [null, 'FAILED', false],
   ])('payment %j, order %s: %s', (status, orderStatus, expected) => {
     const payment = status === null ? null : ({ id: 'p', status } as Order['payment'])
     expect(canMarkAsPaid(makeOrder({ status: orderStatus, payment }))).toBe(expected)

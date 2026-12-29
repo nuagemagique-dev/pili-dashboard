@@ -1,6 +1,6 @@
 import type { Translate } from '~/utils/translate'
 import type { Order, OrderStatus, OrderType } from '~/types'
-import { brusselsDateISO, formatTimeOnly } from '~/utils/utils'
+import { brusselsDateISO, formatPrice, formatTimeOnly } from '~/utils/utils'
 import { centsToEuros, toCents } from '~/utils/money'
 import { hasText, isRecord } from '~/utils/guards'
 
@@ -188,6 +188,12 @@ const PENDING_ERROR_MIN = 8
 /** Minutes before the ready time from which a card is amber. */
 const DEADLINE_WARNING_MIN = 5
 
+/** When a new order reached the restaurant (ISO): an online one once it was paid, which can be minutes after checkout. */
+export const receivedAt = (order: Order): string => {
+  const paidAt = order.isOnlinePayment ? order.payment?.paidAt : null
+  return hasText(paidAt) ? paidAt : order.createdAt
+}
+
 /** How pressing an order is (the left edge of its card): a new order by its wait, an accepted one by its ready time. */
 export const urgencyOf = (
   order: Order,
@@ -196,7 +202,7 @@ export const urgencyOf = (
   if (isClosedStatus(order.status)) return 'neutral'
   const minutes = (ms: number) => Math.floor(ms / MINUTE_MS)
   if (order.status === 'PENDING') {
-    const waited = minutes(timeOf(now) - new Date(order.createdAt).getTime())
+    const waited = minutes(timeOf(now) - new Date(receivedAt(order)).getTime())
     return waited >= PENDING_ERROR_MIN
       ? 'error'
       : waited >= PENDING_WARNING_MIN
@@ -213,14 +219,27 @@ export const urgencyOf = (
 
 const paymentStatusOf = (order: Order): string | undefined => order.payment?.status?.toLowerCase()
 
-/** Unpaid cash order still to collect (a cancelled one is not). */
+/** Cancelled, or failed (not delivered, not picked up): no money is collected for it any more. */
+const isLost = (order: Order): boolean => order.status === 'CANCELLED' || order.status === 'FAILED'
+
+/** Unpaid cash order still to collect (a cancelled or failed one is not). */
 export const isUnpaidCash = (order: Order): boolean =>
-  !order.isOnlinePayment && paymentStatusOf(order) !== 'paid' && order.status !== 'CANCELLED'
+  !order.isOnlinePayment && paymentStatusOf(order) !== 'paid' && !isLost(order)
+
+const refundedCents = (order: Order): number => toCents(order.payment?.amountRefunded)
+
+/** What can still be given back of the online payment of a failed order, in euros; 0 when there is nothing to refund. */
+export const refundableAmount = (order: Order): number => {
+  if (order.status !== 'FAILED' || !order.isOnlinePayment || paymentStatusOf(order) !== 'paid')
+    return 0
+  const paid = toCents(order.payment?.amount ?? order.totalPrice)
+  return centsToEuros(Math.max(0, paid - refundedCents(order)))
+}
 
 /** Colour class of the payment icon: red when the payment failed, amber for cash not yet collected. */
 export const getPaymentIconClass = (order: Order): string => {
   if (paymentStatusOf(order) === 'failed') return 'text-error'
-  if (!order.isOnlinePayment && paymentStatusOf(order) !== 'paid') return 'text-warning'
+  if (isUnpaidCash(order)) return 'text-warning'
   return ''
 }
 
@@ -239,7 +258,7 @@ export const getPaymentStatusColor = (status: string | undefined): UiColor => {
 }
 
 /**
- * Payment chip: unpaid cash = amber "to collect", paid online = green.
+ * Payment chip: unpaid cash = amber "to collect", paid online = green, refunded = neutral with the amount.
  * `detail` also returns a chip for paid cash and for every other payment state.
  */
 export const paymentChip = (
@@ -248,13 +267,18 @@ export const paymentChip = (
   detail = false,
 ): { color: UiColor; label: string } | null => {
   const status = paymentStatusOf(order)
+  if (refundedCents(order) > 0) {
+    const amount = formatPrice(centsToEuros(refundedCents(order)))
+    return { color: 'neutral', label: t('orders.payment.refunded', { amount }) }
+  }
   if (status === 'paid') {
     return detail || order.isOnlinePayment
       ? { color: 'success', label: t('orders.payment.status.paid') }
       : null
   }
   if (!order.isOnlinePayment && (!hasText(status) || status === 'open' || status === 'pending')) {
-    return { color: 'warning', label: t('orders.toCollect') }
+    if (isUnpaidCash(order)) return { color: 'warning', label: t('orders.toCollect') }
+    return detail ? { color: 'neutral', label: t('orders.payment.status.notPaid') } : null
   }
   return {
     color: getPaymentStatusColor(order.payment?.status),
@@ -264,7 +288,7 @@ export const paymentChip = (
 
 /** Whether staff can still mark the order as paid. */
 export const canMarkAsPaid = (order: Order): boolean =>
-  paymentStatusOf(order) !== 'paid' && order.status !== 'CANCELLED'
+  paymentStatusOf(order) !== 'paid' && !isLost(order)
 
 /** What a cash customer pays with and the change to bring, in euros; null when they did not say. */
 export const cashDetails = (order: Order): { given: number; change: number } | null => {
@@ -527,6 +551,7 @@ const isReopenRefusal = (error: unknown): boolean =>
 export const updateOrderErrorKey = (
   error: unknown,
   context: { currentStatus?: OrderStatus; targetStatus?: OrderStatus } = {},
+  fallback = 'orders.errors.updateFailed',
 ): string => {
   const codes = gqlErrorCodes(error)
   for (const code of codes) {
@@ -538,5 +563,5 @@ export const updateOrderErrorKey = (
     context.targetStatus !== undefined &&
     context.targetStatus !== 'CANCELLED'
   if (reopening && isReopenRefusal(error)) return 'orders.errors.refundedNotReopenable'
-  return 'orders.errors.updateFailed'
+  return fallback
 }

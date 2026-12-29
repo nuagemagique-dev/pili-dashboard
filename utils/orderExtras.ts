@@ -20,9 +20,15 @@ const sauceOf = (extras: Map<string, string[]>): string => {
   return picked !== undefined && SAUCES.includes(picked) ? picked : 'none'
 }
 
+const CONDIMENTS = ['wasabi', 'ginger', 'sauce', 'sauces']
+
 /**
- * What goes in the bag with the order, as on the handheld: chopsticks, wasabi and ginger (yes or no), the sauce, then
- * anything else the shop sent. Empty when the customer was not asked.
+ * What goes in the bag with the order, as on the handheld (OrderExtras.kt: change both together). An order only holds
+ * what the customer ticked:
+ *  - every shop asks about chopsticks, so that line is always there, "no" included;
+ *  - wasabi, ginger and sauce belong together: one of them says the customer was asked about all three. Without any,
+ *    nothing goes in the bag, and nothing is said about them (the shop may not offer them);
+ *  - cutlery and anything else show when they were ticked.
  */
 export const orderExtraRows = (order: Pick<Order, 'orderExtra'>, t: Translate): ExtraRow[] => {
   const extras = new Map(
@@ -30,24 +36,28 @@ export const orderExtraRows = (order: Pick<Order, 'orderExtra'>, t: Translate): 
       hasText(name) ? [[name, options ?? []] as [string, string[]]] : [],
     ),
   )
-  if (extras.size === 0) return []
+  const askedCondiments = CONDIMENTS.some((name) => extras.has(name))
   const sauce = sauceOf(extras)
-  const known = ['chopsticks', 'wasabi', 'ginger']
+  const yesOrNo = askedCondiments ? ['chopsticks', 'wasabi', 'ginger'] : ['chopsticks']
   return [
-    ...known.map((name) => ({
+    ...yesOrNo.map((name) => ({
       label: t(`orders.extras.${name}`),
       value: t(extras.has(name) ? 'orders.extras.yes' : 'orders.extras.no'),
       wanted: extras.has(name),
     })),
-    {
-      label: t('orders.extras.sauce'),
-      value: t(`orders.extras.sauces.${sauce}`),
-      wanted: sauce !== 'none',
-    },
+    ...(askedCondiments
+      ? [
+          {
+            label: t('orders.extras.sauce'),
+            value: t(`orders.extras.sauces.${sauce}`),
+            wanted: sauce !== 'none',
+          },
+        ]
+      : []),
     ...[...extras]
-      .filter(([name]) => ![...known, 'sauce', 'sauces'].includes(name))
+      .filter(([name]) => !['chopsticks', ...CONDIMENTS].includes(name))
       .map(([name, options]) => ({
-        label: name,
+        label: name === 'cutlery' ? t('orders.extras.cutlery') : name,
         value: options.length ? options.join(', ') : t('orders.extras.yes'),
         wanted: true,
       })),

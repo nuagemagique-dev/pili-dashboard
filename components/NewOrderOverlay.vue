@@ -150,7 +150,13 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CancellationReason, Order } from '~/types'
 import { formatPrice, formatTimeOnly } from '~/utils/utils'
-import { formatDistance, itemNames, itemOptions, requestedReadyTime } from '~/utils/orders'
+import {
+  formatDistance,
+  itemNames,
+  itemOptions,
+  receivedAt,
+  requestedReadyTime,
+} from '~/utils/orders'
 import { acceptCountdown, acceptancePresets, defaultAcceptance } from '~/utils/readyTime'
 
 /**
@@ -176,7 +182,7 @@ onMounted(() => {
 onUnmounted(() => {
   clearInterval(timer)
 })
-const countdown = computed(() => acceptCountdown(order.createdAt, now.value))
+const countdown = computed(() => acceptCountdown(receivedAt(order), now.value))
 
 const articles = computed(() => order.items.reduce((sum, item) => sum + item.quantity, 0))
 const distance = computed(() => formatDistance(order, locale.value))

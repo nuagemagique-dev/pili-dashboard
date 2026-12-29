@@ -223,7 +223,12 @@ export function orderOf(seed: OrderSeed): Json {
       lastName: rest.join(' '),
       phoneNumber: '+32470123456',
     },
-    payment: { status: seed.paid === true ? 'paid' : 'open' },
+    payment: {
+      status: seed.paid === true ? 'paid' : 'open',
+      paidAt: seed.paid === true ? minutesAgo(seed.minutesAgo) : null,
+      amount: total + (seed.type === 'DELIVERY' ? 2.5 : 0),
+      amountRefunded: 0,
+    },
     items,
   }
 }

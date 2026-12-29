@@ -49,3 +49,11 @@ describe('coupon form: app only', () => {
     expect(form.isActive).toBe(true)
   })
 })
+
+it('says that a new coupon without a code gets one', async () => {
+  const props = { modelValue: defaultCouponForm(), discountTypeOptions: [], validationError: '' }
+  const wrapper = await mountSuspended(CouponForm, { props })
+  expect(wrapper.find('[placeholder="coupons.codeAutomatic"]').exists()).toBe(true)
+  await wrapper.setProps({ editing: true })
+  expect(wrapper.find('[placeholder="coupons.codeAutomatic"]').exists()).toBe(false)
+})

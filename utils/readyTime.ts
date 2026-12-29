@@ -45,8 +45,8 @@ export interface AcceptCountdown {
   dimmed: boolean
 }
 
-export const acceptCountdown = (createdAt: string, now: Date): AcceptCountdown => {
-  const elapsed = Math.floor((now.getTime() - new Date(createdAt).getTime()) / 1000)
+export const acceptCountdown = (receivedAt: string, now: Date): AcceptCountdown => {
+  const elapsed = Math.floor((now.getTime() - new Date(receivedAt).getTime()) / 1000)
   const left = Math.max(0, ACCEPT_WINDOW_S - elapsed)
   return {
     text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`,

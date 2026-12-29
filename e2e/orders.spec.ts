@@ -57,6 +57,34 @@ test.describe('orders board (desktop)', () => {
     await expect(overlay(page).getByText('Emma Live')).toBeVisible()
   })
 
+  test('a paid delivery that fails: staff choose to refund the customer', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    await mock.waitForSubscription('orderCreated')
+    await mock.newOrder({
+      id: 'order-out',
+      status: 'OUT_FOR_DELIVERY',
+      type: 'DELIVERY',
+      customer: 'Emma Live',
+      minutesAgo: 30,
+      online: true,
+      paid: true,
+      lines: [{ product: 'prod-cola', quantity: 1 }],
+    })
+    const slideover = await openCard(page, 'OUT_FOR_DELIVERY', 'Emma Live')
+    await slideover.getByText(message('orders.otherActions')).click()
+    await slideover.getByRole('button', { name: message('orders.status.failed') }).click()
+    await slideover.getByRole('button', { name: message('common.save') }).click()
+
+    await page.getByTestId('refund-confirm').click()
+    await expect(page.getByTestId('refund-confirm')).toHaveCount(0)
+    expect((await mock.operations('refundOrder')).map(({ args }) => args)).toEqual([
+      { id: 'order-out' },
+    ])
+    await expect(page.getByTestId('order-refund')).toHaveCount(0)
+  })
+
   test('a new order takes over the screen and is accepted with the time picked', async ({
     authenticatedPage: page,
     mock,
