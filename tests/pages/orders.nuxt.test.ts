@@ -131,6 +131,97 @@ describe('orders page', () => {
   })
 })
 
+describe('orders page: the order tracking of the handheld', () => {
+  let mounted: { unmount: () => void } | undefined
+  afterEach(() => mounted?.unmount())
+  const mountBoard = async () => {
+    const wrapper = await mountSuspended((await import('~/pages/orders.vue')).default)
+    mounted = wrapper
+    await settle()
+    return wrapper
+  }
+  const overlay = () => bodySelector('[data-testid="new-order-overlay"]')
+  const press = async (text: string) => {
+    bodyButton(text)!.click()
+    await settle()
+  }
+  const inputs = () =>
+    gqlFetch.mock.calls.flatMap(([, options]) => options?.variables?.input ?? []) as unknown[]
+  const echo = () => {
+    gqlFetch.mockImplementation((_query, options) =>
+      Promise.resolve({
+        updateOrder: { id: options?.variables?.id, ...options?.variables?.input },
+      }),
+    )
+  }
+
+  it('a waiting order takes over the screen, and accepting it sends the time picked', async () => {
+    await mountBoard()
+    expect(overlay()!.textContent).toContain('Fresh Customer')
+    echo()
+    await press('orders.overlay.accept')
+    expect(inputs()).toEqual([
+      { status: 'PREPARING', estimatedReadyTime: '2026-10-04T12:30:00.000Z' },
+    ])
+    expect(overlay()).toBeNull()
+  })
+
+  it('refusing it cancels it with the reason', async () => {
+    // Another order than the one accepted above: the board remembers who was answered.
+    gql.orders = [makeOrder({ id: 'o-refused', status: 'PENDING' })]
+    await mountBoard()
+    echo()
+    await press('orders.overlay.reject')
+    await press('orders.cancelReason.out_of_stock')
+    await press('orders.overlay.reject')
+    expect(inputs()).toEqual([{ status: 'CANCELLED', cancellationReason: 'OUT_OF_STOCK' }])
+  })
+
+  it('its details open the order; the next new order waits until they are closed', async () => {
+    gql.orders = [
+      makeOrder({ id: 'o-1', displayCustomerName: 'First Customer', createdAt: ago(5) }),
+      makeOrder({ id: 'o-2', displayCustomerName: 'Second Customer', createdAt: ago(1) }),
+    ]
+    const wrapper = await mountBoard()
+    expect(overlay()!.textContent).toContain('First Customer')
+    expect(wrapper.findAll('[data-testid="unseen-dot"]')).toHaveLength(2)
+    await press('orders.orderDetails')
+    expect(overlay()).toBeNull()
+    expect(bodyText()).toContain('orders.preferredTime')
+    expect(wrapper.findAll('[data-testid="unseen-dot"]')).toHaveLength(1)
+  })
+
+  it('the buttons of a kanban card add 5 minutes or move the order on, without opening it', async () => {
+    gql.orders = [
+      makeOrder({
+        id: 'o-1',
+        type: 'DELIVERY',
+        status: 'PREPARING',
+        estimatedReadyTime: '2026-10-04T12:20:00.000Z',
+        orderNote: 'No sesame',
+      }),
+    ]
+    const wrapper = await mountBoard()
+    const card = wrapper.get('[data-column-key="PREPARING"]')
+    expect(card.find('[aria-label="orders.customerNote"]').exists()).toBe(true)
+    echo()
+    const click = async (text: string) => {
+      await card
+        .findAll('button')
+        .find((b) => b.text().includes(text))!
+        .trigger('click')
+      await settle()
+    }
+    await click('+5')
+    await click('orders.nextAction.')
+    expect(inputs()).toEqual([
+      { estimatedReadyTime: '2026-10-04T12:25:00.000Z' },
+      { status: 'OUT_FOR_DELIVERY' },
+    ])
+    expect(bodyText()).not.toContain('orders.preferredTime')
+  })
+})
+
 describe('orders page: HubRise', () => {
   const available = () => {
     api.answer('HubriseStatus', { hubriseStatus: makeStatus() })

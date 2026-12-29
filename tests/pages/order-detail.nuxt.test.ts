@@ -157,6 +157,30 @@ describe('order page: what the staff needs to serve and collect', () => {
     expect(wrapper.find('[data-testid="cash-details"]').exists()).toBe(true)
   })
 
+  it('shows what goes in the bag, and saves 5 minutes more at once', async () => {
+    const wrapper = await mountDetail(
+      makeOrder({
+        id: 'o-1',
+        status: 'PREPARING',
+        estimatedReadyTime: '2026-10-04T12:20:00.000Z',
+        orderExtra: [{ name: 'chopsticks', options: null }],
+      }),
+    )
+    expect(wrapper.get('[data-testid="order-extras"]').text()).toContain('orders.extras.chopsticks')
+    gqlFetch.mockResolvedValue({
+      updateOrder: { id: 'o-1', estimatedReadyTime: '2026-10-04T12:25:00.000Z' },
+    })
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('+5'))!
+      .trigger('click')
+    await settle()
+    expect(gqlFetch.mock.calls.at(-1)![1].variables.input).toEqual({
+      estimatedReadyTime: '2026-10-04T12:25:00.000Z',
+    })
+    expect(wrapper.get('[data-testid="ready-at"]').text()).toBe('14:25')
+  })
+
   it('asks why before an order is cancelled', async () => {
     const wrapper = await mountDetail(makeOrder({ id: 'o-1', status: 'PENDING' }))
     const button = (text: string) =>

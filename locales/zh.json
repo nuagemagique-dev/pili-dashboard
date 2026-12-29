@@ -18,7 +18,9 @@
     "loadMore": "加载更多",
     "back": "返回",
     "filters": "筛选",
-    "done": "完成"
+    "done": "完成",
+    "undo": "撤销",
+    "edit": "修改"
   },
   "products": {
     "search": "搜索产品",
@@ -135,7 +137,6 @@
     "items": "商品",
     "timeManagement": "时间管理",
     "currentEstimate": "当前估计",
-    "newEstimate": "新估计",
     "minutes": "分钟",
     "createdAt": "创建时间",
     "preferredTime": "首选时间",
@@ -315,7 +316,31 @@
       "delivery_area": "配送范围",
       "duplicate": "重复订单",
       "other": "其他"
-    }
+    },
+    "readyIn": "准备时间（分钟）",
+    "newReadyTime": "新预计时间：{time}",
+    "overlay": {
+      "title": "新订单",
+      "description": "接受或拒绝此订单",
+      "toAccept": "内接单",
+      "accept": "接受",
+      "reject": "拒绝"
+    },
+    "extras": {
+      "chopsticks": "筷子",
+      "wasabi": "芥末",
+      "ginger": "姜",
+      "sauce": "酱料",
+      "yes": "是",
+      "no": "否",
+      "sauces": {
+        "none": "无酱料",
+        "sweet": "甜",
+        "salty": "咸",
+        "both": "两者皆有"
+      }
+    },
+    "readyAt": "完成时间"
   },
   "orderHistory": {
     "title": "订单历史",

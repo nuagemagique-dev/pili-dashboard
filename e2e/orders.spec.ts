@@ -13,10 +13,21 @@ const openCard = async (page: Page, key: string, customer: string): Promise<Loca
   return slideover
 }
 
+const overlay = (page: Page): Locator => page.getByTestId('new-order-overlay')
+
 test.describe('orders board (desktop)', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
     await page.goto('/fr/orders')
     await expect(column(page, 'NEW').getByText('Alice Martin')).toBeVisible()
+    // The two orders still to accept take over the screen in turn: looking at one puts it away.
+    for (let waiting = 2; waiting > 0; waiting -= 1) {
+      await overlay(page)
+        .getByRole('button', { name: message('orders.orderDetails') })
+        .click()
+      await expect(overlay(page)).toHaveCount(0)
+      await page.keyboard.press('Escape')
+    }
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test('every order is in the column of its status', async ({ authenticatedPage: page }) => {
@@ -43,6 +54,49 @@ test.describe('orders board (desktop)', () => {
       lines: [{ product: 'prod-cola', quantity: 1 }],
     })
     await expect(column(page, 'NEW').getByText('Emma Live')).toBeVisible()
+    await expect(overlay(page).getByText('Emma Live')).toBeVisible()
+  })
+
+  test('a new order takes over the screen and is accepted with the time picked', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    await mock.waitForSubscription('orderCreated')
+    await mock.newOrder({
+      id: 'order-live',
+      status: 'PENDING',
+      type: 'PICKUP',
+      customer: 'Emma Live',
+      minutesAgo: 0,
+      lines: [{ product: 'prod-cola', quantity: 1 }],
+    })
+    await overlay(page).getByRole('radio', { name: '50' }).click()
+    const before = Date.now()
+    await overlay(page)
+      .getByRole('button', { name: message('orders.overlay.accept') })
+      .click()
+
+    await expect(overlay(page)).toHaveCount(0)
+    await expect(column(page, 'PREPARING').getByText('Emma Live')).toBeVisible()
+    // The card moves before the server answers.
+    await expect.poll(async () => (await mock.operations('updateOrder')).length).toBe(1)
+    const [call] = await mock.operations('updateOrder')
+    expect(call?.args).toMatchObject({ id: 'order-live', input: { status: 'PREPARING' } })
+    const { estimatedReadyTime } = call!.args.input as { estimatedReadyTime: string }
+    const minutes = (Date.parse(estimatedReadyTime) - before) / 60_000
+    expect(minutes).toBeGreaterThan(48.9)
+    expect(minutes).toBeLessThan(50.5)
+  })
+
+  test('a card adds 5 minutes to the order, and the toast takes them back', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    await column(page, 'PREPARING').getByRole('button', { name: '+5 min' }).click()
+    await page.getByRole('button', { name: message('common.undo'), exact: true }).click()
+
+    await expect.poll(async () => (await mock.operations('updateOrder')).length).toBe(2)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test('the slideover shows the items, the total and the payment of the order', async ({

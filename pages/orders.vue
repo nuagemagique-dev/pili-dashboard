@@ -118,8 +118,11 @@
         <div
           v-for="order in mobileCards"
           :key="order.id"
-          class="bg-elevated border rounded-[14px] overflow-hidden"
-          :class="isLateOrder(order) ? 'border-error' : 'border-default'"
+          class="bg-elevated border border-l-4 rounded-[14px] overflow-hidden"
+          :class="[
+            isLateOrder(order) ? 'border-error' : 'border-default',
+            URGENCY_EDGE[urgencyOf(order, now)],
+          ]"
         >
           <button
             type="button"
@@ -130,6 +133,12 @@
               <span class="flex-1 min-w-0 text-[17px] font-bold truncate">{{
                 order.displayCustomerName
               }}</span>
+              <UIcon
+                v-if="order.orderNote"
+                name="i-lucide-triangle-alert"
+                class="size-4 shrink-0 self-center text-warning"
+                :aria-label="t('orders.customerNote')"
+              />
               <span class="font-mono tabular-nums text-[17px] font-bold">{{
                 formatPrice(order.totalPrice)
               }}</span>
@@ -161,16 +170,26 @@
             </div>
             <span class="text-sm text-muted leading-[1.4]">{{ cardMeta(order) }}</span>
           </button>
-          <button
-            v-if="nextActionOf(order)"
-            type="button"
-            class="w-full h-[52px] border-t border-default bg-accented active:bg-(--pili-pressed) text-[15px] font-bold flex items-center justify-center gap-2 disabled:opacity-60"
-            :disabled="isAdvancing(order.id)"
-            @click="quickAdvanceStatus(order)"
-          >
-            {{ t(`orders.nextAction.${nextActionOf(order)!.toLowerCase()}`) }}
-            <span class="font-mono" aria-hidden="true">&rarr;</span>
-          </button>
+          <div v-if="nextActionOf(order)" class="flex border-t border-default">
+            <button
+              v-if="order.status === 'PREPARING'"
+              type="button"
+              class="h-[52px] px-4 border-r border-default active:bg-(--pili-pressed) font-mono text-sm font-bold disabled:opacity-60"
+              :disabled="isAdvancing(order.id)"
+              @click="addMinutes(order, INCREMENTS[0]!)"
+            >
+              +{{ INCREMENTS[0] }} min
+            </button>
+            <button
+              type="button"
+              class="flex-1 h-[52px] bg-accented active:bg-(--pili-pressed) text-[15px] font-bold flex items-center justify-center gap-2 disabled:opacity-60"
+              :disabled="isAdvancing(order.id)"
+              @click="quickAdvanceStatus(order)"
+            >
+              {{ t(`orders.nextAction.${nextActionOf(order)!.toLowerCase()}`) }}
+              <span class="font-mono" aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
         </div>
 
         <p v-if="!mobileCards.length" class="py-14 px-4 text-center text-[15px] text-muted">
@@ -287,7 +306,8 @@
               :key="order.id"
               :draggable="column.key !== 'COMPLETED' ? 'true' : 'false'"
               :class="[
-                'bg-elevated ring-0 border border-default cursor-pointer hover:border-accented transition-all',
+                'bg-elevated ring-0 border border-l-4 border-default cursor-pointer hover:border-accented transition-all',
+                URGENCY_EDGE[urgencyOf(order, now)],
                 column.key !== 'COMPLETED' ? 'kanban-touch-draggable' : '',
                 draggedOrder?.id === order.id ? 'opacity-40 scale-95' : '',
               ]"
@@ -306,6 +326,17 @@
                   <span class="font-bold text-sm text-highlighted truncate flex-1">{{
                     order.displayCustomerName
                   }}</span>
+                  <UIcon
+                    v-if="order.orderNote"
+                    name="i-lucide-triangle-alert"
+                    class="size-4 shrink-0 text-warning"
+                    :aria-label="t('orders.customerNote')"
+                  />
+                  <span
+                    v-if="isUnseen(order)"
+                    class="size-2 rounded-full shrink-0 bg-warning animate-pulse"
+                    data-testid="unseen-dot"
+                  />
                   <span
                     class="font-bold text-sm text-highlighted shrink-0 font-mono tabular-nums"
                     >{{ formatPrice(order.totalPrice) }}</span
@@ -317,6 +348,11 @@
                   v-if="order.type === 'DELIVERY' && order.displayAddress"
                   class="text-xs text-muted truncate"
                 >
+                  <span
+                    v-if="formatDistance(order, locale)"
+                    class="font-mono tabular-nums font-bold"
+                    >{{ formatDistance(order, locale) }}</span
+                  >
                   {{ order.displayAddress }}
                 </p>
 
@@ -375,15 +411,21 @@
 
                 <!-- Row 3: Estimated time + payment status (only when noteworthy) -->
                 <div
-                  v-if="order.estimatedReadyTime || paymentChip(order)"
+                  v-if="order.estimatedReadyTime || order.preferredReadyTime || paymentChip(order)"
                   class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1.5 border-t border-default"
                 >
                   <span
-                    v-if="order.estimatedReadyTime"
+                    v-if="order.estimatedReadyTime || order.preferredReadyTime"
                     class="text-xs text-muted flex items-center gap-1 font-mono tabular-nums whitespace-nowrap"
                   >
                     <UIcon name="i-lucide-clock" class="size-3" />
-                    {{ formatTimeOnly(order.estimatedReadyTime, locale) }}
+                    {{
+                      movedReadyTime(order, locale) ||
+                      formatTimeOnly(
+                        (order.estimatedReadyTime ?? order.preferredReadyTime)!,
+                        locale,
+                      )
+                    }}
                   </span>
                   <span v-else />
                   <UBadge
@@ -395,6 +437,31 @@
                   >
                     {{ paymentChip(order)!.label }}
                   </UBadge>
+                </div>
+
+                <!-- The next step in one tap (and 5 minutes more), without dragging the card -->
+                <div v-if="nextActionOf(order)" class="flex gap-2" @touchstart.stop @click.stop>
+                  <UButton
+                    v-if="order.status === 'PREPARING'"
+                    size="sm"
+                    color="neutral"
+                    variant="outline"
+                    class="font-mono"
+                    :disabled="isAdvancing(order.id)"
+                    @click="addMinutes(order, INCREMENTS[0]!)"
+                  >
+                    +{{ INCREMENTS[0] }} min
+                  </UButton>
+                  <UButton
+                    size="sm"
+                    color="neutral"
+                    variant="solid"
+                    class="flex-1 justify-center"
+                    :disabled="isAdvancing(order.id)"
+                    @click="quickAdvanceStatus(order)"
+                  >
+                    {{ t(`orders.nextAction.${nextActionOf(order)!.toLowerCase()}`) }}
+                  </UButton>
                 </div>
 
                 <!-- Row 4: where the order stands at HubRise (nothing for an order that never reached it) -->
@@ -417,6 +484,16 @@
         </div>
       </div>
     </div>
+
+    <!-- A new order takes over the screen until someone answers it or opens it -->
+    <NewOrderOverlay
+      v-if="orderToAccept"
+      :key="orderToAccept.id"
+      :order="orderToAccept"
+      @accept="(minutes) => quickAdvanceStatus(orderToAccept!, minutes)"
+      @reject="(reason) => rejectOrder(orderToAccept!, reason)"
+      @details="openOrderDetails(orderToAccept)"
+    />
 
     <!-- Order Details Slideover -->
     <USlideover
@@ -579,6 +656,8 @@
             </div>
           </div>
 
+          <OrderExtras :order="selectedOrder" />
+
           <!-- 5. Customer & Delivery Info + Payment -->
           <div class="space-y-1.5 text-sm">
             <a
@@ -603,6 +682,11 @@
                 <UIcon name="i-lucide-map-pin" class="size-4 shrink-0" />
                 <span class="underline underline-offset-2">{{ selectedOrder.displayAddress }}</span>
               </a>
+              <span
+                v-if="formatDistance(selectedOrder, locale)"
+                class="font-mono tabular-nums text-muted whitespace-nowrap"
+                >{{ formatDistance(selectedOrder, locale) }}</span
+              >
               <UBadge
                 v-if="selectedOrder.isManualAddress && selectedOrder.status === 'PENDING'"
                 color="warning"
@@ -665,48 +749,17 @@
             @cancel="openCancelDialog"
           />
 
-          <!-- 6. Time Management (simplified: buttons only, no slider) -->
-          <div class="border border-default rounded-lg p-3 space-y-3">
-            <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <span class="text-sm text-muted">
-                {{ t('orders.preferredTime') }}:
-                <span class="font-medium text-highlighted font-mono tabular-nums">
-                  {{
-                    selectedOrder.preferredReadyTime
-                      ? formatTimeOnly(selectedOrder.preferredReadyTime, locale)
-                      : t('orders.asap')
-                  }}
-                </span>
-              </span>
-              <span v-if="selectedOrder.estimatedReadyTime" class="text-sm text-muted">
-                {{ t('orders.currentEstimate') }}:
-                <span class="font-bold text-highlighted font-mono tabular-nums">{{
-                  formatTimeOnly(selectedOrder.estimatedReadyTime, locale)
-                }}</span>
-              </span>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <UButton
-                v-for="minutes in [15, 30, 45, 60]"
-                :key="minutes"
-                size="sm"
-                class="font-mono tabular-nums"
-                :variant="sliderDeltaMinutes === minutes ? 'solid' : 'outline'"
-                :color="sliderDeltaMinutes === minutes ? 'secondary' : 'neutral'"
-                @click="sliderDeltaMinutes = sliderDeltaMinutes === minutes ? 0 : minutes"
-              >
-                +{{ minutes }}m
-              </UButton>
-            </div>
-
-            <div v-if="newEstimatedTime" class="text-sm text-center">
-              <span class="text-muted">{{ t('orders.newEstimatedTime') }}: </span>
-              <span class="font-bold text-highlighted text-base font-mono tabular-nums">{{
-                newEstimatedTime
-              }}</span>
-            </div>
-          </div>
+          <!-- 6. Ready time -->
+          <OrderTimePanel
+            :key="selectedOrder.id"
+            v-model:minutes="acceptMinutes"
+            v-model:exact-time="acceptExactTime"
+            :order="selectedOrder"
+            :now="now"
+            :busy="isAdvancing(selectedOrder.id)"
+            @add="(minutes) => addMinutes(selectedOrder!, minutes)"
+            @set="(time) => setReadyTime(selectedOrder!, time)"
+          />
 
           <!-- 7. Other Actions (collapsible) -->
           <details v-if="secondaryStatuses.length" class="group">
@@ -750,7 +803,7 @@
             {{ t('common.cancel') }}
           </UButton>
           <UButton
-            v-if="canSave"
+            v-if="stagedStatus"
             block
             size="lg"
             :color="primaryStatuses.length ? 'neutral' : 'primary'"
@@ -850,6 +903,7 @@ import {
   canDropOnColumn,
   canMarkAsPaid,
   cashDetails,
+  formatDistance,
   oldestLateOrder as findOldestLateOrder,
   staleOrders as findStaleOrders,
   getPaymentIconClass,
@@ -862,8 +916,10 @@ import {
   itemNames,
   itemOptions,
   itemsSubtotalCents,
+  movedReadyTime,
   nextActionOf,
   statusActionLabelKey,
+  urgencyOf,
   hasBreakdown as orderHasBreakdown,
   resolveDrop,
   type KanbanColumnDef,
@@ -874,6 +930,7 @@ import HubriseOrderBadges from '~/components/hubrise/OrderBadges.vue'
 import HubriseOrderPanel from '~/components/hubrise/OrderPanel.vue'
 import { HUBRISE_ORDER_FIELDS, orderDocument } from '~/utils/hubrise'
 import { ORDER_FIELDS } from '~/utils/orderFields'
+import { INCREMENTS } from '~/utils/readyTime'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   brusselsDateISO,
@@ -900,7 +957,11 @@ const slideoverUi = { content: 'min-h-full' }
 // Actions shared with the mobile detail page (pages/orders/[id].vue)
 const {
   selectedOrder,
-  sliderDeltaMinutes,
+  acceptMinutes,
+  acceptExactTime,
+  addMinutes,
+  setReadyTime,
+  rejectOrder,
   stagedStatus,
   isUpdatingPayment,
   statusBusy,
@@ -912,8 +973,6 @@ const {
   secondaryStatuses,
   handleStatusButton,
   selectOrder,
-  newEstimatedTime,
-  canSave,
   quickStatusAdvance,
   quickAdvanceStatus,
   dropOrderStatus,
@@ -933,6 +992,22 @@ const {
 })
 
 const kanbanColumnDefs = KANBAN_COLUMN_DEFS
+
+// Left edge of a card: how pressing the order is
+const URGENCY_EDGE = {
+  neutral: 'border-l-default',
+  success: 'border-l-success',
+  warning: 'border-l-warning',
+  error: 'border-l-error',
+}
+
+// The new order to answer. It waits while staff look at an order (the chime does not), so it never covers what they do.
+const orderToAccept = computed(() =>
+  showOrderDetails.value || showCancelDialog.value || Boolean(route.params.id)
+    ? undefined
+    : ordersStore.unacknowledgedPending[0],
+)
+const isUnseen = (order: Order) => !ordersStore.acknowledgedOrderIds.has(order.id)
 
 // Completed-column filter anchored to Europe/Brussels (UTC slicing would list yesterday's orders just past Brussels midnight).
 const completedFilterDate = ref<string>(brusselsDateISO())
@@ -1352,13 +1427,12 @@ onMounted(() => {
   window.addEventListener('keydown', unlock, { once: false })
 })
 
-// Keep chiming every few seconds as long as any pending order is still
-// Unacknowledged (user hasn't opened it or changed its status).
+// Keep chiming every few seconds until every pending order is accepted or refused: opening it is not an answer.
 const PENDING_CHIME_INTERVAL_MS = 8000
 let pendingChimeTimer: ReturnType<typeof setInterval> | null = null
 
 watch(
-  () => ordersStore.unacknowledgedPendingCount,
+  () => ordersStore.pendingCount,
   (count, prev) => {
     if (count > 0 && !pendingChimeTimer) {
       pendingChimeTimer = setInterval(notificationSound, PENDING_CHIME_INTERVAL_MS)
@@ -1366,11 +1440,8 @@ watch(
       clearInterval(pendingChimeTimer)
       pendingChimeTimer = null
     }
-    // First unacknowledged pending arriving while loop was dormant: ensure one
-    // Immediate tick (notificationSound is already fired by orderCreated watcher
-    // For genuinely new orders; this covers the edge case of a refresh leaving
-    // An unacknowledged pending order behind).
-    if (prev === 0 && count > 0) {
+    // The orderCreated watcher already rings for a live order; this is for one that was waiting when the board opened.
+    if (!prev && count > 0) {
       notificationSound()
     }
   },

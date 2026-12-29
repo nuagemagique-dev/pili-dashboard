@@ -18,7 +18,9 @@
     "loadMore": "Meer laden",
     "back": "Terug",
     "filters": "Filters",
-    "done": "Klaar"
+    "done": "Klaar",
+    "undo": "Ongedaan maken",
+    "edit": "Wijzigen"
   },
   "products": {
     "search": "Producten zoeken",
@@ -135,7 +137,6 @@
     "items": "Artikelen",
     "timeManagement": "Tijdbeheer",
     "currentEstimate": "Huidige schatting",
-    "newEstimate": "Nieuwe schatting",
     "minutes": "minuten",
     "createdAt": "Aangemaakt op",
     "preferredTime": "Gewenste tijd",
@@ -315,7 +316,31 @@
       "delivery_area": "Leveringszone",
       "duplicate": "Dubbele bestelling",
       "other": "Andere"
-    }
+    },
+    "readyIn": "Klaar in (min)",
+    "newReadyTime": "Nieuwe schatting: {time}",
+    "overlay": {
+      "title": "Nieuwe bestelling",
+      "description": "Accepteer of weiger deze bestelling",
+      "toAccept": "om te accepteren",
+      "accept": "Accepteren",
+      "reject": "Weigeren"
+    },
+    "extras": {
+      "chopsticks": "Eetstokjes",
+      "wasabi": "Wasabi",
+      "ginger": "Gember",
+      "sauce": "Saus",
+      "yes": "Ja",
+      "no": "Nee",
+      "sauces": {
+        "none": "Geen saus",
+        "sweet": "Zoet",
+        "salty": "Zout",
+        "both": "Beide"
+      }
+    },
+    "readyAt": "Klaar om"
   },
   "orderHistory": {
     "title": "Bestelgeschiedenis",

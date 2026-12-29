@@ -98,6 +98,9 @@
             </PiliChip>
           </span>
           <span class="text-xs text-muted truncate">{{ order.displayAddress }}</span>
+          <span v-if="formatDistance(order, locale)" class="font-mono text-xs text-muted">{{
+            formatDistance(order, locale)
+          }}</span>
         </a>
       </div>
 
@@ -180,6 +183,9 @@
         </div>
       </div>
 
+      <!-- 5b. Chopsticks, wasabi, ginger, sauce -->
+      <OrderExtras :order="order" />
+
       <!-- 6. Payment -->
       <div
         class="min-h-[60px] py-2.5 pr-2.5 pl-3.5 rounded-[14px] bg-elevated border border-default flex items-center gap-2.5 flex-wrap"
@@ -217,35 +223,15 @@
       </div>
 
       <!-- 7. Time -->
-      <div class="p-3.5 rounded-[14px] bg-elevated border border-default flex flex-col gap-3">
-        <div class="grid grid-cols-2 gap-2">
-          <div class="flex flex-col gap-0.5">
-            <span class="text-xs text-muted">{{ t('orders.preferredTime') }}</span>
-            <span class="font-mono tabular-nums text-[17px] font-bold">
-              {{
-                order.preferredReadyTime
-                  ? formatTimeOnly(order.preferredReadyTime, locale)
-                  : t('orders.asap')
-              }}
-            </span>
-          </div>
-          <div class="flex flex-col gap-0.5">
-            <span class="text-xs text-muted">{{
-              estimateChanged ? t('orders.newEstimate') : t('orders.currentEstimate')
-            }}</span>
-            <span class="font-mono tabular-nums text-[17px] font-bold">{{ estimateShown }}</span>
-          </div>
-        </div>
-        <PiliSegmented
-          v-model="deltaModel"
-          :options="deltaOptions"
-          :height="48"
-          surface="ardoise"
-          mono
-          deselectable
-          :label="t('orders.timeManagement')"
-        />
-      </div>
+      <OrderTimePanel
+        v-model:minutes="acceptMinutes"
+        v-model:exact-time="acceptExactTime"
+        :order="order"
+        :now="now"
+        :busy="isAdvancing(order.id)"
+        @add="(minutes) => addMinutes(order!, minutes)"
+        @set="(time) => setReadyTime(order!, time)"
+      />
 
       <!-- 8. Cancel -->
       <button
@@ -301,24 +287,14 @@
     </PiliBottomSheet>
 
     <!-- Action bar (last child: sticks above the safe area, the tab bar is hidden here) -->
-    <PiliStickyBar v-if="order && (hasDelta || primaryStatuses.length)">
+    <PiliStickyBar v-if="order && primaryStatuses.length">
       <div class="flex gap-2">
-        <button
-          v-if="hasDelta"
-          type="button"
-          class="flex-1 h-14 rounded-xl bg-inverted text-inverted flex flex-col items-center justify-center leading-[1.2] text-[15px] font-bold disabled:opacity-60"
-          :disabled="statusBusy"
-          @click="saveTime"
-        >
-          <span>{{ t('common.save') }}</span>
-          <span class="font-mono tabular-nums text-[13px]">{{ newEstimatedTime }}</span>
-        </button>
-        <template v-for="(status, idx) in barStatuses" :key="status">
+        <template v-for="(status, idx) in primaryStatuses" :key="status">
           <button
             type="button"
             class="h-14 rounded-xl text-base font-bold active:scale-[0.97] transition-transform disabled:opacity-60"
             :class="
-              idx === barStatuses.length - 1
+              idx === primaryStatuses.length - 1
                 ? 'flex-[2] bg-primary text-inverted'
                 : 'flex-1 bg-accented text-default'
             "
@@ -326,7 +302,7 @@
             @click="quickStatusAdvance(status)"
           >
             {{
-              idx === barStatuses.length - 1
+              idx === primaryStatuses.length - 1
                 ? t(statusActionLabelKey(order.status, status))
                 : t(`orders.nextAction.${status.toLowerCase()}`)
             }}
@@ -338,7 +314,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Order, OrderStatus } from '~/types'
+import type { Order } from '~/types'
 import HubriseOrderPanel from '~/components/hubrise/OrderPanel.vue'
 import { ORDER_BY_ID_QUERY, useOrderActions } from '~/composables/useOrderActions'
 import { orderDocument } from '~/utils/hubrise'
@@ -349,6 +325,7 @@ import {
   ORDER_STATUS_CHIP_TONE,
   canMarkAsPaid,
   cashDetails,
+  formatDistance,
   getTimeSince,
   hoursWaited,
   isActiveStatus,
@@ -366,7 +343,6 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const localePath = useLocalePath()
-const toast = useToast()
 const isMobile = useIsMobile()
 const ordersStore = useOrdersStore()
 const { $gqlFetch } = useNuxtApp()
@@ -389,23 +365,20 @@ const goBack = () => {
   }
 }
 
-// A delta the operator picked (the PENDING default of +30 does not count)
-const deltaTouched = ref(false)
-
 const {
   selectedOrder,
-  sliderDeltaMinutes,
-  initialSliderValue,
+  acceptMinutes,
+  acceptExactTime,
+  addMinutes,
+  setReadyTime,
+  isAdvancing,
   isUpdatingPayment,
   isCancelling,
   statusBusy,
   primaryStatuses,
   secondaryStatuses,
   selectOrder,
-  initTime,
-  newEstimatedTime,
   quickStatusAdvance,
-  updateOrder,
   markAsPaid,
   showCancelDialog,
   cancelDelay,
@@ -414,18 +387,7 @@ const {
   openCancelDialog,
   confirmCancellation,
   cancelCancellation,
-} = useOrderActions({
-  onDone: (kind) => {
-    if (kind === 'save') {
-      // Stay on the page: the store now holds the saved estimate
-      deltaTouched.value = false
-      if (selectedOrder.value) initTime(selectedOrder.value)
-      toast.add({ title: t('orders.estimateSaved'), color: 'success' })
-      return
-    }
-    goBack()
-  },
-})
+} = useOrderActions({ onDone: () => goBack() })
 
 // Order: from the store, or fetched once when the page is reloaded directly
 const order = computed<Order | null>(
@@ -459,7 +421,6 @@ watch(
   () => order.value?.id,
   (id) => {
     if (id && order.value) {
-      deltaTouched.value = false
       selectOrder(order.value)
       loading.value = false
     }
@@ -506,36 +467,6 @@ const paymentLabel = computed(() =>
   t(
     `orders.payment.status.${isPaid.value ? 'paid' : paymentStatus.value === 'failed' ? 'failed' : 'notPaid'}`,
   ),
-)
-
-// Time
-const DELTAS = [15, 30, 45, 60]
-const deltaOptions = DELTAS.map((m) => ({ value: m, label: `+${m}` }))
-const deltaModel = computed<number | null>({
-  get: () => (DELTAS.includes(sliderDeltaMinutes.value) ? sliderDeltaMinutes.value : null),
-  set: (value) => {
-    deltaTouched.value = true
-    sliderDeltaMinutes.value = value ?? 0
-  },
-})
-
-const estimateChanged = computed(() => sliderDeltaMinutes.value !== initialSliderValue.value)
-const estimateShown = computed(() => {
-  // Before the order is accepted, the time it will be accepted with.
-  if ((estimateChanged.value || order.value?.status === 'PENDING') && newEstimatedTime.value)
-    return newEstimatedTime.value
-  return order.value?.estimatedReadyTime
-    ? formatTimeOnly(order.value.estimatedReadyTime, locale.value)
-    : '-'
-})
-
-const hasDelta = computed(() => deltaTouched.value && estimateChanged.value)
-
-const saveTime = () => updateOrder()
-
-// With a delta, only the main next step is offered next to Save
-const barStatuses = computed<OrderStatus[]>(() =>
-  hasDelta.value ? primaryStatuses.value.slice(-1) : primaryStatuses.value,
 )
 
 const onCancelSheet = (open: boolean) => {

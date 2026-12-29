@@ -105,14 +105,14 @@ describe('formatDate', () => {
 })
 
 describe('formatTimeOnly', () => {
-  const iso = new Date(2026, 9, 4, 9, 7).toISOString()
+  const iso = '2026-10-04T07:07:00.000Z'
 
-  it('shows hours and minutes on a 24-hour clock', () => {
+  it('shows hours and minutes on a 24-hour clock, the one in Brussels', () => {
     expect(formatTimeOnly(iso)).toBe('09:07')
     expect(formatTimeOnly(iso, 'en')).toBe('09:07')
     expect(formatTimeOnly(iso, 'zh')).toBe('09:07')
     expect(formatTimeOnly(iso, 'nl')).toBe('09:07')
-    expect(formatTimeOnly(new Date(2026, 9, 5, 0, 0).toISOString())).toBe('00:00')
+    expect(formatTimeOnly('2026-10-04T22:00:00.000Z')).toBe('00:00')
   })
 
   describe('with unusable input', () => {

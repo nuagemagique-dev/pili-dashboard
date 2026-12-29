@@ -13,6 +13,13 @@ const card = (page: Page, customer: string) =>
 test.describe('orders (phone)', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
     await page.goto('/fr/orders')
+    // The two orders still to accept take over the screen in turn: looking at one puts it away.
+    const overlay = page.getByTestId('new-order-overlay')
+    for (let waiting = 2; waiting > 0; waiting -= 1) {
+      await overlay.getByRole('button', { name: message('orders.orderDetails') }).click()
+      await expect(page).toHaveURL(/\/fr\/orders\/order-pending/u)
+      await page.goBack()
+    }
     await expect(card(page, 'Alice Martin')).toBeVisible()
   })
 
@@ -99,10 +106,11 @@ test.describe('orders (phone)', () => {
     await card(page, 'Chloe Lambert').click()
     await expect(page).toHaveURL(/\/fr\/orders\/order-preparing$/u)
 
-    await page.getByRole('radio', { name: '+30' }).click()
-    await page.getByRole('button', { name: new RegExp(message('common.save'), 'u') }).click()
+    await page.getByRole('button', { name: '+15 min' }).click()
 
-    await expect(page.getByText(message('orders.estimateSaved'), { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: message('common.undo'), exact: true }),
+    ).toBeVisible()
     await expect(page).toHaveURL(/\/fr\/orders\/order-preparing$/u)
     const [call] = await mock.operations('updateOrder')
     expect(call?.args).toMatchObject({ id: 'order-preparing' })

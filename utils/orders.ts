@@ -26,7 +26,8 @@ export const getAllowedStatuses = (
       allowed = ['PREPARING']
       break
     case 'PREPARING':
-      allowed = ['AWAITING_PICK_UP']
+      // A delivery leaves with the courier as soon as it is ready, as on the handheld.
+      allowed = [deliveryOption === 'DELIVERY' ? 'OUT_FOR_DELIVERY' : 'AWAITING_PICK_UP']
       break
     case 'AWAITING_PICK_UP':
       if (deliveryOption === 'DELIVERY') {
@@ -68,6 +69,10 @@ export const ORDER_STATUS_CHIP_TONE: Record<
 
 export const isActiveStatus = (status: OrderStatus): boolean =>
   ['PENDING', 'PREPARING'].includes(status)
+
+/** Nothing left to do for the kitchen or the courier. */
+export const isClosedStatus = (status: OrderStatus): boolean =>
+  ['DELIVERED', 'PICKED_UP', 'CANCELLED', 'FAILED'].includes(status)
 
 /** The status the one-tap "next" button moves an order to (the first allowed one that is not cancel / failed). */
 export const nextActionOf = (order: Order): OrderStatus | undefined =>
@@ -177,6 +182,33 @@ export const oldestLateOrder = (orders: Order[], now: Date | number): Order | nu
 export const hoursWaited = (order: Order, now: Date | number): number =>
   Math.floor((timeOf(now) - waitingSince(order)) / 3_600_000)
 
+/** Minutes a new order may wait before its card turns amber, then red. */
+const PENDING_WARNING_MIN = 5
+const PENDING_ERROR_MIN = 8
+/** Minutes before the ready time from which a card is amber. */
+const DEADLINE_WARNING_MIN = 5
+
+/** How pressing an order is (the left edge of its card): a new order by its wait, an accepted one by its ready time. */
+export const urgencyOf = (
+  order: Order,
+  now: Date | number,
+): 'neutral' | 'success' | 'warning' | 'error' => {
+  if (isClosedStatus(order.status)) return 'neutral'
+  const minutes = (ms: number) => Math.floor(ms / MINUTE_MS)
+  if (order.status === 'PENDING') {
+    const waited = minutes(timeOf(now) - new Date(order.createdAt).getTime())
+    return waited >= PENDING_ERROR_MIN
+      ? 'error'
+      : waited >= PENDING_WARNING_MIN
+        ? 'warning'
+        : 'success'
+  }
+  const readyAt = order.estimatedReadyTime ?? order.preferredReadyTime
+  if (!hasText(readyAt)) return 'success'
+  const left = minutes(new Date(readyAt).getTime() - timeOf(now))
+  return left < 0 ? 'error' : left < DEADLINE_WARNING_MIN ? 'warning' : 'success'
+}
+
 // ─── Payment ────────────────────────────────────────────────────────────────────
 
 const paymentStatusOf = (order: Order): string | undefined => order.payment?.status?.toLowerCase()
@@ -280,20 +312,49 @@ export const hasBreakdown = (
 
 // ─── Mobile card ────────────────────────────────────────────────────────────────
 
-/** Second line of a mobile order card: "3 articles · prête vers 19:30 · Rue Saint-Gilles 12". */
+/** "1,8 km" from the restaurant, for a delivery whose distance is known; '' otherwise. */
+export const formatDistance = (order: Order, locale: string): string => {
+  const meters = order.address?.distance ?? 0
+  if (order.type !== 'DELIVERY' || meters <= 0) return ''
+  return new Intl.NumberFormat(locale === 'fr' || locale === 'nl' ? `${locale}-BE` : locale, {
+    style: 'unit',
+    unit: 'kilometer',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(meters / 1000)
+}
+
+/** "19:00 → 19:30": the time asked for and the estimate, when they differ; '' otherwise. */
+export const movedReadyTime = (order: Order, locale: string): string => {
+  if (!hasText(order.preferredReadyTime) || !hasText(order.estimatedReadyTime)) return ''
+  const wanted = formatTimeOnly(order.preferredReadyTime, locale)
+  const estimated = formatTimeOnly(order.estimatedReadyTime, locale)
+  return wanted === estimated ? '' : `${wanted} → ${estimated}`
+}
+
+/** Second line of a mobile order card: "3 articles · prête vers 19:30 · Rue Saint-Gilles 12 · 1,8 km · Cash". */
 export const cardMeta = (order: Order, t: Translate, locale: string): string => {
-  const readyAt = hasText(order.estimatedReadyTime)
-    ? t('orders.readyAround', { time: formatTimeOnly(order.estimatedReadyTime, locale) })
-    : hasText(order.preferredReadyTime)
-      ? t('orders.wantedAt', { time: formatTimeOnly(order.preferredReadyTime, locale) })
-      : ''
+  const moved = movedReadyTime(order, locale)
+  const readyAt =
+    moved ||
+    (hasText(order.estimatedReadyTime)
+      ? t('orders.readyAround', { time: formatTimeOnly(order.estimatedReadyTime, locale) })
+      : hasText(order.preferredReadyTime)
+        ? t('orders.wantedAt', { time: formatTimeOnly(order.preferredReadyTime, locale) })
+        : '')
   const street =
     order.type === 'DELIVERY'
       ? order.address
         ? `${order.address.streetName} ${order.address.houseNumber}`.trim()
         : (order.displayAddress ?? '').replace(/,[\s\S]*$/u, '')
       : ''
-  return [t('orders.articles', { count: order.items.length }, order.items.length), readyAt, street]
+  return [
+    t('orders.articles', { count: order.items.length }, order.items.length),
+    readyAt,
+    street,
+    formatDistance(order, locale),
+    t(order.isOnlinePayment ? 'orders.paymentMethod.online' : 'orders.paymentMethod.cash'),
+  ]
     .filter(Boolean)
     .join(' · ')
 }
@@ -324,7 +385,7 @@ export const KANBAN_COLUMN_DEFS: KanbanColumnDef[] = [
   },
   {
     key: 'COMPLETED',
-    statuses: ['DELIVERED', 'PICKED_UP', 'CANCELLED'],
+    statuses: ['DELIVERED', 'PICKED_UP', 'CANCELLED', 'FAILED'],
     dropStatus: 'DELIVERED',
     icon: 'i-lucide-circle-check-big',
   },
@@ -390,7 +451,7 @@ export const MOBILE_TABS: { key: MobileTab; statuses: OrderStatus[] }[] = [
   { key: 'new', statuses: ['PENDING'] },
   { key: 'kitchen', statuses: ['PREPARING'] },
   { key: 'out', statuses: ['AWAITING_PICK_UP', 'OUT_FOR_DELIVERY'] },
-  { key: 'done', statuses: ['DELIVERED', 'PICKED_UP', 'CANCELLED'] },
+  { key: 'done', statuses: ['DELIVERED', 'PICKED_UP', 'CANCELLED', 'FAILED'] },
 ]
 
 /** The orders of a mobile tab; "done" only lists the orders updated on `completedDate` (Brussels YYYY-MM-DD). */
