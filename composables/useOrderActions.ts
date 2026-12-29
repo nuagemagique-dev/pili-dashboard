@@ -4,10 +4,11 @@ import { useGqlMutation, useToast } from '#imports'
 import type { CancellationReason, Order, OrderStatus } from '~/types'
 import { formatTimeOnly } from '~/utils/utils'
 import { acceptanceTime, atClock, defaultAcceptance } from '~/utils/readyTime'
-import { ORDER_FIELDS } from '~/utils/orderFields'
+import { ORDER_FIELDS, PAYMENT_FIELDS } from '~/utils/orderFields'
 import {
   getAllowedStatuses,
   nextActionOf,
+  refundableAmount,
   requestedReadyTime,
   updateOrderErrorKey,
 } from '~/utils/orders'
@@ -34,6 +35,18 @@ const UPDATE_ORDER_MUTATION = /* GraphQL */ `
       status
       updatedAt
       estimatedReadyTime
+      payment {${PAYMENT_FIELDS}}
+    }
+  }
+`
+
+const REFUND_ORDER_MUTATION = /* GraphQL */ `
+  mutation ($id: ID!) {
+    refundOrder(id: $id) {
+      id
+      status
+      updatedAt
+      payment {${PAYMENT_FIELDS}}
     }
   }
 `
@@ -86,10 +99,13 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   // A save / cancellation is on its way to the server: its buttons are off so it cannot be sent twice.
   const isSaving = ref(false)
   const isCancelling = ref(false)
+  const isRefunding = ref(false)
   // One status change at a time on the open order: advance, save and cancel wait for each other.
   const statusBusy = computed(
-    () => quickActionLoading.value || isSaving.value || isCancelling.value,
+    () => quickActionLoading.value || isSaving.value || isCancelling.value || isRefunding.value,
   )
+  // A failed order that was paid online: staff choose whether the customer gets the money back.
+  const showRefundDialog = ref(false)
   // Orders advanced from their card, whose button is off until the server answers.
   const { isPending: isAdvancing, run: runAdvance } = usePendingKeys()
   let lastCardTap = Number.NEGATIVE_INFINITY
@@ -100,6 +116,9 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   const { mutate: mutationUpdatePaymentStatus } = useGqlMutation<{
     updatePaymentStatus: { id: string; status: string }
   }>(UPDATE_PAYMENT_STATUS_MUTATION)
+  const { mutate: mutationRefundOrder } = useGqlMutation<{ refundOrder: Order }>(
+    REFUND_ORDER_MUTATION,
+  )
 
   // Statuses
   const availableStatuses = computed(() => {
@@ -213,6 +232,48 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
         toast.add({ title: t('orders.estimateSaved'), color: 'success' })
     })
 
+  /** Applies a saved status change of the open order, and asks about the refund when a paid order just failed. */
+  const finishStatusChange = (kind: OrderActionKind, saved: Order) => {
+    ordersStore.updateOrder(saved)
+    const order = { ...selectedOrder.value!, ...saved }
+    if (refundableAmount(order) === 0) {
+      options.onDone?.(kind)
+      return
+    }
+    selectedOrder.value = order
+    showRefundDialog.value = true
+  }
+
+  const openRefundDialog = () => {
+    showRefundDialog.value = true
+  }
+
+  /** Closes the question without refunding; it stays possible from the order. */
+  const dismissRefund = () => {
+    if (isRefunding.value) return
+    showRefundDialog.value = false
+  }
+
+  const confirmRefund = async () => {
+    if (!selectedOrder.value || statusBusy.value) return
+    isRefunding.value = true
+    try {
+      const { refundOrder: saved } = await mutationRefundOrder({ id: selectedOrder.value.id })
+      ordersStore.updateOrder(saved)
+      selectedOrder.value = { ...selectedOrder.value, ...saved }
+      showRefundDialog.value = false
+      toast.add({ title: t('orders.refund.done'), color: 'success' })
+    } catch (error) {
+      // Nothing was refunded: the question stays open, to try again.
+      toast.add({
+        title: t(updateOrderErrorKey(error, {}, 'orders.errors.refundFailed')),
+        color: 'error',
+      })
+    } finally {
+      isRefunding.value = false
+    }
+  }
+
   // Quick status advance from slideover primary buttons (immediate save)
   const quickStatusAdvance = async (newStatus: OrderStatus) => {
     if (!selectedOrder.value || statusBusy.value) return
@@ -232,8 +293,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
         id: selectedOrder.value.id,
         input: { status: newStatus, estimatedReadyTime },
       })
-      ordersStore.updateOrder(res.updateOrder)
-      options.onDone?.('advance')
+      finishStatusChange('advance', res.updateOrder)
       toast.add({ title: t('orders.statusAdvanced'), color: 'success' })
     } catch (error) {
       toast.add({
@@ -349,8 +409,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
         input: { status: newStatus, estimatedReadyTime },
       })
 
-      ordersStore.updateOrder(res.updateOrder)
-      options.onDone?.('save')
+      finishStatusChange('save', res.updateOrder)
     } catch (error) {
       if (import.meta.dev) console.error('Update failed:', error)
       toast.add({
@@ -472,6 +531,11 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     dropOrderStatus,
     updateOrder,
     markAsPaid,
+    showRefundDialog,
+    isRefunding,
+    openRefundDialog,
+    dismissRefund,
+    confirmRefund,
     showCancelDialog,
     cancelDelay,
     cancelReason,

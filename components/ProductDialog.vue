@@ -590,6 +590,20 @@
                     />
                   </div>
 
+                  <button
+                    v-if="choice.isAvailable !== undefined"
+                    type="button"
+                    role="switch"
+                    :aria-checked="choice.isAvailable"
+                    :disabled="locked('choiceGroups')"
+                    class="flex items-center justify-between gap-3 rounded-lg border border-default bg-elevated px-3 min-h-11 w-full text-left disabled:opacity-60"
+                    data-testid="choice-available"
+                    @click="choice.isAvailable = !choice.isAvailable"
+                  >
+                    <span class="text-sm">{{ t('common.available') }}</span>
+                    <PiliSwitch :model-value="choice.isAvailable" presentational />
+                  </button>
+
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <UFormField
                       :label="t('products.choices.priceModifier')"
@@ -887,8 +901,10 @@ const dialog = ref(true)
 // ---- Product Choices Management ----
 interface EditableChoice {
   id?: string
-  /** False while sold out (read only: the POS and the sold-out toggle set it). */
+  /** False while sold out: the shop greys it out. Absent on a new option, which is available. */
   isAvailable?: boolean
+  /** What the server had: only a change is sent, so a save never undoes what the POS set meanwhile. */
+  savedAvailable?: boolean
   priceModifier: string
   sortOrder: number
   translations: ChoiceTranslation[]
@@ -920,6 +936,7 @@ const editedChoiceGroups = ref<EditableChoiceGroup[]>(
     choices: (group.choices ?? []).map((choice) => ({
       id: choice.id,
       isAvailable: choice.isAvailable,
+      savedAvailable: choice.isAvailable,
       priceModifier: choice.priceModifier,
       sortOrder: choice.sortOrder,
       translations: languages.map((lang) => {
@@ -1169,8 +1186,12 @@ const saveChoices = async (productId: string) => {
             priceModifier: choice.priceModifier,
             sortOrder: choice.sortOrder,
             translations: ensureFrenchChoiceTranslations(choice.translations),
+            ...(choice.isAvailable === choice.savedAvailable
+              ? {}
+              : { isAvailable: choice.isAvailable }),
           },
         })
+        choice.savedAvailable = choice.isAvailable
       }
     }
   }

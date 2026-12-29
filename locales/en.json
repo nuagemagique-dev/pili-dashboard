@@ -193,7 +193,8 @@
         "failed": "Failed",
         "paid": "Paid",
         "notPaid": "Not Paid"
-      }
+      },
+      "refunded": "Refunded {amount}"
     },
     "manualAddress": "Manual address",
     "paymentMethod": {
@@ -220,7 +221,8 @@
       "orderingUpdateFailed": "Could not change the online ordering state",
       "paymentSettlementFailed": "The payment could not be refunded or cancelled at Mollie. The order was not changed, try again.",
       "paymentNotRefundable": "This payment can't be refunded through Mollie. Refund the customer manually.",
-      "refundedNotReopenable": "A refunded order can't be reopened."
+      "refundedNotReopenable": "A refunded order can't be reopened.",
+      "refundFailed": "The refund failed. Nothing was refunded, try again."
     },
     "lateChip": "LATE",
     "toCollect": "TO COLLECT",
@@ -338,9 +340,18 @@
         "sweet": "Sweet",
         "salty": "Salty",
         "both": "Both"
-      }
+      },
+      "cutlery": "Cutlery"
     },
-    "readyAt": "Ready at"
+    "readyAt": "Ready at",
+    "refund": {
+      "action": "Refund the customer",
+      "title": "Refund the customer?",
+      "message": "The order failed, but it was paid online. You can refund {amount} now, or later from the order.",
+      "yes": "Refund {amount}",
+      "no": "Don't refund",
+      "done": "Customer refunded"
+    }
   },
   "orderHistory": {
     "title": "Order History",
@@ -413,7 +424,8 @@
     "perUser": "Per customer",
     "fromTo": "From {from} to {to}",
     "until": "Until {date}",
-    "noEnd": "No end date"
+    "noEnd": "No end date",
+    "codeAutomatic": "Empty: code created automatically"
   },
   "customers": {
     "title": "Customer Statistics",

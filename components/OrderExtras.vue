@@ -17,7 +17,7 @@ import { useI18n } from 'vue-i18n'
 import type { Order } from '~/types'
 import { orderExtraRows } from '~/utils/orderExtras'
 
-/** Chopsticks, wasabi, ginger and sauce of an order; nothing when the customer was not asked. */
+/** What the customer wants in the bag: chopsticks, condiments, sauce, cutlery. */
 const { order } = defineProps<{ order: Order }>()
 const { t } = useI18n()
 const rows = computed(() => orderExtraRows(order, t))

@@ -193,7 +193,8 @@
         "failed": "失败",
         "paid": "已付款",
         "notPaid": "未付款"
-      }
+      },
+      "refunded": "已退款 {amount}"
     },
     "manualAddress": "手动输入地址",
     "paymentMethod": {
@@ -220,7 +221,8 @@
       "orderingUpdateFailed": "无法更改在线订单状态",
       "paymentSettlementFailed": "无法在 Mollie 退款或取消该支付，订单未作更改，请重试。",
       "paymentNotRefundable": "该支付无法通过 Mollie 退款，请手动退款给客户。",
-      "refundedNotReopenable": "已退款的订单无法重新打开。"
+      "refundedNotReopenable": "已退款的订单无法重新打开。",
+      "refundFailed": "退款失败，未退任何款项，请重试。"
     },
     "lateChip": "已超时",
     "toCollect": "待收款",
@@ -338,9 +340,18 @@
         "sweet": "甜",
         "salty": "咸",
         "both": "两者皆有"
-      }
+      },
+      "cutlery": "餐具"
     },
-    "readyAt": "完成时间"
+    "readyAt": "完成时间",
+    "refund": {
+      "action": "退款给客户",
+      "title": "要退款给客户吗？",
+      "message": "订单失败，但已在线支付。您可以现在退款 {amount}，或稍后在订单中退款。",
+      "yes": "退款 {amount}",
+      "no": "不退款",
+      "done": "已退款给客户"
+    }
   },
   "orderHistory": {
     "title": "订单历史",
@@ -413,7 +424,8 @@
     "perUser": "每位客户",
     "fromTo": "从 {from} 至 {to}",
     "until": "截至 {date}",
-    "noEnd": "无截止日期"
+    "noEnd": "无截止日期",
+    "codeAutomatic": "留空：自动生成代码"
   },
   "customers": {
     "title": "客户统计",

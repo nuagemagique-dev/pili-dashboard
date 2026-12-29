@@ -204,10 +204,22 @@ export const operations: Operations = {
     updatePaymentStatus: (context, args) => {
       const { state } = context
       const order = requireOrder(context, args.orderId)
-      order.payment = { status: text(args.status) }
+      order.payment = { ...record(order.payment), status: text(args.status) }
       order.updatedAt = new Date().toISOString()
       state.publish('orderUpdated', order)
       return { id: order.id, status: text(args.status) }
+    },
+    refundOrder: (context, args) => {
+      const { state } = context
+      const order = requireOrder(context, args.id)
+      if (order.status !== 'FAILED') {
+        throw new GraphQLFailure('USER_ERROR', 'only a failed order can be refunded')
+      }
+      const payment = record(order.payment)
+      order.payment = { ...payment, amountRefunded: payment.amount }
+      order.updatedAt = new Date().toISOString()
+      state.publish('orderUpdated', order)
+      return order
     },
     updateOrderingEnabled: ({ state }, args) => {
       state.orderingEnabled = args.enabled === true
@@ -237,7 +249,7 @@ export const operations: Operations = {
     },
     createCoupon: ({ state }, args) => {
       const input = record(args.input)
-      const code = text(input.code).toUpperCase()
+      const code = text(input.code).toUpperCase() || state.nextId('AUTO')
       if ([...state.coupons.values()].some((c) => c.code === code)) {
         throw new GraphQLFailure('COUPON_CODE_TAKEN', 'code already used')
       }

@@ -111,8 +111,10 @@ describe('validateCouponForm', () => {
     expect(validateCouponForm(validForm(), fakeT)).toBe('')
   })
 
-  it.each(['', '   '])('requires a code (%j)', (code) => {
-    expect(validateCouponForm({ ...validForm(), code }, fakeT)).toBe('coupons.errors.codeRequired')
+  it.each(['', '   '])('a new coupon may go without a code, an existing one not (%j)', (code) => {
+    const form = { ...validForm(), code }
+    expect(validateCouponForm(form, fakeT)).toBe('')
+    expect(validateCouponForm(form, fakeT, { editing: true })).toBe('coupons.errors.codeRequired')
   })
 
   it.each(['', '0', '-5', 'abc', '   ', '0.00'])(
@@ -151,7 +153,9 @@ describe('validateCouponForm', () => {
   })
 
   it('reports the first problem only (code before value)', () => {
-    expect(validateCouponForm(defaultCouponForm(), fakeT)).toBe('coupons.errors.codeRequired')
+    expect(validateCouponForm(defaultCouponForm(), fakeT, { editing: true })).toBe(
+      'coupons.errors.codeRequired',
+    )
   })
 })
 
