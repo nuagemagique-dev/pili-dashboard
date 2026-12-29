@@ -175,14 +175,9 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
   )
 
   // Estimated ready time to send with a mutation: the one staff changed or, when accepting, the one shown to them.
-  const pendingEstimatedReadyTime = (newStatus?: OrderStatus): string | undefined => {
-    const order = selectedOrder.value
-    if (!order || !baseEstimatedTime.value) return undefined
+  const pendingEstimatedReadyTime = (order: Order, newStatus?: OrderStatus): string | undefined => {
     const adjustment = sliderDeltaMinutes.value - initialSliderValue.value
-    if (
-      adjustment === 0 &&
-      !(isAcceptance(order, newStatus) && requestedReadyTime(order, new Date()))
-    )
+    if (!baseEstimatedTime.value || (adjustment === 0 && !isAcceptance(order, newStatus)))
       return undefined
     return toMinuteISO(baseEstimatedTime.value.getTime() + adjustment * 60000)
   }
@@ -209,7 +204,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     const currentStatus = selectedOrder.value.status
 
     // Also send time estimation if changed
-    const estimatedReadyTime = pendingEstimatedReadyTime(newStatus)
+    const estimatedReadyTime = pendingEstimatedReadyTime(selectedOrder.value, newStatus)
 
     try {
       const res = await mutationUpdateOrder({
@@ -310,7 +305,7 @@ export function useOrderActions(options: UseOrderActionsOptions = {}) {
     }
 
     const status = newStatus
-    const estimatedReadyTime = pendingEstimatedReadyTime(newStatus)
+    const estimatedReadyTime = pendingEstimatedReadyTime(selectedOrder.value, newStatus)
 
     isSaving.value = true
     const currentStatus = selectedOrder.value.status

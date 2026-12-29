@@ -169,7 +169,7 @@
           </div>
           <div v-if="toCents(order.transactionFee) > 0" class="flex justify-between">
             <span>{{ t('orders.transactionFeeLabel') }}</span>
-            <span class="font-mono tabular-nums">{{ formatPrice(order.transactionFee) }}</span>
+            <span class="font-mono tabular-nums">{{ formatPrice(order.transactionFee ?? 0) }}</span>
           </div>
         </div>
         <div class="p-3.5 bg-accented flex justify-between items-baseline">

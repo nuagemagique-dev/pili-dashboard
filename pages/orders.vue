@@ -565,7 +565,7 @@
               >
                 <span>{{ t('orders.transactionFeeLabel') }}</span>
                 <span class="font-mono tabular-nums">{{
-                  formatPrice(selectedOrder.transactionFee)
+                  formatPrice(selectedOrder.transactionFee ?? 0)
                 }}</span>
               </div>
             </template>
