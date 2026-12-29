@@ -48,15 +48,18 @@ export const defaultSchedule = (): DaySchedule => ({
   dinnerClose: '22:00',
 })
 
-/** A schedule from the API with its empty times replaced by the defaults; null (closed) stays null. */
+/**
+ * A schedule from the API with an empty lunch time replaced by the default; null (closed) stays null. A day without
+ * dinner keeps its dinner empty: filling it in would open that evening at the next save.
+ */
 export const parseSchedule = (schedule: DaySchedule | null | undefined): DaySchedule | null => {
   if (!schedule) return null
   const defaults = defaultSchedule()
   return {
     open: schedule.open || defaults.open,
     close: schedule.close || defaults.close,
-    dinnerOpen: schedule.dinnerOpen || defaults.dinnerOpen,
-    dinnerClose: schedule.dinnerClose || defaults.dinnerClose,
+    dinnerOpen: schedule.dinnerOpen || '',
+    dinnerClose: schedule.dinnerClose || '',
   }
 }
 
@@ -156,24 +159,21 @@ export const emptyOverrideForm = (): OverrideForm => ({
   schedule: defaultSchedule(),
 })
 
-/** Seeds the sheet from an existing override (editing one day: no range). */
-export const overrideToForm = (ov: ScheduleOverride): OverrideForm => {
-  const defaults = defaultSchedule()
-  return {
-    ...emptyOverrideForm(),
-    date: overrideDateKey(ov.date),
-    closed: ov.closed,
-    note: ov.note ?? '',
-    schedule: ov.schedule
-      ? {
-          open: ov.schedule.open,
-          close: ov.schedule.close,
-          dinnerOpen: ov.schedule.dinnerOpen ?? defaults.dinnerOpen,
-          dinnerClose: ov.schedule.dinnerClose ?? defaults.dinnerClose,
-        }
-      : defaults,
-  }
-}
+/** Seeds the sheet from an existing override (editing one day: no range); a day without dinner stays without. */
+export const overrideToForm = (ov: ScheduleOverride): OverrideForm => ({
+  ...emptyOverrideForm(),
+  date: overrideDateKey(ov.date),
+  closed: ov.closed,
+  note: ov.note ?? '',
+  schedule: ov.schedule
+    ? {
+        open: ov.schedule.open,
+        close: ov.schedule.close,
+        dinnerOpen: ov.schedule.dinnerOpen ?? '',
+        dinnerClose: ov.schedule.dinnerClose ?? '',
+      }
+    : defaultSchedule(),
+})
 
 /** Above this many days, saving a range asks for a confirmation. */
 export const OVERRIDE_RANGE_CONFIRM_ABOVE = 7

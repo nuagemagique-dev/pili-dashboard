@@ -723,6 +723,8 @@ const emit = defineEmits<{
   update: [updatedProduct: UpdateProductRequest]
   create: [newProduct: CreateProductInput]
   unlinked: [productId: string]
+  /** Create mode: the options of the new product were sent, after the page got the product. */
+  'choices-saved': []
   close: []
 }>()
 
@@ -928,25 +930,6 @@ const editedChoiceGroups = ref<EditableChoiceGroup[]>(
   })) ?? [],
 )
 
-if (editedChoiceGroups.value.length === 0 && (product?.choices?.length ?? 0) > 0) {
-  editedChoiceGroups.value.push({
-    minSelections: 1,
-    maxSelections: 1,
-    sortOrder: 0,
-    translations: languages.map((lang) => ({ locale: lang, name: '' })),
-    choices: product!.choices.map((choice) => ({
-      id: choice.id,
-      isAvailable: choice.isAvailable,
-      priceModifier: choice.priceModifier,
-      sortOrder: choice.sortOrder,
-      translations: languages.map((lang) => {
-        const existing = choice.translations?.find((tr) => tr.locale === lang)
-        return { locale: lang, name: existing?.name || '' }
-      }),
-    })),
-  })
-}
-
 const getGroupTranslation = (group: EditableChoiceGroup, lang: string) => {
   let translation = group.translations.find((tr) => tr.locale === lang)
   if (!translation) {
@@ -1033,9 +1016,10 @@ const removeChoice = (groupIdx: number, choiceIdx: number) => {
   normalizeChoiceOrdering()
 }
 
-const saveChoices = async (productId: string) => {
-  if (!product?.id) return
+// Create mode: the product already created by this dialog.
+let createdProductId: string | undefined
 
+const saveChoices = async (productId: string) => {
   // A group left without choices is deleted rather than saved (see utils/choiceGroups.ts).
   const { kept, emptyGroupIds } = splitEmptyChoiceGroups(editedChoiceGroups.value)
   editedChoiceGroups.value = kept
@@ -1166,7 +1150,7 @@ const saveChoices = async (productId: string) => {
     for (const choice of group.choices) {
       if (choice.isNew) {
         const { mutate } = useGqlMutation<{ createProductChoice: ProductChoice }>(CREATE_CHOICE)
-        await mutate({
+        const created = await mutate({
           input: {
             choiceGroupId: groupId,
             priceModifier: choice.priceModifier,
@@ -1174,6 +1158,9 @@ const saveChoices = async (productId: string) => {
             translations: ensureFrenchChoiceTranslations(choice.translations),
           },
         })
+        // Saved: if a later one fails, the next save updates it instead of adding it twice.
+        choice.id = created.createProductChoice.id
+        choice.isNew = false
       } else if (choice.id) {
         const { mutate } = useGqlMutation<{ updateProductChoice: ProductChoice }>(UPDATE_CHOICE)
         await mutate({
@@ -1401,15 +1388,19 @@ const submitChanges = async () => {
     }
 
     if (onCreate) {
-      const created = await onCreate(createProductInput)
-      if (!created) return
+      // When its options could not all be saved, the product exists already: the next save only sends the options.
+      createdProductId ??= (await onCreate(createProductInput))?.id
+      if (createdProductId === undefined) return
 
       if (editedChoiceGroups.value.length > 0) {
         try {
-          await saveChoices(created.id)
+          await saveChoices(createdProductId)
         } catch (err) {
           validationErrors.value.push(choiceSaveFailedMessage(err))
           return
+        } finally {
+          // The page got the product before its options.
+          emit('choices-saved')
         }
       }
       emit('close')

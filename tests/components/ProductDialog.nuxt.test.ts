@@ -507,3 +507,85 @@ describe('ProductDialog: while a save is on its way', () => {
     expect(saveButton().disabled).toBe(false)
   })
 })
+
+describe('ProductDialog: options of a new product', () => {
+  interface CreateVm extends DialogVm {
+    editedProduct: { categoryId: string; price: string; translations: { name: string }[] }
+    editedChoiceGroups: {
+      translations: { name: string }[]
+      choices: { translations: { name: string }[] }[]
+    }[]
+    addNewChoiceGroup: () => void
+    addNewChoice: (groupIdx: number) => void
+  }
+
+  const mountCreate = async () => {
+    const Dialog = (await import('~/components/ProductDialog.vue')).default
+    const onCreate = vi.fn(() => Promise.resolve(makeProduct({ id: 'p-new' })))
+    const wrapper = await mountSuspended(Dialog, { props: { mode: 'create', onCreate } })
+    await settle()
+    const vm = wrapper.vm as unknown as CreateVm
+    vm.editedProduct.categoryId = 'c-1'
+    vm.editedProduct.price = '10'
+    vm.editedProduct.translations[0]!.name = 'Bol'
+    vm.addNewChoiceGroup()
+    vm.editedChoiceGroups[0]!.translations[0]!.name = 'Base'
+    for (const [index, name] of ['Riz', 'Salade'].entries()) {
+      vm.addNewChoice(0)
+      vm.editedChoiceGroups[0]!.choices[index]!.translations[0]!.name = name
+    }
+    return { wrapper, vm, onCreate }
+  }
+
+  const answer = (query: string) =>
+    query.includes('createProductChoiceGroup')
+      ? { createProductChoiceGroup: { id: 'g-new' } }
+      : { createProductChoice: { id: 'c-new' } }
+
+  it('saves them on the created product, then tells the page to read the products again', async () => {
+    h.gqlFetch.mockImplementation((query: string) => Promise.resolve(answer(query)))
+    const { wrapper, vm, onCreate } = await mountCreate()
+    await vm.saveChanges()
+    await settle()
+
+    expect(onCreate).toHaveBeenCalledOnce()
+    expect(sentMutations().map((m) => m.name)).toEqual([
+      'createProductChoiceGroup',
+      'createProductChoice',
+      'createProductChoice',
+    ])
+    expect(sentMutations()[0]!.variables.input).toMatchObject({ productId: 'p-new' })
+    expect(sentMutations()[1]!.variables.input).toMatchObject({
+      choiceGroupId: 'g-new',
+      translations: [{ locale: 'fr', name: 'Riz' }],
+    })
+    expect(wrapper.emitted('choices-saved')).toHaveLength(1)
+    expect(wrapper.emitted('close')).toBeTruthy()
+  })
+
+  it('after a failure, saving again creates neither the product nor the saved options twice', async () => {
+    let failures = 1
+    h.gqlFetch.mockImplementation((query: string, options) => {
+      const second = JSON.stringify(options.variables).includes('Salade')
+      return second && failures-- > 0
+        ? Promise.reject(new Error('network'))
+        : Promise.resolve(answer(query))
+    })
+    const { wrapper, vm, onCreate } = await mountCreate()
+    await vm.saveChanges()
+    await settle()
+    expect(vm.validationErrors).toEqual(['validation.choiceSaveFailed'])
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    h.gqlFetch.mockClear()
+    await vm.saveChanges()
+    await settle()
+    expect(onCreate).toHaveBeenCalledOnce()
+    expect(sentMutations().map((m) => m.name)).toEqual([
+      'updateProductChoiceGroup',
+      'updateProductChoice',
+      'createProductChoice',
+    ])
+    expect(wrapper.emitted('close')).toBeTruthy()
+  })
+})

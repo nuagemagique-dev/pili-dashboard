@@ -1084,20 +1084,22 @@ watch(liveConfig, async (val) => {
   syncing = true
   orderingEnabled.value = cfg.orderingEnabled
   sharedOrdering.value = cfg.orderingEnabled
-  preparationMinutes.value = cfg.preparationMinutes
-  if (cfg.openingHours) {
+  // A push follows every save, here or on another device: a section being edited keeps its unsaved values.
+  if (!preparationDirty.value) preparationMinutes.value = cfg.preparationMinutes
+  if (!openingHoursDirty.value && cfg.openingHours) {
     for (const day of days) {
       localHours[day.key] = parseSchedule(cfg.openingHours[day.key])
     }
   }
-  for (const day of days) {
-    localOrderingHours[day.key] = cfg.orderingHours
-      ? parseSchedule(cfg.orderingHours[day.key])
-      : null
+  if (!orderingHoursDirty.value) {
+    for (const day of days) {
+      localOrderingHours[day.key] = cfg.orderingHours
+        ? parseSchedule(cfg.orderingHours[day.key])
+        : null
+    }
   }
   await nextTick()
   syncing = false
-  resetDirty()
 })
 
 const { data: liveOverrides } = useGqlSubscription<{
