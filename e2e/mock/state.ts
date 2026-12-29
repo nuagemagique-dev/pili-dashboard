@@ -175,6 +175,7 @@ export function orderOf(seed: OrderSeed): Json {
       totalPrice: (unit * line.quantity).toFixed(2),
       product: { ...product, translations: translation(String(product.name), '三文鱼寿司') },
       choice: null,
+      selections: [],
     }
   })
   const total = items.reduce((sum, item) => sum + Number(item.totalPrice), 0)
@@ -201,6 +202,8 @@ export function orderOf(seed: OrderSeed): Json {
     couponCode: null,
     discountAmount: '0.00',
     deliveryFee: seed.type === 'DELIVERY' ? '2.50' : null,
+    transactionFee: null,
+    cashPaymentAmount: null,
     totalPrice: (total + (seed.type === 'DELIVERY' ? 2.5 : 0)).toFixed(2),
     preferredReadyTime: null,
     estimatedReadyTime:
