@@ -270,6 +270,18 @@ describe('products page: HubRise', () => {
     expect(update).toContain('hubriseManaged')
   })
 
+  it('asks for the option groups, which the edit dialog shows and saves', async () => {
+    const created = makeProduct({ id: 'p-new' })
+    const { vm } = await mountPage()
+    h.gqlFetch.mockResolvedValue({ createProduct: created, updateProduct: created })
+    await vm.handleCreate({ code: 'R1' })
+    await vm.handleUpdate({ id: 'p-1', input: { price: '13.00' } })
+    const mutations = h.gqlFetch.mock.calls.map(([query]) => query as string)
+    for (const document of [productsQuery(), ...mutations]) {
+      expect(document).toMatch(/choiceGroups \{[\s\S]*minSelections[\s\S]*choices \{/u)
+    }
+  })
+
   it('shows the chip of a product HubRise owns, or of its publication', async () => {
     hubriseAnswer()
     h.products = [

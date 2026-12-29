@@ -9,12 +9,18 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { settle } from '../helpers/settle'
 
 const gqlFetch = vi.hoisted(() => vi.fn())
+/** The data ref of the page's restaurantConfigUpdated subscription: set it to push a config. */
+const live = vi.hoisted(() => ({ config: null as { value: unknown } | null }))
 
 mockNuxtImport('useNuxtApp', async (original) => {
   const { withGqlFetch } = await import('../helpers/gqlFetch')
   return () => withGqlFetch(original(), gqlFetch)
 })
-mockNuxtImport('useGqlSubscription', () => () => ({ data: ref<unknown>(null) }))
+mockNuxtImport('useGqlSubscription', () => (document: string) => {
+  const data = ref<unknown>(null)
+  if (document.includes('restaurantConfigUpdated')) live.config = data
+  return { data }
+})
 mockNuxtImport('useIsMobile', () => () => ref(true))
 mockNuxtImport('useTabBar', () => () => ({ hide: vi.fn(), show: vi.fn() }))
 vi.mock('vue-i18n', async (importOriginal) => {
@@ -88,6 +94,16 @@ describe('settings page', () => {
       orderingHoursDirty: boolean
       toggleDay: (key: string, open: boolean) => void
       toggleOrderingDay: (key: string, open: boolean) => void
+      orderingEnabled: boolean
+      localHours: Record<string, unknown>
+      localOrderingHours: Record<string, unknown>
+    }
+
+    /** What the server pushes after any settings mutation, this page's own included. */
+    const push = async (over: Record<string, unknown> = {}) => {
+      const { restaurantConfig } = configAnswer('restaurantConfig')
+      live.config!.value = { restaurantConfigUpdated: { ...restaurantConfig, ...over } }
+      await settle()
     }
 
     beforeEach(() => {
@@ -171,6 +187,46 @@ describe('settings page', () => {
       expect(vm.openingHoursDirty).toBe(true)
       expect(vm.orderingHoursDirty).toBe(true)
       expect(vm.savingAll).toBe(false)
+    })
+
+    it('keeps the unsaved sections when another device changes a setting', async () => {
+      const { vm } = await mountDirtyPage()
+      await push({ orderingEnabled: false })
+      expect(vm.orderingEnabled).toBe(false)
+      expect(vm.preparationMinutes).toBe(50)
+      expect(vm.localHours.thursday).toBeTruthy()
+      expect(vm.localOrderingHours.monday).toBeTruthy()
+      expect(vm.preparationDirty && vm.openingHoursDirty && vm.orderingHoursDirty).toBe(true)
+    })
+
+    it('saves every section when the push of the first save arrives before its answer', async () => {
+      const { vm } = await mountDirtyPage()
+      gqlFetch.mockImplementation(async (query: string) => {
+        if (query.includes('UpdatePreparationMinutes')) await push({ preparationMinutes: 50 })
+        return {}
+      })
+      await vm.saveAll()
+      expect(operations()).toEqual([
+        'UpdatePreparationMinutes',
+        'UpdateOpeningHours',
+        'UpdateOrderingHours',
+      ])
+      expect(gqlFetch.mock.calls[1]![1].variables.hours.thursday).toBeTruthy()
+    })
+
+    it('takes over a pushed config where nothing is being edited, without marking it unsaved', async () => {
+      gqlFetch.mockImplementation((query: string) => Promise.resolve(configAnswer(query)))
+      const Page = (await import('~/pages/settings.vue')).default
+      const vm = (await mountSuspended(Page)).vm as unknown as SettingsPageVm
+      await settle()
+      await settle()
+      await push({ preparationMinutes: 20, openingHours: {}, orderingHours: { monday: day } })
+      expect(vm.preparationMinutes).toBe(20)
+      expect(vm.localHours.monday).toBeNull()
+      expect(vm.localOrderingHours.monday).toEqual(day)
+      expect(vm.preparationDirty || vm.openingHoursDirty || vm.orderingHoursDirty).toBe(false)
+      await push()
+      expect(vm.localOrderingHours.monday).toBeNull()
     })
   })
 })

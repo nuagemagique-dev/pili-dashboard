@@ -61,20 +61,21 @@ describe('opening hours', () => {
       expect(parseSchedule(value)).toBeNull()
     })
 
-    it('replaces each empty time with its default', () => {
-      expect(parseSchedule({ open: '', close: '', dinnerOpen: '', dinnerClose: '' })).toEqual(
-        defaultSchedule(),
-      )
+    it('replaces an empty lunch time with its default', () => {
       expect(
-        parseSchedule({ open: '10:30', close: '', dinnerOpen: '18:00', dinnerClose: '' }),
-      ).toEqual({ open: '10:30', close: '14:00', dinnerOpen: '18:00', dinnerClose: '22:00' })
-      // The API leaves the dinner times out of a lunch-only day.
-      expect(parseSchedule({ open: '11:00', close: '15:00' } as never)).toEqual({
-        open: '11:00',
-        close: '15:00',
-        dinnerOpen: '17:00',
-        dinnerClose: '22:00',
-      })
+        parseSchedule({ open: '10:30', close: '', dinnerOpen: '18:00', dinnerClose: '23:00' }),
+      ).toEqual({ open: '10:30', close: '14:00', dinnerOpen: '18:00', dinnerClose: '23:00' })
+      expect(
+        parseSchedule({ open: '', close: '15:00', dinnerOpen: '18:00', dinnerClose: '23:00' }),
+      ).toEqual({ open: '11:00', close: '15:00', dinnerOpen: '18:00', dinnerClose: '23:00' })
+    })
+
+    it('keeps a day without dinner as it is, and saving it again opens no evening', () => {
+      // The API leaves the dinner times out of such a day (YGF: 11:30-22:00 without a break).
+      const day = { open: '11:30', close: '22:00' }
+      const parsed = parseSchedule(day as never)
+      expect(parsed).toEqual({ ...day, dinnerOpen: '', dinnerClose: '' })
+      expect(buildHoursInput({ monday: parsed }).monday).toEqual(day)
     })
 
     it('returns a new object', () => {
@@ -267,7 +268,7 @@ describe('schedule overrides', () => {
       })
     })
 
-    it('is seeded with the default hours when the override has none, and the default dinner when it has no dinner', () => {
+    it('is seeded with the default hours when the override has none, and keeps a day without dinner as it is', () => {
       expect(overrideToForm(override()).schedule).toEqual(defaultSchedule())
       expect(overrideToForm(override()).note).toBe('')
       expect(
@@ -277,7 +278,7 @@ describe('schedule overrides', () => {
             schedule: { open: '10:00', close: '13:00', dinnerOpen: null },
           }),
         ).schedule,
-      ).toEqual({ open: '10:00', close: '13:00', dinnerOpen: '17:00', dinnerClose: '22:00' })
+      ).toEqual({ open: '10:00', close: '13:00', dinnerOpen: '', dinnerClose: '' })
     })
   })
 

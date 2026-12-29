@@ -431,6 +431,7 @@
       mode="create"
       :catalog-fields="catalogFields"
       :on-create="handleCreate"
+      @choices-saved="refetchProducts()"
       @close="createDialog = false"
     />
 
@@ -605,6 +606,31 @@ const PRODUCTS_QUERY = withHubrise(/* GraphQL */ `
         }
         ${CATALOG_CHOICE_FIELDS}
       }
+      choiceGroups {
+        id
+        productId
+        minSelections
+        maxSelections
+        sortOrder
+        name
+        translations {
+          locale
+          name
+        }
+        choices {
+          id
+          productId
+          choiceGroupId
+          priceModifier
+          sortOrder
+          name
+          translations {
+            locale
+            name
+          }
+          ${CATALOG_CHOICE_FIELDS}
+        }
+      }
       translations {
         language
         name
@@ -670,6 +696,31 @@ const CREATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
         }
         ${CATALOG_CHOICE_FIELDS}
       }
+      choiceGroups {
+        id
+        productId
+        minSelections
+        maxSelections
+        sortOrder
+        name
+        translations {
+          locale
+          name
+        }
+        choices {
+          id
+          productId
+          choiceGroupId
+          priceModifier
+          sortOrder
+          name
+          translations {
+            locale
+            name
+          }
+          ${CATALOG_CHOICE_FIELDS}
+        }
+      }
       translations {
         language
         name
@@ -718,6 +769,31 @@ const UPDATE_PRODUCT_MUTATION = withHubrise(/* GraphQL */ `
           name
         }
         ${CATALOG_CHOICE_FIELDS}
+      }
+      choiceGroups {
+        id
+        productId
+        minSelections
+        maxSelections
+        sortOrder
+        name
+        translations {
+          locale
+          name
+        }
+        choices {
+          id
+          productId
+          choiceGroupId
+          priceModifier
+          sortOrder
+          name
+          translations {
+            locale
+            name
+          }
+          ${CATALOG_CHOICE_FIELDS}
+        }
       }
       translations {
         language
@@ -768,11 +844,11 @@ const SUB_PRODUCT_UPDATED = withHubrise(/* GraphQL */ `
 `)
 
 // Fetch products
-const { data: dataProducts, pending } = await useGqlQuery<{ products: Product[] }>(
-  PRODUCTS_QUERY,
-  {},
-  { immediate: true, cache: true },
-)
+const {
+  data: dataProducts,
+  pending,
+  refetch: refetchProducts,
+} = await useGqlQuery<{ products: Product[] }>(PRODUCTS_QUERY, {}, { immediate: true, cache: true })
 
 const products = computed(() => dataProducts.value?.products ?? [])
 
