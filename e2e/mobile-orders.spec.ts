@@ -108,7 +108,9 @@ test.describe('orders (phone)', () => {
 
     await page.getByRole('button', { name: '+15 min' }).click()
 
-    await expect(page.getByRole('button', { name: message('common.undo') })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: message('common.undo'), exact: true }),
+    ).toBeVisible()
     await expect(page).toHaveURL(/\/fr\/orders\/order-preparing$/u)
     const [call] = await mock.operations('updateOrder')
     expect(call?.args).toMatchObject({ id: 'order-preparing' })

@@ -78,6 +78,8 @@ test.describe('orders board (desktop)', () => {
 
     await expect(overlay(page)).toHaveCount(0)
     await expect(column(page, 'PREPARING').getByText('Emma Live')).toBeVisible()
+    // The card moves before the server answers.
+    await expect.poll(async () => (await mock.operations('updateOrder')).length).toBe(1)
     const [call] = await mock.operations('updateOrder')
     expect(call?.args).toMatchObject({ id: 'order-live', input: { status: 'PREPARING' } })
     const { estimatedReadyTime } = call!.args.input as { estimatedReadyTime: string }
@@ -91,7 +93,7 @@ test.describe('orders board (desktop)', () => {
     mock,
   }) => {
     await column(page, 'PREPARING').getByRole('button', { name: '+5 min' }).click()
-    await page.getByRole('button', { name: message('common.undo') }).click()
+    await page.getByRole('button', { name: message('common.undo'), exact: true }).click()
 
     await expect.poll(async () => (await mock.operations('updateOrder')).length).toBe(2)
     await expect(page.getByRole('dialog')).toHaveCount(0)
