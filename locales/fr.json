@@ -305,6 +305,16 @@
           "body": "Cette commande demande une vérification dans HubRise."
         }
       }
+    },
+    "transactionFeeLabel": "Frais de paiement en ligne",
+    "cashDetails": "Paie avec {given}, à rendre : {change}",
+    "cancelReason": {
+      "title": "Raison de l'annulation",
+      "out_of_stock": "Rupture de stock",
+      "kitchen_closed": "Cuisine fermée",
+      "delivery_area": "Zone de livraison",
+      "duplicate": "Commande en double",
+      "other": "Autre"
     }
   },
   "orderHistory": {
@@ -369,7 +379,10 @@
     "updated": "Coupon mis à jour avec succès",
     "errors": {
       "saveFailed": "Échec de l'enregistrement du coupon. Veuillez réessayer.",
-      "percentageMax": "Une remise en pourcentage ne peut pas dépasser 100 %."
+      "percentageMax": "Une remise en pourcentage ne peut pas dépasser 100 %.",
+      "codeRequired": "Le code est obligatoire.",
+      "valuePositive": "La valeur doit être supérieure à 0.",
+      "endBeforeStart": "La date de fin doit être après la date de début."
     },
     "addShort": "Ajouter",
     "perUser": "Par client",
@@ -578,7 +591,8 @@
     "choiceSaveFailed": "Impossible d'enregistrer les groupes/options du produit",
     "vatCategoryRequired": "La catégorie TVA est requise et doit être : nourriture, boisson, taux zéro ou hors champ",
     "vatLettersRequired": "Choisissez la TVA sur place et à emporter.",
-    "sortOrderInvalid": "L'ordre sur le POS est un nombre entier à partir de 0."
+    "sortOrderInvalid": "L'ordre sur le POS est un nombre entier à partir de 0.",
+    "choicePriceNegative": "Option {index} : le supplément ne peut pas être négatif"
   },
   "notifications": {
     "productCreated": "Produit créé avec succès",

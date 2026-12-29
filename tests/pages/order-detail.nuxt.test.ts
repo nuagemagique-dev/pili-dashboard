@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { clearNuxtState } from '#imports'
-import { makeOrder } from '../fixtures/dashboard'
+import { makeOrder, makeOrderItem } from '../fixtures/dashboard'
 import { makeOrderInfo, makeStatus } from '../fixtures/hubrise'
 import { hubriseApi } from '../helpers/hubriseApi'
 import { settle } from '../helpers/settle'
@@ -129,5 +129,47 @@ describe('order page: HubRise', () => {
     )
     const wrapper = await mountDetail(null)
     expect(wrapper.find('[data-testid="order-hubrise-details"]').text()).toContain('HR-direct')
+  })
+})
+
+describe('order page: what the staff needs to serve and collect', () => {
+  it('shows every option, the payment fee, and what a cash customer pays with', async () => {
+    const wrapper = await mountDetail(
+      makeOrder({
+        id: 'o-1',
+        status: 'PREPARING',
+        isOnlinePayment: false,
+        totalPrice: '37.60',
+        transactionFee: '0.35',
+        cashPaymentAmount: '50.00',
+        items: [
+          makeOrderItem({
+            selections: [
+              { quantity: 1, choice: { id: 'a', name: 'Riz' } },
+              { quantity: 2, choice: { id: 'b', name: 'Œuf' } },
+            ],
+          } as never),
+        ],
+      }),
+    )
+    expect(wrapper.text()).toMatch(/Riz[\s\S]*Œuf ×2/u)
+    expect(wrapper.text()).toContain('orders.transactionFeeLabel')
+    expect(wrapper.find('[data-testid="cash-details"]').exists()).toBe(true)
+  })
+
+  it('asks why before an order is cancelled', async () => {
+    const wrapper = await mountDetail(makeOrder({ id: 'o-1', status: 'PENDING' }))
+    const button = (text: string) =>
+      [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'orders.cancelOrder')!
+      .trigger('click')
+    await settle()
+    const reason = button('orders.cancelReason.kitchen_closed')!
+    expect(reason.getAttribute('aria-pressed')).toBe('false')
+    reason.click()
+    await settle()
+    expect(reason.getAttribute('aria-pressed')).toBe('true')
   })
 })

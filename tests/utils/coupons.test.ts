@@ -112,14 +112,14 @@ describe('validateCouponForm', () => {
   })
 
   it.each(['', '   '])('requires a code (%j)', (code) => {
-    expect(validateCouponForm({ ...validForm(), code }, fakeT)).toBe('coupons.code is required')
+    expect(validateCouponForm({ ...validForm(), code }, fakeT)).toBe('coupons.errors.codeRequired')
   })
 
   it.each(['', '0', '-5', 'abc', '   ', '0.00'])(
     'requires a value above 0 (%j)',
     (discountValue) => {
       expect(validateCouponForm({ ...validForm(), discountValue }, fakeT)).toBe(
-        'coupons.value must be greater than 0',
+        'coupons.errors.valuePositive',
       )
     },
   )
@@ -139,7 +139,7 @@ describe('validateCouponForm', () => {
 
   it('requires the end of the validity to be after its start', () => {
     const base = { ...validForm(), validFrom: '2026-10-04T10:00' }
-    const expected = 'coupons.validUntil must be after coupons.validFrom'
+    const expected = 'coupons.errors.endBeforeStart'
     expect(validateCouponForm({ ...base, validUntil: '2026-10-04T09:59' }, fakeT)).toBe(expected)
     expect(validateCouponForm({ ...base, validUntil: '2026-10-04T10:00' }, fakeT)).toBe(expected)
     expect(validateCouponForm({ ...base, validUntil: '2026-10-04T10:01' }, fakeT)).toBe('')
@@ -151,7 +151,7 @@ describe('validateCouponForm', () => {
   })
 
   it('reports the first problem only (code before value)', () => {
-    expect(validateCouponForm(defaultCouponForm(), fakeT)).toBe('coupons.code is required')
+    expect(validateCouponForm(defaultCouponForm(), fakeT)).toBe('coupons.errors.codeRequired')
   })
 })
 

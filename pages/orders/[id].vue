@@ -59,7 +59,7 @@
         v-if="isLate"
         class="py-3 px-3.5 rounded-xl bg-error text-inverted text-[15px] font-bold leading-[1.4]"
       >
-        {{ t('orders.staleDetailAlert', { hours: Math.floor(ageMinutes / 60) }) }}
+        {{ t('orders.staleDetailAlert', { hours: hoursWaited(order, now) }) }}
       </div>
 
       <!-- 2b. HubRise: why staff must look, and the state at HubRise (nothing if it never got there) -->
@@ -117,7 +117,7 @@
       <div class="bg-elevated border border-default rounded-[14px] overflow-hidden">
         <div
           v-for="(item, idx) in order.items"
-          :key="`${item.product.id}-${item.choice?.id ?? idx}`"
+          :key="`${item.product.id}-${idx}`"
           class="grid grid-cols-[36px_1fr_auto] gap-2.5 items-start py-3 px-3.5 border-b border-default"
         >
           <span class="font-mono tabular-nums text-[17px] font-bold"
@@ -134,8 +134,11 @@
                 itemNames(item).zh
               }}</span>
             </span>
-            <span v-if="item.choice" class="text-sm text-warning font-bold"
-              >+ {{ item.choice.name }}</span
+            <span
+              v-for="option in itemOptions(item)"
+              :key="option"
+              class="text-sm text-warning font-bold"
+              >+ {{ option }}</span
             >
           </div>
           <span class="font-mono tabular-nums text-[15px]">{{ formatPrice(item.totalPrice) }}</span>
@@ -164,6 +167,10 @@
             <span>{{ t('orders.deliveryFeeLabel') }}</span>
             <span class="font-mono tabular-nums">{{ formatPrice(order.deliveryFee) }}</span>
           </div>
+          <div v-if="toCents(order.transactionFee) > 0" class="flex justify-between">
+            <span>{{ t('orders.transactionFeeLabel') }}</span>
+            <span class="font-mono tabular-nums">{{ formatPrice(order.transactionFee) }}</span>
+          </div>
         </div>
         <div class="p-3.5 bg-accented flex justify-between items-baseline">
           <span class="text-base font-bold">{{ t('orders.total') }}</span>
@@ -186,7 +193,7 @@
         </span>
         <PiliChip :tone="paymentTone" size="lg">{{ paymentLabel }}</PiliChip>
         <button
-          v-if="!isPaid"
+          v-if="canMarkAsPaid(order)"
           type="button"
           class="ml-auto h-11 px-3.5 rounded-[10px] bg-accented active:bg-(--pili-pressed) text-sm font-bold flex items-center gap-2 disabled:opacity-60"
           :disabled="isUpdatingPayment"
@@ -195,6 +202,18 @@
           <span class="size-2 rounded-full bg-success" />
           {{ t('orders.markPaid') }}
         </button>
+        <p
+          v-if="cashDetails(order)"
+          class="w-full text-[15px] font-bold"
+          data-testid="cash-details"
+        >
+          {{
+            t('orders.cashDetails', {
+              given: formatPrice(cashDetails(order)!.given),
+              change: formatPrice(cashDetails(order)!.change),
+            })
+          }}
+        </p>
       </div>
 
       <!-- 7. Time -->
@@ -259,6 +278,7 @@
       <p v-if="order?.isOnlinePayment" class="text-[15px] text-error font-bold leading-[1.4]">
         {{ t('orders.refundNotice') }}
       </p>
+      <CancelReasonPicker v-model="cancelReason" />
       <div class="grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -275,7 +295,7 @@
           :disabled="confirmDisabled || statusBusy"
           @click="confirmCancellation"
         >
-          {{ confirmDisabled ? `${t('orders.confirm')} (${cancelDelay})` : t('orders.confirm') }}
+          {{ cancelDelay > 0 ? `${t('orders.confirm')} (${cancelDelay})` : t('orders.confirm') }}
         </button>
       </div>
     </PiliBottomSheet>
@@ -327,12 +347,18 @@ import { useI18n } from 'vue-i18n'
 import { formatPrice, formatTimeOnly } from '~/utils/utils'
 import {
   ORDER_STATUS_CHIP_TONE,
+  canMarkAsPaid,
+  cashDetails,
+  getTimeSince,
+  hoursWaited,
   isActiveStatus,
+  isLateOrder,
   itemNames,
+  itemOptions,
   itemsSubtotalCents,
   statusActionLabelKey,
 } from '~/utils/orders'
-import { centsToEuros } from '~/utils/money'
+import { centsToEuros, toCents } from '~/utils/money'
 
 definePageMeta({ hideTabBar: true })
 
@@ -383,6 +409,7 @@ const {
   markAsPaid,
   showCancelDialog,
   cancelDelay,
+  cancelReason,
   confirmDisabled,
   openCancelDialog,
   confirmCancellation,
@@ -455,26 +482,12 @@ onUnmounted(() => {
   if (nowInterval) clearInterval(nowInterval)
 })
 
-const ageMinutes = computed(() => {
-  if (!order.value) return 0
-  return Math.max(
-    0,
-    Math.floor((now.value.getTime() - new Date(order.value.createdAt).getTime()) / 60000),
-  )
-})
-
-const age = computed(() => {
-  const min = ageMinutes.value
-  const text =
-    min < 60
-      ? t('orders.timeSince.minutes', { count: min })
-      : t('orders.timeSince.hours', { count: Math.floor(min / 60) })
-  const color = min < 5 ? 'text-success' : min < 15 ? 'text-warning' : 'text-error'
-  return { text, color }
-})
+const age = computed(() =>
+  order.value ? getTimeSince(order.value, now.value, t) : { text: '', color: '' },
+)
 
 const active = computed(() => order.value !== null && isActiveStatus(order.value.status))
-const isLate = computed(() => active.value && ageMinutes.value > 120)
+const isLate = computed(() => order.value !== null && isLateOrder(order.value, now.value))
 
 const showDirections = computed(
   () => order.value?.type === 'DELIVERY' && Boolean(order.value.displayAddress),
@@ -508,7 +521,9 @@ const deltaModel = computed<number | null>({
 
 const estimateChanged = computed(() => sliderDeltaMinutes.value !== initialSliderValue.value)
 const estimateShown = computed(() => {
-  if (estimateChanged.value && newEstimatedTime.value) return newEstimatedTime.value
+  // Before the order is accepted, the time it will be accepted with.
+  if ((estimateChanged.value || order.value?.status === 'PENDING') && newEstimatedTime.value)
+    return newEstimatedTime.value
   return order.value?.estimatedReadyTime
     ? formatTimeOnly(order.value.estimatedReadyTime, locale.value)
     : '-'

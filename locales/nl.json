@@ -305,6 +305,16 @@
           "body": "Deze bestelling vraagt een controle in HubRise."
         }
       }
+    },
+    "transactionFeeLabel": "Kosten online betaling",
+    "cashDetails": "Betaalt met {given}, wisselgeld: {change}",
+    "cancelReason": {
+      "title": "Reden van annulering",
+      "out_of_stock": "Niet op voorraad",
+      "kitchen_closed": "Keuken gesloten",
+      "delivery_area": "Leveringszone",
+      "duplicate": "Dubbele bestelling",
+      "other": "Andere"
     }
   },
   "orderHistory": {
@@ -369,7 +379,10 @@
     "updated": "Kortingscode succesvol bijgewerkt",
     "errors": {
       "saveFailed": "Kortingscode opslaan mislukt. Probeer het opnieuw.",
-      "percentageMax": "Een procentuele korting mag niet hoger zijn dan 100%."
+      "percentageMax": "Een procentuele korting mag niet hoger zijn dan 100%.",
+      "codeRequired": "De code is verplicht.",
+      "valuePositive": "De waarde moet groter zijn dan 0.",
+      "endBeforeStart": "De einddatum moet na de begindatum liggen."
     },
     "addShort": "Toevoegen",
     "perUser": "Per klant",
@@ -578,7 +591,8 @@
     "choiceGroupRangeInvalid": "Groep #{index} heeft ongeldige min/max-waarden",
     "choiceSaveFailed": "De groepen/opties van het product konden niet worden opgeslagen",
     "vatLettersRequired": "Kies de btw ter plaatse en om mee te nemen.",
-    "sortOrderInvalid": "De volgorde op de POS is een geheel getal vanaf 0."
+    "sortOrderInvalid": "De volgorde op de POS is een geheel getal vanaf 0.",
+    "choicePriceNegative": "Optie {index}: de meerprijs mag niet negatief zijn"
   },
   "notifications": {
     "productCreated": "Product succesvol aangemaakt",
