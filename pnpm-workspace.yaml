@@ -1,8 +1,6 @@
 allowBuilds:
   esbuild: true
   vue-demi: true
-minimumReleaseAgeExclude:
-  - tar@8.1.9
 overrides:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   # tar 7 has high advisories with no 7.x fix (Security scan, 2026-12). It only reaches
