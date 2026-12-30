@@ -1,0 +1,9 @@
+*
+!hub/*.go
+!hub/go.mod
+!hub/go.sum
+!hub/web
+!utils
+!types
+**/node_modules
+**/dist

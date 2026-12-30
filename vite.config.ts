@@ -108,6 +108,8 @@ export default defineConfig({
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
+      // The server of app.getpili.be checks itself (hub/web/vite.config.ts).
+      'hub/**',
     ],
   },
   lint: {
@@ -195,6 +197,7 @@ export default defineConfig({
       'coverage',
       'playwright-report',
       'test-results',
+      'hub',
     ],
     options: {
       typeAware: true,
