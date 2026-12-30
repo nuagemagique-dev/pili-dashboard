@@ -145,11 +145,13 @@ jobs:
           sparse-checkout: scripts/smoke.sh
           sparse-checkout-cone-mode: false
 
+      # The test server's connection to GitHub times out now and then (500), or the deploy outlasts
+      # Cloudflare's wait (524). Deploying again is safe.
       - name: Trigger deploy webhook
         run: |
           curl -X POST ${{ vars.TSB_DEPLOY_WEBHOOK_URL }} \
             -H "X-Deploy-Token: ${{ secrets.TSB_DEPLOY_TOKEN }}" \
-            --fail --max-time 300
+            --fail --max-time 300 --retry 2 --retry-delay 10 --retry-all-errors
 
       # The webhook answering does not mean the new container came up: poll the test server for 4 minutes.
       # Repository variable TEST_DASHBOARD_BASE_URL = public URL of the dashboard test server.
