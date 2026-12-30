@@ -98,6 +98,9 @@ function assertRenewalsAllowed() {
   }
 }
 
+/** The languages of the dashboard (i18n in nuxt.config.ts), each with its callback page registered in Zitadel. */
+const LOCALES = ['fr', 'en', 'zh', 'nl']
+
 /**
  * Provides OIDC Authorization Code + PKCE flow via oidc-client-ts.
  */
@@ -109,7 +112,9 @@ export function useOidc() {
 
     const localeSegment =
       typeof window === 'undefined' ? undefined : window.location.pathname.split('/')[1]
-    const locale = hasText(localeSegment) ? localeSegment : 'fr'
+    // An address without its language (a bookmark of /settings) is only given one after this runs: its first segment is
+    // a page, and Zitadel refuses a callback under it.
+    const locale = LOCALES.find((code) => code === localeSegment) ?? 'fr'
 
     const baseUrl = (config.public.dashboardBaseUrl as string).replace(/\/+$/u, '')
     userManager = new UserManager({

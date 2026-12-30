@@ -136,8 +136,9 @@ describe('the user manager (web)', () => {
     expect(manager().options.post_logout_redirect_uri).toMatch(/\/nl$/u)
   })
 
-  it('defaults to French on a path without a language', async () => {
-    goTo('/')
+  // /settings used to give /settings/auth/callback, which Zitadel refuses.
+  it.each(['/', '/settings'])('defaults to French on %s, without a language', async (path) => {
+    goTo(path)
     const { oidc, manager } = await load()
     await oidc.signIn()
     expect(manager().options.redirect_uri).toMatch(/\/fr\/auth\/callback$/u)
