@@ -170,6 +170,42 @@ describe('ProductDialog: choice groups', () => {
   })
 })
 
+describe('ProductDialog: sold-out options', () => {
+  const switches = () => [
+    ...document.body.querySelectorAll<HTMLButtonElement>('[data-testid="choice-available"]'),
+  ]
+  const mountWith = async (extra: object = {}) => {
+    document.body.innerHTML = ''
+    const product = pokeBowl()
+    product.choiceGroups![0]!.choices[0]!.isAvailable = true
+    product.choiceGroups![0]!.choices[1]!.isAvailable = true
+    const Dialog = (await import('~/components/ProductDialog.vue')).default
+    const wrapper = await mountSuspended(Dialog, {
+      props: { product: { ...product, ...extra }, mode: 'edit' },
+    })
+    await settle()
+    return wrapper.vm as unknown as DialogVm
+  }
+
+  it('the switch marks an option sold out; only the change is sent', async () => {
+    const vm = await mountWith()
+    // The third option comes from a server that does not say: no switch.
+    expect(switches().map((s) => s.getAttribute('aria-checked'))).toEqual(['true', 'true'])
+    switches()[0]!.click()
+    await settle()
+    expect(bodySelector('[data-testid="choice-sold-out"]')).not.toBeNull()
+
+    await vm.saveChanges()
+    const sent = () =>
+      sentMutations()
+        .filter(({ name }) => name === 'updateProductChoice')
+        .map(({ variables }) => (variables.input as { isAvailable?: boolean }).isAvailable)
+    expect(sent()).toEqual([false, undefined, undefined])
+    await vm.saveChanges()
+    expect(sent().slice(3)).toEqual([undefined, undefined, undefined])
+  })
+})
+
 describe('ProductDialog: HubRise', () => {
   const withHubrise = (extra: Record<string, unknown>) =>
     ({ ...pokeBowl(), code: 'R12', ...extra }) as never

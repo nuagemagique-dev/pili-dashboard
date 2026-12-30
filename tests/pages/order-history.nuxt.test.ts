@@ -62,6 +62,11 @@ beforeEach(() => {
   device.mobile = false
 })
 
+it('shows the time of an order on the clock of the restaurant', async () => {
+  const wrapper = await mountHistory([historyOrder('o-1', { createdAt: '2026-10-24T22:30:00Z' })])
+  expect(wrapper.text()).toMatch(/25 oct\.? 2026.*00:30/u)
+})
+
 describe('order history: HubRise', () => {
   const sentQuery = () =>
     (

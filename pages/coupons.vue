@@ -382,6 +382,7 @@
         v-model="form"
         :discount-type-options="discountTypeOptions"
         :validation-error="validationError"
+        :editing="isEditing"
       />
       <template #footer>
         <div class="flex gap-2">
@@ -418,6 +419,7 @@
             v-model="form"
             :discount-type-options="discountTypeOptions"
             :validation-error="validationError"
+            :editing="isEditing"
           />
 
           <!-- Actions -->
@@ -725,7 +727,7 @@ const openEditDialog = (coupon: Coupon) => {
 }
 
 const validate = (): boolean => {
-  validationError.value = validateCouponForm(form.value, t)
+  validationError.value = validateCouponForm(form.value, t, { editing: isEditing.value })
   return validationError.value === ''
 }
 

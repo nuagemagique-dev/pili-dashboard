@@ -197,7 +197,7 @@
               : t('orders.paymentMethod.cash')
           }}
         </span>
-        <PiliChip :tone="paymentTone" size="lg">{{ paymentLabel }}</PiliChip>
+        <PiliChip v-if="payment" :tone="paymentTone" size="lg">{{ payment.label }}</PiliChip>
         <button
           v-if="canMarkAsPaid(order)"
           type="button"
@@ -207,6 +207,16 @@
         >
           <span class="size-2 rounded-full bg-success" />
           {{ t('orders.markPaid') }}
+        </button>
+        <button
+          v-if="refundableAmount(order) > 0"
+          type="button"
+          class="ml-auto h-11 px-3.5 rounded-[10px] bg-accented active:bg-(--pili-pressed) text-sm font-bold disabled:opacity-60"
+          :disabled="statusBusy"
+          data-testid="order-refund"
+          @click="openRefundDialog"
+        >
+          {{ t('orders.refund.action') }}
         </button>
         <p
           v-if="cashDetails(order)"
@@ -286,6 +296,15 @@
       </div>
     </PiliBottomSheet>
 
+    <OrderRefundDialog
+      v-if="order"
+      :order="order"
+      :open="showRefundDialog"
+      :loading="isRefunding"
+      @confirm="confirmRefund"
+      @dismiss="dismissRefund"
+    />
+
     <!-- Action bar (last child: sticks above the safe area, the tab bar is hidden here) -->
     <PiliStickyBar v-if="order && primaryStatuses.length">
       <div class="flex gap-2">
@@ -333,6 +352,8 @@ import {
   itemNames,
   itemOptions,
   itemsSubtotalCents,
+  paymentChip,
+  refundableAmount,
   statusActionLabelKey,
 } from '~/utils/orders'
 import { centsToEuros, toCents } from '~/utils/money'
@@ -380,6 +401,11 @@ const {
   selectOrder,
   quickStatusAdvance,
   markAsPaid,
+  showRefundDialog,
+  isRefunding,
+  openRefundDialog,
+  dismissRefund,
+  confirmRefund,
   showCancelDialog,
   cancelDelay,
   cancelReason,
@@ -458,16 +484,14 @@ const showDirections = computed(
 const itemsSubtotal = computed(() => centsToEuros(itemsSubtotalCents(order.value)))
 
 // Payment
-const paymentStatus = computed(() => order.value?.payment?.status?.toLowerCase())
-const isPaid = computed(() => paymentStatus.value === 'paid')
-const paymentTone = computed(() =>
-  isPaid.value ? 'success' : paymentStatus.value === 'failed' ? 'danger' : 'warning',
-)
-const paymentLabel = computed(() =>
-  t(
-    `orders.payment.status.${isPaid.value ? 'paid' : paymentStatus.value === 'failed' ? 'failed' : 'notPaid'}`,
-  ),
-)
+const payment = computed(() => (order.value ? paymentChip(order.value, t, true) : null))
+const PAYMENT_TONES = { success: 'success', warning: 'warning', error: 'danger' } as const
+const paymentTone = computed(() => {
+  const color = payment.value?.color
+  return color === 'success' || color === 'warning' || color === 'error'
+    ? PAYMENT_TONES[color]
+    : 'neutral'
+})
 
 const onCancelSheet = (open: boolean) => {
   if (!open) cancelCancellation()

@@ -193,7 +193,8 @@
         "failed": "Mislukt",
         "paid": "Betaald",
         "notPaid": "Niet betaald"
-      }
+      },
+      "refunded": "Terugbetaald {amount}"
     },
     "manualAddress": "Handmatig adres",
     "paymentMethod": {
@@ -220,7 +221,8 @@
       "orderingUpdateFailed": "De status van online bestellingen kon niet worden gewijzigd",
       "paymentSettlementFailed": "De betaling kon niet worden terugbetaald of geannuleerd bij Mollie. De bestelling is niet gewijzigd, probeer het opnieuw.",
       "paymentNotRefundable": "Deze betaling kan niet via Mollie worden terugbetaald. Betaal de klant handmatig terug.",
-      "refundedNotReopenable": "Een terugbetaalde bestelling kan niet opnieuw worden geopend."
+      "refundedNotReopenable": "Een terugbetaalde bestelling kan niet opnieuw worden geopend.",
+      "refundFailed": "De terugbetaling is mislukt. Er is niets terugbetaald, probeer het opnieuw."
     },
     "lateChip": "TE LAAT",
     "toCollect": "TE INNEN",
@@ -338,9 +340,18 @@
         "sweet": "Zoet",
         "salty": "Zout",
         "both": "Beide"
-      }
+      },
+      "cutlery": "Bestek"
     },
-    "readyAt": "Klaar om"
+    "readyAt": "Klaar om",
+    "refund": {
+      "action": "Klant terugbetalen",
+      "title": "Klant terugbetalen?",
+      "message": "De bestelling is mislukt, maar werd online betaald. U kunt {amount} nu terugbetalen, of later vanuit de bestelling.",
+      "yes": "{amount} terugbetalen",
+      "no": "Niet terugbetalen",
+      "done": "Klant terugbetaald"
+    }
   },
   "orderHistory": {
     "title": "Bestelgeschiedenis",
@@ -413,7 +424,8 @@
     "perUser": "Per klant",
     "fromTo": "Van {from} tot {to}",
     "until": "Tot {date}",
-    "noEnd": "Geen einddatum"
+    "noEnd": "Geen einddatum",
+    "codeAutomatic": "Leeg: code wordt automatisch aangemaakt"
   },
   "customers": {
     "title": "Klantenstatistieken",

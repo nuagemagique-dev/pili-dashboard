@@ -153,10 +153,12 @@ const statusTone = (status: string): 'warning' | 'danger' | 'success' | 'info' |
   }
 }
 
-const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString()
+const formatDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })
 
 const formatOrderDate = (dateStr: string) =>
   new Date(dateStr).toLocaleDateString('fr-BE', {
+    timeZone: 'Europe/Brussels',
     day: 'numeric',
     month: 'short',
     year: 'numeric',

@@ -47,6 +47,7 @@ export interface CreateProductChoiceInput {
 }
 
 export interface UpdateProductChoiceInput {
+  isAvailable?: boolean
   priceModifier?: string
   sortOrder?: number
   translations?: ChoiceTranslationInput[]
@@ -203,7 +204,8 @@ export interface Coupon {
 }
 
 export interface CreateCouponInput {
-  code: string
+  /** Without one the server makes a unique code. */
+  code?: string | null
   discountType: string
   discountValue: string
   minOrderAmount?: string | null
@@ -333,6 +335,9 @@ export interface MolliePayment {
   orderId: string
   paidAt: string | null
   status: string
+  /** In euros; null for cash. */
+  amount?: number | null
+  amountRefunded?: number | null
 }
 
 export interface Address {

@@ -620,6 +620,7 @@ const getStatusColor = (status: string): UiColor => {
 
 const formatOrderDate = (dateStr: string) =>
   new Date(dateStr).toLocaleDateString('fr-BE', {
+    timeZone: 'Europe/Brussels',
     day: 'numeric',
     month: 'short',
     year: 'numeric',

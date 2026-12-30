@@ -7,7 +7,7 @@
         v-model="form.code"
         class="w-full"
         :ui="{ base: 'h-12 text-base md:h-8 md:text-sm bg-accented font-mono' }"
-        :placeholder="t('coupons.code')"
+        :placeholder="t(editing ? 'coupons.code' : 'coupons.codeAutomatic')"
       />
     </div>
 
@@ -136,9 +136,11 @@ export interface CouponFormState {
 
 const form = defineModel<CouponFormState>({ required: true })
 
-defineProps<{
+const { editing = false } = defineProps<{
   discountTypeOptions: { label: string; value: string }[]
   validationError: string
+  /** An existing coupon keeps a code; a new one may leave it to the server. */
+  editing?: boolean
 }>()
 
 const { t } = useI18n()

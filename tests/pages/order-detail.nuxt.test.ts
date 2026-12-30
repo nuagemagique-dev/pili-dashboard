@@ -196,4 +196,35 @@ describe('order page: what the staff needs to serve and collect', () => {
     await settle()
     expect(reason.getAttribute('aria-pressed')).toBe('true')
   })
+
+  it('a failed order that was paid online can be refunded, now or later', async () => {
+    const payment = { status: 'paid', amount: 20, amountRefunded: 0, paidAt: null }
+    const wrapper = await mountDetail(
+      makeOrder({ id: 'o-1', status: 'FAILED', isOnlinePayment: true, payment }),
+    )
+    const press = async (testId: string) => {
+      document.querySelector<HTMLElement>(`[data-testid="${testId}"]`)!.click()
+      await settle()
+    }
+    await wrapper.get('[data-testid="order-refund"]').trigger('click')
+    await settle()
+    await press('refund-dismiss')
+    expect(document.querySelector('[data-testid="refund-confirm"]')).toBeNull()
+
+    await wrapper.get('[data-testid="order-refund"]').trigger('click')
+    await settle()
+    gqlFetch.mockResolvedValue({
+      refundOrder: { id: 'o-1', status: 'FAILED', payment: { ...payment, amountRefunded: 20 } },
+    })
+    await press('refund-confirm')
+    expect(gqlFetch.mock.calls.at(-1)![0]).toContain('refundOrder')
+    expect(wrapper.text()).toContain('orders.payment.refunded')
+    expect(wrapper.find('[data-testid="order-refund"]').exists()).toBe(false)
+  })
+
+  it('asks no money for a failed cash order', async () => {
+    const wrapper = await mountDetail(makeOrder({ id: 'o-1', status: 'FAILED' }))
+    expect(wrapper.text()).not.toContain('orders.markPaid')
+    expect(wrapper.text()).toContain('orders.payment.status.notPaid')
+  })
 })
