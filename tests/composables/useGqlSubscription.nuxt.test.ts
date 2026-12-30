@@ -68,7 +68,7 @@ const removed: string[] = []
 /** A fresh copy of the module (the shared client and the one-time listener are module state). */
 async function load() {
   vi.resetModules()
-  const { useGqlSubscription } = await import('~/composables/useGqlSubscription')
+  const { onGqlReconnect, useGqlSubscription } = await import('~/composables/useGqlSubscription')
   const scopes: ReturnType<typeof effectScope>[] = []
   const subscribe = <T = unknown>(
     ...args: Parameters<typeof useGqlSubscription>
@@ -77,7 +77,7 @@ async function load() {
     scopes.push(scope)
     return scope.run(() => useGqlSubscription<T>(...args))!
   }
-  return { subscribe, scopes }
+  return { onGqlReconnect, subscribe, scopes }
 }
 
 const SUB = 'subscription OrderCreated { orderCreated { id } }'
@@ -595,5 +595,29 @@ describe('on the server', () => {
 
     scopes[0]!.stop()
     expect(removed).toEqual([])
+  })
+})
+
+describe('onGqlReconnect', () => {
+  it('runs after a cut, not at the first connection, and stops with its scope', async () => {
+    const { onGqlReconnect, subscribe } = await load()
+    const listener = vi.fn()
+    const scope = effectScope()
+    scope.run(() => {
+      onGqlReconnect(listener)
+    })
+    subscribe(SUB)
+    await settle()
+    const { on } = clients()[0]!.options
+
+    on.connected({})
+    expect(listener).not.toHaveBeenCalled()
+    on.closed()
+    on.connected({})
+    expect(listener).toHaveBeenCalledOnce()
+
+    scope.stop()
+    on.connected({})
+    expect(listener).toHaveBeenCalledOnce()
   })
 })
