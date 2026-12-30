@@ -488,6 +488,11 @@ describe('orders placed ahead', () => {
       estimatedReadyTime: '2026-12-31T18:00:00.000Z',
     })
     expect(movedReadyTime(moved, 'fr')).toMatch(/31\/12 18:30 → 19:00$/u)
+    // Moved to another day: both sides name theirs.
+    const dayMoved = { ...moved, estimatedReadyTime: '2027-01-01T17:30:00.000Z' }
+    expect(movedReadyTime(dayMoved, 'fr')).toMatch(/31\/12 18:30 → .*01\/01 18:30$/u)
+    // A language without a regional flavour of its own is passed as it is.
+    expect(readyTimeLabel(order, order.preferredReadyTime!, 'de')).toBe('Do., 31.12. 18:30')
   })
 
   it('puts them after the orders of today, until their day', () => {
