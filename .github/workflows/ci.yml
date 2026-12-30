@@ -91,6 +91,24 @@ jobs:
       - name: Build
         run: vp run build
 
+  app:
+    name: Pili app (hub/)
+    # The server of app.getpili.be and its interface: a program of its own, see hub/README.md.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Server and interface checks
+        run: docker build -f hub/Dockerfile --target checks .
+
+      - name: Build the image
+        run: docker build -f hub/Dockerfile -t pili-app:ci .
+
+      - name: Boot smoke test
+        run: scripts/ci-smoke-hub.sh pili-app:ci
+
   e2e:
     name: E2E (mock backend)
     # The production build against the in-repo mock of tsb-service and fake Zitadel (e2e/mock): no secret, database or

@@ -29,6 +29,9 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   modules: ['@nuxt/ui', '@nuxtjs/i18n', '@pinia/nuxt', 'pinia-plugin-persistedstate/nuxt'],
 
+  // The server of app.getpili.be (hub/) is another program, with its own checks.
+  typescript: { tsConfig: { exclude: ['../hub'] } },
+
   icon: {
     clientBundle: {
       scan: true,

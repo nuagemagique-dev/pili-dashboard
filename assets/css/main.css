@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
 
+@source not '../../hub';
+
 /* Native app feel: eliminate web browser artifacts */
 html,
 body {
