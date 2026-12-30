@@ -66,7 +66,7 @@
               v-for="o in originBars"
               :key="o.origin"
               class="h-full first:rounded-l-full last:rounded-r-full"
-              :class="o.origin === 'online' ? 'bg-muted' : 'bg-inverted'"
+              :class="o.origin === 'online' ? 'bg-info' : 'bg-inverted'"
               :style="{ width: `${o.percent}%` }"
               :title="`${t(originKey(o.origin))} · ${o.percent} % · ${money(o.turnoverCents)}`"
             />
@@ -75,7 +75,7 @@
             <div v-for="o in originBars" :key="o.origin" class="flex items-center gap-2.5 min-w-0">
               <span
                 class="size-2.5 rounded-full shrink-0"
-                :class="o.origin === 'online' ? 'bg-muted' : 'bg-inverted'"
+                :class="o.origin === 'online' ? 'bg-info' : 'bg-inverted'"
                 aria-hidden="true"
               />
               <span class="flex-1 min-w-0 text-sm truncate">
@@ -122,7 +122,7 @@
               >
                 <div
                   class="w-full rounded-t-[4px]"
-                  :class="peak && h.hour === peak.hour ? 'bg-inverted' : 'bg-muted'"
+                  :class="peak && h.hour === peak.hour ? 'bg-inverted' : 'bg-brume-700'"
                   :style="{ height: `${barWidth(h.salesCount, hourCounts)}%` }"
                 />
                 <span

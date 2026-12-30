@@ -18,6 +18,7 @@ const gql = vi.hoisted(() => ({
   queries: [] as string[],
   subscriptions: [] as string[],
   mobile: false,
+  reconnect: () => {},
 }))
 const gqlFetch = vi.hoisted(() => vi.fn())
 
@@ -35,6 +36,9 @@ mockNuxtImport('useGqlQuery', () => (query: string) => {
 mockNuxtImport('useGqlSubscription', () => (query: string) => {
   gql.subscriptions.push(query)
   return { data: ref<unknown>(null) }
+})
+mockNuxtImport('onGqlReconnect', () => (listener: () => void) => {
+  gql.reconnect = listener
 })
 mockNuxtImport('useOrderingStatus', () => () => ({
   enabled: ref(true),
@@ -90,6 +94,46 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+describe('after a cut in the live connection', () => {
+  const missed = () =>
+    makeOrder({ id: 'o-missed', status: 'PENDING', displayCustomerName: 'Missed Customer' })
+  const mountPage = async () => {
+    const Page = (await import('~/pages/orders.vue')).default
+    const wrapper = await mountSuspended(Page)
+    await settle()
+    expect(wrapper.text()).not.toContain('Missed Customer')
+    gqlFetch.mockReset()
+    gqlFetch.mockResolvedValue({ orders: [missed(), ...gql.orders] })
+    return wrapper
+  }
+
+  it('shows the order that was missed once the connection is back', async () => {
+    const wrapper = await mountPage()
+    gql.reconnect()
+    await settle()
+    expect(wrapper.text()).toContain('Missed Customer')
+    expect(wrapper.text()).toContain('Fresh Customer')
+  })
+
+  it('loads the list again when the tab returns to the front', async () => {
+    const wrapper = await mountPage()
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(wrapper.text()).toContain('Missed Customer')
+  })
+
+  it('keeps the board when the reload fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const wrapper = await mountPage()
+    gqlFetch.mockRejectedValue(new Error('down'))
+    gql.reconnect()
+    await settle()
+    expect(warn).toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Fresh Customer')
+    warn.mockRestore()
+  })
 })
 
 describe('orders page', () => {

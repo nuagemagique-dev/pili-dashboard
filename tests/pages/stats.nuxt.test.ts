@@ -107,6 +107,14 @@ describe('the statistics page', () => {
     expect(text).not.toContain('stats.empty.title')
   })
 
+  it('never draws a bar in the colour of the card it lies on', async () => {
+    const wrapper = await mountStats(day())
+    // --ui-bg-muted and --ui-bg-elevated (the card) are the same colour.
+    expect(wrapper.findAll('.bg-muted')).toHaveLength(0)
+    expect(wrapper.findAll('.bg-info')).toHaveLength(2)
+    expect(wrapper.findAll('[role="listitem"] .bg-brume-700')).toHaveLength(8)
+  })
+
   it('says when nothing was received', async () => {
     const text = (
       await mountStats(day({ days: 0, lastBookingDate: null, byDay: [], byChannel: [] }))

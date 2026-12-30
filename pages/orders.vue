@@ -971,6 +971,7 @@ const { t, locale } = useI18n()
 const chipClass = 'rounded-[5px] font-bold text-xs uppercase'
 const toast = useToast()
 const ordersStore = useOrdersStore()
+const { $gqlFetch } = useNuxtApp()
 const route = useRoute()
 const localePath = useLocalePath()
 const isMobile = useIsMobile()
@@ -1261,6 +1262,27 @@ watch(
   },
   { deep: true },
 )
+
+/*
+ * Orders created or changed while the live connection was cut are never sent again: load the list once the connection is
+ * back, and when a tab the browser may have put to sleep returns to the front.
+ */
+const reloadOrders = async () => {
+  const requestedAt = Date.now()
+  try {
+    const fresh = await $gqlFetch<{ orders: Order[] }>(ORDERS_QUERY)
+    ordersStore.reloadOrders(fresh.orders, requestedAt)
+  } catch (e) {
+    // The board keeps what it has; the next reconnection or return to the tab tries again.
+    console.warn('Could not reload the orders', e)
+  }
+}
+const onVisibilityChange = () => {
+  if (document.visibilityState === 'visible') void reloadOrders()
+}
+onGqlReconnect(() => void reloadOrders())
+onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
+onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange))
 
 // ORDER UPDATED SUBSCRIPTION
 const { data: orderUpdated } = useGqlSubscription<{

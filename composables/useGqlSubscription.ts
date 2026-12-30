@@ -53,6 +53,19 @@ const disposeSharedClient = () => {
   wsClientPromise = null
 }
 
+/*
+ * The API does not replay what happened while the socket was down, so a page that keeps a live list has to load it again
+ * after a gap. `connectedBefore` is module state: it survives a disposed client, whose replacement also starts after a gap.
+ */
+let connectedBefore = false
+const reconnectListeners = new Set<() => void>()
+
+/** Runs `listener` each time the live connection is back after a cut, until the owning scope ends. */
+export const onGqlReconnect = (listener: () => void) => {
+  reconnectListeners.add(listener)
+  onScopeDispose(() => reconnectListeners.delete(listener))
+}
+
 let globalListenersBound = false
 const ensureGlobalListeners = () => {
   if (globalListenersBound || !import.meta.client) return
@@ -92,6 +105,10 @@ const getWsClient = (): Promise<Client> => {
       on: {
         connected: (socket) => {
           activeSocket = isWatchedSocket(socket) ? socket : null
+          if (connectedBefore) {
+            for (const listener of reconnectListeners) listener()
+          }
+          connectedBefore = true
         },
         closed: () => {
           if (pongTimer) {
