@@ -1,7 +1,7 @@
 // Orders store: the live order board's state (list + which new orders the staff has seen), shared by the orders page,
 // the tab bar badge and the "new order" alert.
 // Run: `vp test run tests/stores/orders.test.ts`.
-import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createPinia, setActivePinia } from 'pinia'
 import { useOrdersStore } from '~/stores/orders'
 import { makeOrder } from '../fixtures/dashboard'
@@ -64,6 +64,57 @@ describe('updateOrder', () => {
     store.setOrders([makeOrder({ id: 'o-1' }), makeOrder({ id: 'o-2' })])
     store.updateOrder({ id: 'o-2', status: 'CANCELLED' })
     expect(store.orders.map((o) => o.status)).toEqual(['PENDING', 'CANCELLED'])
+  })
+})
+
+describe('reloadOrders', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 1000 })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  const statuses = (store: ReturnType<typeof useOrdersStore>) =>
+    store.orders.map((o) => [o.id, o.status])
+
+  it('brings the orders missed during a cut, and drops those that are gone', () => {
+    const store = useOrdersStore()
+    store.setOrders([makeOrder({ id: 'gone' }), makeOrder({ id: 'o-1', status: 'PENDING' })])
+    store.addOrder(makeOrder({ id: 'o-2', status: 'PENDING' }))
+    store.reloadOrders(
+      [
+        makeOrder({ id: 'missed', status: 'PENDING' }),
+        makeOrder({ id: 'o-2', status: 'PREPARING' }),
+        makeOrder({ id: 'o-1', status: 'PREPARING' }),
+      ],
+      2000,
+    )
+    expect(statuses(store)).toEqual([
+      ['missed', 'PENDING'],
+      ['o-2', 'PREPARING'],
+      ['o-1', 'PREPARING'],
+    ])
+    expect(store.unacknowledgedPending.map((o) => o.id)).toEqual(['missed'])
+  })
+
+  it('keeps what arrived live while the reload was on its way', () => {
+    const store = useOrdersStore()
+    store.setOrders([makeOrder({ id: 'o-1', status: 'PENDING' })])
+    vi.setSystemTime(2500)
+    store.updateOrder({ id: 'o-1', status: 'PREPARING' })
+    store.addOrder(makeOrder({ id: 'o-2', status: 'PENDING' }))
+    store.reloadOrders([makeOrder({ id: 'o-1', status: 'PENDING' })], 2000)
+    expect(statuses(store)).toEqual([
+      ['o-2', 'PENDING'],
+      ['o-1', 'PREPARING'],
+    ])
+  })
+
+  it('shows an order once when it comes from the reload and then live', () => {
+    const store = useOrdersStore()
+    store.reloadOrders([makeOrder({ id: 'o-1', status: 'PENDING' })], 1000)
+    store.addOrder(makeOrder({ id: 'o-1', status: 'PENDING' }))
+    expect(statuses(store)).toEqual([['o-1', 'PENDING']])
   })
 })
 
