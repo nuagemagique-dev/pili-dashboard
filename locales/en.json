@@ -555,6 +555,20 @@
       "label": "Minutes",
       "save": "Save"
     },
+    "advanceDates": {
+      "title": "Orders in advance",
+      "description": "The dates customers can order for several days before (New Year's Eve, Valentine's Day…). For any other day, they order on the day itself.",
+      "empty": "No date open in advance.",
+      "loadFailed": "The dates could not be loaded.",
+      "addButton": "Add a date",
+      "titleEdit": "Edit the date",
+      "fieldDays": "How many days in advance?",
+      "opensOn": "Orders open from {date}",
+      "notePlaceholder": "e.g. New Year's Eve, Valentine's Day…",
+      "hoursHint": "The times offered are those of that day: the usual hours, or its special hours if it has any.",
+      "confirmDelete": "Stop taking orders in advance for this date? Orders already placed stay.",
+      "saveFailed": "Saving failed, please try again."
+    },
     "overrides": {
       "title": "Special days",
       "description": "Close or change hours for a specific date (holidays, vacations…)",

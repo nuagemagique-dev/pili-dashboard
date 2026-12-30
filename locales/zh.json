@@ -555,6 +555,20 @@
       "label": "分钟",
       "save": "保存"
     },
+    "advanceDates": {
+      "title": "提前预订",
+      "description": "顾客可以提前几天下单的日期（跨年夜、情人节等）。其他日期只能当天下单。",
+      "empty": "暂无可提前预订的日期。",
+      "loadFailed": "无法加载日期。",
+      "addButton": "添加日期",
+      "titleEdit": "编辑日期",
+      "fieldDays": "可提前几天？",
+      "opensOn": "{date} 起可下单",
+      "notePlaceholder": "例如：跨年夜、情人节…",
+      "hoursHint": "可选时间为当天的营业时间：平常时间，或当天的特殊时间。",
+      "confirmDelete": "停止接受该日期的提前预订？已下的订单会保留。",
+      "saveFailed": "保存失败，请重试。"
+    },
     "overrides": {
       "title": "特殊日期",
       "description": "为特定日期关闭或修改营业时间（节假日、休假等）",

@@ -6,7 +6,7 @@
         <span class="font-mono tabular-nums text-[17px] font-bold">
           {{
             order.preferredReadyTime
-              ? formatTimeOnly(order.preferredReadyTime, locale)
+              ? readyTimeLabel(order, order.preferredReadyTime, locale)
               : t('orders.asap')
           }}
         </span>
@@ -17,7 +17,7 @@
         }}</span>
         <span class="flex items-center gap-3">
           <span class="font-mono tabular-nums text-[17px] font-bold" data-testid="ready-at">{{
-            readyAt ? formatTimeOnly(readyAt, locale) : '-'
+            readyAt ? readyTimeLabel(order, readyAt, locale) : '-'
           }}</span>
           <button
             v-if="!closed && !editing"
@@ -73,7 +73,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Order } from '~/types'
 import { formatTimeOnly } from '~/utils/utils'
-import { isClosedStatus, requestedReadyTime } from '~/utils/orders'
+import { isClosedStatus, readyTimeLabel, requestedReadyTime } from '~/utils/orders'
 import { INCREMENTS, acceptancePresets, acceptanceTime, atClock } from '~/utils/readyTime'
 
 /**

@@ -421,7 +421,8 @@
                     <UIcon name="i-lucide-clock" class="size-3" />
                     {{
                       movedReadyTime(order, locale) ||
-                      formatTimeOnly(
+                      readyTimeLabel(
+                        order,
                         (order.estimatedReadyTime ?? order.preferredReadyTime)!,
                         locale,
                       )
@@ -939,6 +940,7 @@ import {
   itemsSubtotalCents,
   movedReadyTime,
   nextActionOf,
+  readyTimeLabel,
   refundableAmount,
   statusActionLabelKey,
   urgencyOf,
@@ -1244,7 +1246,10 @@ if (dataOrders.value?.orders) {
 const orders = computed(() => ordersStore.orders)
 
 // Kanban columns (tablet+ view)
-const kanbanColumns = computed(() => buildKanbanColumns(orders.value, completedFilterDate.value, t))
+// Changes at midnight only, so the board is not rebuilt at every tick of the clock.
+const today = computed(() => brusselsDateISO(now.value))
+const boardDays = computed(() => ({ completed: completedFilterDate.value, today: today.value }))
+const kanbanColumns = computed(() => buildKanbanColumns(orders.value, boardDays.value, t))
 
 // Watch for data changes and update store
 watch(
@@ -1346,9 +1351,7 @@ const mobileTabOptions = computed(() =>
 )
 
 // Oldest first in the active tabs, newest first in "done"
-const mobileCards = computed(() =>
-  buildMobileCards(orders.value, mobileTab.value, completedFilterDate.value),
-)
+const mobileCards = computed(() => buildMobileCards(orders.value, mobileTab.value, boardDays.value))
 
 const ordersInProgress = computed(() => orders.value.filter((o) => isActiveStatus(o.status)).length)
 const nowLabel = computed(() => formatTimeOnly(now.value.toISOString(), locale.value))

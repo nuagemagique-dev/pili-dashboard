@@ -30,7 +30,9 @@ import {
   itemsSubtotalCents,
   mobileCards,
   mobileTabOrders,
+  isForLaterDay,
   movedReadyTime,
+  readyTimeLabel,
   nextActionOf,
   oldestLateOrder,
   paymentChip,
@@ -465,6 +467,54 @@ describe('items and amounts', () => {
   })
 })
 
+describe('orders placed ahead', () => {
+  const ahead = (id: string, preferredReadyTime: string, over = {}) =>
+    makeOrder({
+      id,
+      status: 'PREPARING',
+      createdAt: '2026-12-28T11:00:00.000Z',
+      preferredReadyTime,
+      ...over,
+    })
+
+  it('names the day of a ready time that is not the day the order was placed', () => {
+    const order = ahead('a', '2026-12-31T17:30:00.000Z')
+    expect(readyTimeLabel(order, order.preferredReadyTime!, 'fr')).toMatch(/^jeu\.? 31\/12 18:30$/u)
+    expect(cardMeta(order, fakeT, 'fr')).toContain('31/12 18:30')
+    expect(readyTimeLabel(order, '2026-12-28T17:30:00.000Z', 'fr')).toBe('18:30')
+    // The Brussels day, not the UTC one: 23:30 UTC on the 28th is the 29th.
+    expect(readyTimeLabel(order, '2026-12-28T23:30:00.000Z', 'fr')).toContain('29/12 00:30')
+    const moved = ahead('b', '2026-12-31T17:30:00.000Z', {
+      estimatedReadyTime: '2026-12-31T18:00:00.000Z',
+    })
+    expect(movedReadyTime(moved, 'fr')).toMatch(/31\/12 18:30 → 19:00$/u)
+    // Moved to another day: both sides name theirs.
+    const dayMoved = { ...moved, estimatedReadyTime: '2027-01-01T17:30:00.000Z' }
+    expect(movedReadyTime(dayMoved, 'fr')).toMatch(/31\/12 18:30 → .*01\/01 18:30$/u)
+    // A language without a regional flavour of its own is passed as it is.
+    expect(readyTimeLabel(order, order.preferredReadyTime!, 'de')).toBe('Do., 31.12. 18:30')
+  })
+
+  it('puts them after the orders of today, until their day', () => {
+    const orders = [
+      ahead('later', '2027-01-02T17:30:00.000Z'),
+      ahead('eve', '2026-12-31T17:30:00.000Z'),
+      makeOrder({ id: 'now', status: 'PREPARING', createdAt: '2026-12-30T11:00:00.000Z' }),
+    ]
+    const ids = (today: string) =>
+      mobileCards(orders, 'kitchen', { completed: today, today }).map((o) => o.id)
+    expect(ids('2026-12-30')).toEqual(['now', 'eve', 'later'])
+    expect(ids('2026-12-31')).toEqual(['eve', 'now', 'later'])
+    const preparing = buildKanbanColumns(
+      orders,
+      { completed: '2026-12-30', today: '2026-12-30' },
+      fakeT,
+    )[1]!
+    expect(preparing.orders.map((o) => o.id)).toEqual(['now', 'eve', 'later'])
+    expect(isForLaterDay({ ...orders[1]!, status: 'CANCELLED' }, '2026-12-30')).toBe(false)
+  })
+})
+
 describe('cardMeta', () => {
   const fr = 'fr'
   const clock = (iso: string) => formatTimeOnly(iso, fr)
@@ -590,7 +640,7 @@ describe('kanban board', () => {
   ]
 
   it('groups orders by status and labels the columns', () => {
-    const columns = buildKanbanColumns(orders, DAY, fakeT)
+    const columns = buildKanbanColumns(orders, { completed: DAY, today: DAY }, fakeT)
     expect(columns.map((c) => [c.key, c.label, c.orders.map((o) => o.id)])).toEqual([
       ['NEW', 'orders.statusShort.new', ['pending']],
       ['PREPARING', 'orders.status.preparing', ['preparing']],
@@ -602,7 +652,7 @@ describe('kanban board', () => {
 
   it('filters the completed column on the Brussels calendar day, not the UTC day', () => {
     const completed = (day: string) =>
-      buildKanbanColumns(orders, day, fakeT)
+      buildKanbanColumns(orders, { completed: day, today: DAY }, fakeT)
         .find((c) => c.key === 'COMPLETED')!
         .orders.map((o) => o.id)
     expect(completed('2026-10-04')).toEqual(['done-today', 'cancelled-today'])
@@ -611,7 +661,7 @@ describe('kanban board', () => {
   })
 
   it('does not mutate the column definitions', () => {
-    buildKanbanColumns(orders, DAY, fakeT)
+    buildKanbanColumns(orders, { completed: DAY, today: DAY }, fakeT)
     expect(column('COMPLETED')).not.toHaveProperty('orders')
   })
 
@@ -744,7 +794,7 @@ describe('mobile tabs', () => {
 
   it('sorts the active tabs oldest first and "done" newest first', () => {
     const ids = (key: Parameters<typeof mobileCards>[1]) =>
-      mobileCards(orders, key, DAY).map((o) => o.id)
+      mobileCards(orders, key, { completed: DAY, today: DAY }).map((o) => o.id)
     expect(ids('new')).toEqual(['new-a', 'new-b'])
     expect(ids('out')).toEqual(['ready', 'out'])
     expect(ids('done')).toEqual(['done-new', 'done-old'])
@@ -752,8 +802,8 @@ describe('mobile tabs', () => {
 
   it('does not reorder the source list', () => {
     const before = orders.map((o) => o.id)
-    mobileCards(orders, 'new', DAY)
-    mobileCards(orders, 'done', DAY)
+    mobileCards(orders, 'new', { completed: DAY, today: DAY })
+    mobileCards(orders, 'done', { completed: DAY, today: DAY })
     expect(orders.map((o) => o.id)).toEqual(before)
   })
 })

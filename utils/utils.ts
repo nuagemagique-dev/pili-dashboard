@@ -61,6 +61,13 @@ export const formatTimeOnly = (dateString: string, locale = 'fr-BE') => {
   }
 }
 
+/** Weekday and date on the restaurant's calendar: "jeu. 31/12". */
+export const formatDayShort = (dateString: string, locale = 'fr-BE'): string =>
+  new Intl.DateTimeFormat(
+    { fr: 'fr-BE', nl: 'nl-BE', zh: 'zh-CN', en: 'en-GB' }[locale] ?? locale,
+    { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'Europe/Brussels' },
+  ).format(new Date(dateString))
+
 export const belPriceFormat = new Intl.NumberFormat('fr-BE', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,

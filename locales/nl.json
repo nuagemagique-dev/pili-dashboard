@@ -555,6 +555,20 @@
       "label": "Minuten",
       "save": "Opslaan"
     },
+    "advanceDates": {
+      "title": "Vooraf bestellen",
+      "description": "De datums waarvoor klanten enkele dagen vooraf kunnen bestellen (oudejaarsavond, Valentijn…). Voor andere dagen bestellen ze op de dag zelf.",
+      "empty": "Geen datum vooraf open.",
+      "loadFailed": "De datums konden niet worden geladen.",
+      "addButton": "Datum toevoegen",
+      "titleEdit": "Datum bewerken",
+      "fieldDays": "Hoeveel dagen vooraf?",
+      "opensOn": "Bestellen kan vanaf {date}",
+      "notePlaceholder": "Bijv. oudejaarsavond, Valentijn…",
+      "hoursHint": "De aangeboden uren zijn die van die dag: de gewone uren, of de speciale uren als die er zijn.",
+      "confirmDelete": "Geen bestellingen vooraf meer aannemen voor deze datum? Geplaatste bestellingen blijven staan.",
+      "saveFailed": "Opslaan mislukt, probeer opnieuw."
+    },
     "overrides": {
       "title": "Speciale dagen",
       "description": "Sluit of wijzig de openingsuren voor een specifieke datum (feestdagen, vakanties…)",

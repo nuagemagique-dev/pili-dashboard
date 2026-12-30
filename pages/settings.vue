@@ -109,6 +109,8 @@
           />
         </SettingsSection>
 
+        <AdvanceDatesSettings />
+
         <!-- Schedule overrides -->
         <div class="rounded-[14px] bg-elevated border border-default overflow-hidden">
           <div class="min-h-16 py-3 pl-4 pr-3 flex items-center gap-3">
@@ -333,6 +335,8 @@
           />
         </div>
       </SettingsSection>
+
+      <AdvanceDatesSettings />
 
       <!-- Schedule overrides -->
       <SettingsSection
@@ -607,6 +611,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useGqlSubscription, useNuxtApp } from '#imports'
 import type { DropdownMenuItem } from '@nuxt/ui'
+import AdvanceDatesSettings from '~/components/AdvanceDatesSettings.vue'
 import ScheduleEditor from '~/components/ScheduleEditor.vue'
 import SecuritySettings from '~/components/SecuritySettings.vue'
 import SettingsSection from '~/components/SettingsSection.vue'
