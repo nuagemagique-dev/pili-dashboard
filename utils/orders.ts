@@ -1,6 +1,6 @@
 import type { Translate } from '~/utils/translate'
 import type { Order, OrderStatus, OrderType } from '~/types'
-import { brusselsDateISO, formatPrice, formatTimeOnly } from '~/utils/utils'
+import { brusselsDateISO, formatDayShort, formatPrice, formatTimeOnly } from '~/utils/utils'
 import { centsToEuros, toCents } from '~/utils/money'
 import { hasText, isRecord } from '~/utils/guards'
 
@@ -130,6 +130,34 @@ export const requestedReadyTime = (order: Order, now: Date | number): Date | nul
   if (!hasText(order.preferredReadyTime)) return null
   const requested = new Date(order.preferredReadyTime)
   return requested.getTime() > timeOf(now) ? requested : null
+}
+
+const dayOf = (iso: string): string => brusselsDateISO(new Date(iso))
+
+/**
+ * A ready time of the order: "18:30", or "jeu. 31/12 18:30" when it is for another day than the one it was placed on,
+ * so that an order placed ahead is never taken for one of today.
+ */
+export const readyTimeLabel = (order: Order, iso: string, locale: string): string => {
+  const time = formatTimeOnly(iso, locale)
+  if (time === '--:--' || dayOf(iso) === dayOf(order.createdAt)) return time
+  return `${formatDayShort(iso, locale)} ${time}`
+}
+
+/** Placed ahead for a day after `today` (Brussels YYYY-MM-DD): nothing to do for it yet. */
+export const isForLaterDay = (order: Order, today: string): boolean => {
+  const readyAt = order.estimatedReadyTime ?? order.preferredReadyTime
+  return !isClosedStatus(order.status) && hasText(readyAt) && dayOf(readyAt) > today
+}
+
+/** The orders of today first, then those placed ahead for later days, the nearest day first. */
+const laterDaysLast = (orders: Order[], today: string): Order[] => {
+  const readyAt = (o: Order) => new Date((o.estimatedReadyTime ?? o.preferredReadyTime)!).getTime()
+  const later = orders.filter((o) => isForLaterDay(o, today))
+  return [
+    ...orders.filter((o) => !isForLaterDay(o, today)),
+    ...later.sort((a, b) => readyAt(a) - readyAt(b)),
+  ]
 }
 
 /** Since when (ms) an order keeps its customer waiting: a pre-order only from the time the customer asked for. */
@@ -353,7 +381,11 @@ export const movedReadyTime = (order: Order, locale: string): string => {
   if (!hasText(order.preferredReadyTime) || !hasText(order.estimatedReadyTime)) return ''
   const wanted = formatTimeOnly(order.preferredReadyTime, locale)
   const estimated = formatTimeOnly(order.estimatedReadyTime, locale)
-  return wanted === estimated ? '' : `${wanted} → ${estimated}`
+  if (dayOf(order.preferredReadyTime) !== dayOf(order.estimatedReadyTime))
+    return `${readyTimeLabel(order, order.preferredReadyTime, locale)} → ${readyTimeLabel(order, order.estimatedReadyTime, locale)}`
+  return wanted === estimated
+    ? ''
+    : `${readyTimeLabel(order, order.preferredReadyTime, locale)} → ${estimated}`
 }
 
 /** Second line of a mobile order card: "3 articles · prête vers 19:30 · Rue Saint-Gilles 12 · 1,8 km · Cash". */
@@ -362,9 +394,9 @@ export const cardMeta = (order: Order, t: Translate, locale: string): string => 
   const readyAt =
     moved ||
     (hasText(order.estimatedReadyTime)
-      ? t('orders.readyAround', { time: formatTimeOnly(order.estimatedReadyTime, locale) })
+      ? t('orders.readyAround', { time: readyTimeLabel(order, order.estimatedReadyTime, locale) })
       : hasText(order.preferredReadyTime)
-        ? t('orders.wantedAt', { time: formatTimeOnly(order.preferredReadyTime, locale) })
+        ? t('orders.wantedAt', { time: readyTimeLabel(order, order.preferredReadyTime, locale) })
         : '')
   const street =
     order.type === 'DELIVERY'
@@ -419,15 +451,24 @@ export const KANBAN_COLUMN_DEFS: KanbanColumnDef[] = [
 const updatedOnDay = (orders: Order[], day: string): Order[] =>
   orders.filter((o) => hasText(o.updatedAt) && brusselsDateISO(new Date(o.updatedAt)) === day)
 
-/**
- * The kanban columns with their label and orders. The completed column only lists the orders updated on
- * `completedDate` (a Europe/Brussels YYYY-MM-DD).
- */
-export const buildKanbanColumns = (orders: Order[], completedDate: string, t: Translate) =>
+/** The two days of the board, each a Europe/Brussels YYYY-MM-DD. */
+export interface BoardDays {
+  /** The day whose orders the "completed" views list. */
+  completed: string
+  /** Orders placed ahead for a day after this one come last. */
+  today: string
+}
+
+/** The kanban columns with their label and orders. */
+export const buildKanbanColumns = (
+  orders: Order[],
+  { completed, today }: BoardDays,
+  t: Translate,
+) =>
   KANBAN_COLUMN_DEFS.map((def) => {
     let filtered = orders.filter((o) => def.statuses.includes(o.status))
     if (def.key === 'COMPLETED') {
-      filtered = updatedOnDay(filtered, completedDate)
+      filtered = updatedOnDay(filtered, completed)
     }
     return {
       ...def,
@@ -437,7 +478,7 @@ export const buildKanbanColumns = (orders: Order[], completedDate: string, t: Tr
           : def.key === 'NEW'
             ? t('orders.statusShort.new')
             : t(`orders.status.${def.key.toLowerCase()}`),
-      orders: filtered,
+      orders: laterDaysLast(filtered, today),
     }
   })
 
@@ -489,12 +530,20 @@ export const mobileTabOrders = (
   return key === 'done' ? updatedOnDay(list, completedDate) : list
 }
 
-/** Cards of a mobile tab: oldest first in the active tabs, newest first in "done". */
-export const mobileCards = (orders: Order[], key: MobileTab, completedDate: string): Order[] => {
+/**
+ * Cards of a mobile tab: oldest first in the active tabs (those placed ahead for later days last), newest
+ * first in "done".
+ */
+export const mobileCards = (
+  orders: Order[],
+  key: MobileTab,
+  { completed, today }: BoardDays,
+): Order[] => {
   const byDate = (o: Order) => new Date(o.createdAt).getTime()
-  return [...mobileTabOrders(orders, key, completedDate)].sort((a, b) =>
+  const cards = [...mobileTabOrders(orders, key, completed)].sort((a, b) =>
     key === 'done' ? byDate(b) - byDate(a) : byDate(a) - byDate(b),
   )
+  return laterDaysLast(cards, today)
 }
 
 // ─── Why an order update failed ─────────────────────────────────────────────────

@@ -555,6 +555,20 @@
       "label": "Minutes",
       "save": "Enregistrer"
     },
+    "advanceDates": {
+      "title": "Commandes à l'avance",
+      "description": "Les dates pour lesquelles les clients peuvent commander plusieurs jours avant (réveillon, Saint-Valentin…). Les autres jours, on commande le jour même.",
+      "empty": "Aucune date ouverte à l'avance.",
+      "loadFailed": "Les dates n'ont pas pu être chargées.",
+      "addButton": "Ajouter une date",
+      "titleEdit": "Modifier la date",
+      "fieldDays": "Combien de jours à l'avance ?",
+      "opensOn": "Commandes ouvertes dès le {date}",
+      "notePlaceholder": "Ex: Réveillon, Saint-Valentin…",
+      "hoursHint": "Les heures proposées sont celles de ce jour-là : horaires habituels, ou horaires spéciaux s'il y en a.",
+      "confirmDelete": "Ne plus accepter de commandes à l'avance pour cette date ? Les commandes déjà passées restent.",
+      "saveFailed": "L'enregistrement a échoué, réessayez."
+    },
     "overrides": {
       "title": "Jours de congés exceptionnels",
       "description": "Fermer ou modifier les horaires pour une date précise (congés, jours fériés…)",

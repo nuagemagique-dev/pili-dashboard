@@ -78,7 +78,7 @@
           <div v-if="requested" class="text-center">
             <p class="text-sm text-muted">{{ t('orders.preferredTime') }}</p>
             <p class="font-mono tabular-nums text-3xl font-bold">
-              {{ formatTimeOnly(requested.toISOString(), locale) }}
+              {{ readyTimeLabel(order, requested.toISOString(), locale) }}
             </p>
           </div>
           <div v-else>
@@ -149,11 +149,12 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CancellationReason, Order } from '~/types'
-import { formatPrice, formatTimeOnly } from '~/utils/utils'
+import { formatPrice } from '~/utils/utils'
 import {
   formatDistance,
   itemNames,
   itemOptions,
+  readyTimeLabel,
   receivedAt,
   requestedReadyTime,
 } from '~/utils/orders'
