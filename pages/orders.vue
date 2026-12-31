@@ -420,11 +420,11 @@
                   >
                     <UIcon name="i-lucide-clock" class="size-3" />
                     {{
-                      movedReadyTime(order, locale) ||
+                      movedReadyTime(order, { locale, today }) ||
                       readyTimeLabel(
                         order,
                         (order.estimatedReadyTime ?? order.preferredReadyTime)!,
-                        locale,
+                        { locale, today },
                       )
                     }}
                   </span>
@@ -1281,6 +1281,8 @@ const onVisibilityChange = () => {
   if (document.visibilityState === 'visible') void reloadOrders()
 }
 onGqlReconnect(() => void reloadOrders())
+// The API puts the day in front of the name and note of an order for a later day: at midnight, its own no longer needs it.
+watch(today, () => void reloadOrders())
 onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
 onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange))
 
@@ -1382,7 +1384,8 @@ const isLateOrder = (order: Order): boolean => isLateAt(order, now.value)
 
 const oldestLateOrder = computed(() => findOldestLateOrder(orders.value, now.value))
 
-const cardMeta = (order: Order): string => buildCardMeta(order, t, locale.value)
+const cardMeta = (order: Order): string =>
+  buildCardMeta(order, t, { locale: locale.value, today: today.value })
 
 // Online ordering open / paused
 const {

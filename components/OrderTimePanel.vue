@@ -6,7 +6,7 @@
         <span class="font-mono tabular-nums text-[17px] font-bold">
           {{
             order.preferredReadyTime
-              ? readyTimeLabel(order, order.preferredReadyTime, locale)
+              ? readyTimeLabel(order, order.preferredReadyTime, { locale, today })
               : t('orders.asap')
           }}
         </span>
@@ -17,7 +17,7 @@
         }}</span>
         <span class="flex items-center gap-3">
           <span class="font-mono tabular-nums text-[17px] font-bold" data-testid="ready-at">{{
-            readyAt ? readyTimeLabel(order, readyAt, locale) : '-'
+            readyAt ? readyTimeLabel(order, readyAt, { locale, today }) : '-'
           }}</span>
           <button
             v-if="!closed && !editing"
@@ -72,7 +72,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Order } from '~/types'
-import { formatTimeOnly } from '~/utils/utils'
+import { brusselsDateISO, formatTimeOnly } from '~/utils/utils'
 import { isClosedStatus, readyTimeLabel, requestedReadyTime } from '~/utils/orders'
 import { INCREMENTS, acceptancePresets, acceptanceTime, atClock } from '~/utils/readyTime'
 
@@ -93,6 +93,7 @@ const { t, locale } = useI18n()
 const accepting = computed(() => order.status === 'PENDING')
 const closed = computed(() => isClosedStatus(order.status))
 const requested = computed(() => requestedReadyTime(order, now))
+const today = computed(() => brusselsDateISO(now))
 
 const readyAt = computed(() => {
   if (!accepting.value) return order.estimatedReadyTime

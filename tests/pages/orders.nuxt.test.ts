@@ -124,6 +124,17 @@ describe('after a cut in the live connection', () => {
     expect(wrapper.text()).toContain('Missed Customer')
   })
 
+  it('loads the list again at midnight, for the orders whose day has come', async () => {
+    vi.useFakeTimers({
+      toFake: ['Date', 'setInterval', 'clearInterval'],
+      now: new Date('2026-12-30T22:59:50Z'),
+    })
+    const wrapper = await mountPage()
+    vi.advanceTimersByTime(30_000)
+    await settle()
+    expect(wrapper.text()).toContain('Missed Customer')
+  })
+
   it('keeps the board when the reload fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const wrapper = await mountPage()

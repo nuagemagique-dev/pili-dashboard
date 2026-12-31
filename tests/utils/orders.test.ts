@@ -478,21 +478,44 @@ describe('orders placed ahead', () => {
     })
 
   it('names the day of a ready time that is not the day the order was placed', () => {
+    const today = '2026-12-30'
     const order = ahead('a', '2026-12-31T17:30:00.000Z')
-    expect(readyTimeLabel(order, order.preferredReadyTime!, 'fr')).toMatch(/^jeu\.? 31\/12 18:30$/u)
-    expect(cardMeta(order, fakeT, 'fr')).toContain('31/12 18:30')
-    expect(readyTimeLabel(order, '2026-12-28T17:30:00.000Z', 'fr')).toBe('18:30')
+    expect(readyTimeLabel(order, order.preferredReadyTime!, { locale: 'fr', today })).toMatch(
+      /^jeu\.? 31\/12 18:30$/u,
+    )
+    expect(cardMeta(order, fakeT, { locale: 'fr', today })).toContain('31/12 18:30')
+    expect(readyTimeLabel(order, '2026-12-28T17:30:00.000Z', { locale: 'fr', today })).toBe('18:30')
     // The Brussels day, not the UTC one: 23:30 UTC on the 28th is the 29th.
-    expect(readyTimeLabel(order, '2026-12-28T23:30:00.000Z', 'fr')).toContain('29/12 00:30')
+    expect(readyTimeLabel(order, '2026-12-28T23:30:00.000Z', { locale: 'fr', today })).toContain(
+      '29/12 00:30',
+    )
     const moved = ahead('b', '2026-12-31T17:30:00.000Z', {
       estimatedReadyTime: '2026-12-31T18:00:00.000Z',
     })
-    expect(movedReadyTime(moved, 'fr')).toMatch(/31\/12 18:30 → 19:00$/u)
+    expect(movedReadyTime(moved, { locale: 'fr', today })).toMatch(/31\/12 18:30 → 19:00$/u)
     // Moved to another day: both sides name theirs.
     const dayMoved = { ...moved, estimatedReadyTime: '2027-01-01T17:30:00.000Z' }
-    expect(movedReadyTime(dayMoved, 'fr')).toMatch(/31\/12 18:30 → .*01\/01 18:30$/u)
+    expect(movedReadyTime(dayMoved, { locale: 'fr', today })).toMatch(
+      /31\/12 18:30 → .*01\/01 18:30$/u,
+    )
     // A language without a regional flavour of its own is passed as it is.
-    expect(readyTimeLabel(order, order.preferredReadyTime!, 'de')).toBe('Do., 31.12. 18:30')
+    expect(readyTimeLabel(order, order.preferredReadyTime!, { locale: 'de', today })).toBe(
+      'Do., 31.12. 18:30',
+    )
+  })
+
+  it('is an order like any other on its day: the time alone', () => {
+    const order = ahead('a', '2026-12-31T17:30:00.000Z')
+    const moved = { ...order, estimatedReadyTime: '2026-12-31T18:00:00.000Z' }
+    expect(
+      readyTimeLabel(order, order.preferredReadyTime!, { locale: 'fr', today: '2026-12-31' }),
+    ).toBe('18:30')
+    expect(cardMeta(order, fakeT, { locale: 'fr', today: '2026-12-31' })).not.toContain('31/12')
+    expect(movedReadyTime(moved, { locale: 'fr', today: '2026-12-31' })).toBe('18:30 → 19:00')
+    // Once it is over, the day tells it from the orders of today again.
+    expect(
+      readyTimeLabel(order, order.preferredReadyTime!, { locale: 'fr', today: '2027-01-02' }),
+    ).toContain('31/12')
   })
 
   it('puts them after the orders of today, until their day', () => {
@@ -517,10 +540,11 @@ describe('orders placed ahead', () => {
 
 describe('cardMeta', () => {
   const fr = 'fr'
+  const reader = { locale: fr, today: '2026-10-04' }
   const clock = (iso: string) => formatTimeOnly(iso, fr)
 
   it('shows the article count (plural-aware) and the payment method for a pickup without a time', () => {
-    expect(cardMeta(makeOrder({ items: [makeOrderItem(), makeOrderItem()] }), fakeT, fr)).toBe(
+    expect(cardMeta(makeOrder({ items: [makeOrderItem(), makeOrderItem()] }), fakeT, reader)).toBe(
       'orders.articles{"count":2}#2 · orders.paymentMethod.cash',
     )
   })
@@ -528,48 +552,48 @@ describe('cardMeta', () => {
   it('shows the estimate, and the wanted time next to it when they differ', () => {
     const preferredReadyTime = '2026-10-04T17:30:00.000Z'
     const later = '2026-10-04T18:00:00.000Z'
-    expect(cardMeta(makeOrder({ estimatedReadyTime: later }), fakeT, fr)).toContain(
+    expect(cardMeta(makeOrder({ estimatedReadyTime: later }), fakeT, reader)).toContain(
       `orders.readyAround${JSON.stringify({ time: clock(later) })}`,
     )
     const same = makeOrder({ preferredReadyTime, estimatedReadyTime: preferredReadyTime })
-    expect(movedReadyTime(same, fr)).toBe('')
+    expect(movedReadyTime(same, reader)).toBe('')
     const moved = makeOrder({ preferredReadyTime, estimatedReadyTime: later })
-    expect(cardMeta(moved, fakeT, fr)).toContain(
+    expect(cardMeta(moved, fakeT, reader)).toContain(
       ` · ${clock(preferredReadyTime)} → ${clock(later)} · `,
     )
   })
 
   it('shows the wanted time when there is no estimate', () => {
     const order = makeOrder({ preferredReadyTime: '2026-10-04T18:00:00.000Z' })
-    expect(cardMeta(order, fakeT, fr)).toContain(
+    expect(cardMeta(order, fakeT, reader)).toContain(
       `orders.wantedAt${JSON.stringify({ time: clock(order.preferredReadyTime!) })}`,
     )
   })
 
   it('adds the street and number of a delivery', () => {
     const order = makeOrder({ type: 'DELIVERY', address: makeAddress(), isOnlinePayment: true })
-    expect(cardMeta(order, fakeT, fr).replace(/\s/gu, ' ')).toBe(
+    expect(cardMeta(order, fakeT, reader).replace(/\s/gu, ' ')).toBe(
       'orders.articles{"count":1}#1 · Rue Saint-Gilles 12 · 1,5 km · orders.paymentMethod.online',
     )
   })
 
   it('falls back to the first part of the display address when there is no structured address', () => {
     const order = makeOrder({ type: 'DELIVERY', displayAddress: 'Rue Vivegnis 5, 4000 Liège' })
-    expect(cardMeta(order, fakeT, fr)).toBe(
+    expect(cardMeta(order, fakeT, reader)).toBe(
       'orders.articles{"count":1}#1 · Rue Vivegnis 5 · orders.paymentMethod.cash',
     )
   })
 
   it('shows no street for a delivery without any address, nor for a pickup that has one', () => {
-    expect(cardMeta(makeOrder({ type: 'DELIVERY' }), fakeT, fr)).toBe(
+    expect(cardMeta(makeOrder({ type: 'DELIVERY' }), fakeT, reader)).toBe(
       'orders.articles{"count":1}#1 · orders.paymentMethod.cash',
     )
     const pickup = makeOrder({ type: 'PICKUP', address: makeAddress() })
-    expect(cardMeta(pickup, fakeT, fr)).toBe(
+    expect(cardMeta(pickup, fakeT, reader)).toBe(
       'orders.articles{"count":1}#1 · orders.paymentMethod.cash',
     )
     const noAddress = makeOrder({ type: 'DELIVERY', displayAddress: undefined as never })
-    expect(cardMeta(noAddress, fakeT, fr)).toBe(
+    expect(cardMeta(noAddress, fakeT, reader)).toBe(
       'orders.articles{"count":1}#1 · orders.paymentMethod.cash',
     )
   })
