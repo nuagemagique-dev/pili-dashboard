@@ -341,9 +341,17 @@
       v-if="hasMore && !initialLoading"
       ref="loadMoreSentinel"
       class="flex justify-center items-center py-6 min-h-12"
-      aria-hidden="true"
     >
       <UIcon v-if="loadingMore" name="i-lucide-loader-2" class="size-5 animate-spin text-muted" />
+      <UButton
+        v-else-if="loadMoreFailed"
+        color="neutral"
+        variant="solid"
+        icon="i-lucide-refresh-cw"
+        :label="t('common.retry')"
+        data-testid="history-retry"
+        @click="loadNextPage"
+      />
     </div>
   </div>
 </template>
@@ -395,6 +403,7 @@ const summary = ref<HistorySummary | null>(null)
 const initialLoading = ref(true)
 const loadingMore = ref(false)
 const hasMore = ref(true)
+const loadMoreFailed = ref(false)
 
 // --- Filter options ---
 // Cancelled and failed orders are filtered out server-side, hence omitted from this dropdown.
@@ -489,8 +498,14 @@ const buildInput = (page: number): Record<string, unknown> => {
   return input
 }
 
+// Each change of the filters starts a new list: an answer to the filters before it is dropped.
+let listId = 0
+
 const fetchOrders = async () => {
+  const id = ++listId
   initialLoading.value = true
+  loadingMore.value = false
+  loadMoreFailed.value = false
   currentPage.value = 1
   hasMore.value = true
 
@@ -498,33 +513,39 @@ const fetchOrders = async () => {
     const res = await $gqlFetch<{
       orderHistory: { orders: HistoryOrder[]; summary: HistorySummary }
     }>(ORDER_HISTORY_QUERY, { variables: { input: buildInput(1) } })
+    if (id !== listId) return
     historyOrders.value = res.orderHistory.orders
     summary.value = res.orderHistory.summary
     hasMore.value = res.orderHistory.orders.length >= pageSize
   } catch {
+    if (id !== listId) return
     historyOrders.value = []
     summary.value = null
     hasMore.value = false
   } finally {
-    initialLoading.value = false
+    if (id === listId) initialLoading.value = false
   }
 }
 
 const loadNextPage = async () => {
-  if (loadingMore.value || !hasMore.value) return
+  if (loadingMore.value || !hasMore.value || initialLoading.value) return
+  const id = listId
   loadingMore.value = true
-  currentPage.value++
+  loadMoreFailed.value = false
 
   try {
+    const page = currentPage.value + 1
     const res = await $gqlFetch<{
       orderHistory: { orders: HistoryOrder[]; summary: HistorySummary }
-    }>(ORDER_HISTORY_QUERY, { variables: { input: buildInput(currentPage.value) } })
+    }>(ORDER_HISTORY_QUERY, { variables: { input: buildInput(page) } })
+    if (id !== listId) return
+    currentPage.value = page
     historyOrders.value.push(...res.orderHistory.orders)
     hasMore.value = res.orderHistory.orders.length >= pageSize
   } catch {
-    hasMore.value = false
+    if (id === listId) loadMoreFailed.value = true
   } finally {
-    loadingMore.value = false
+    if (id === listId) loadingMore.value = false
   }
 }
 
@@ -540,7 +561,7 @@ watch(loadMoreSentinel, (el, _prev, onCleanup) => {
   if (!el || typeof IntersectionObserver === 'undefined') return
   scrollObserver = new IntersectionObserver(
     (entries) => {
-      if (entries.some((e) => e.isIntersecting)) loadNextPage()
+      if (entries.some((e) => e.isIntersecting) && !loadMoreFailed.value) loadNextPage()
     },
     { rootMargin: '400px 0px' },
   )
@@ -551,7 +572,10 @@ watch(loadMoreSentinel, (el, _prev, onCleanup) => {
   })
 })
 
-onBeforeUnmount(() => scrollObserver?.disconnect())
+onBeforeUnmount(() => {
+  scrollObserver?.disconnect()
+  clearTimeout(debounceTimer)
+})
 
 // Refetch on filter changes (reset to page 1)
 let debounceTimer: ReturnType<typeof setTimeout> | undefined

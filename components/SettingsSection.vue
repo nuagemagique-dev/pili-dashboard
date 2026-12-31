@@ -25,7 +25,7 @@
       <slot />
     </div>
   </div>
-  <div v-else class="bg-elevated border border-default rounded-[14px]">
+  <div v-else class="relative bg-elevated border border-default rounded-[14px]">
     <button
       type="button"
       class="w-full flex items-center gap-3 px-4 py-4 sm:px-5 text-left min-h-[56px] cursor-pointer"
@@ -54,10 +54,13 @@
           {{ description }}
         </p>
       </div>
-      <div v-if="$slots.actions" class="shrink-0" @click.stop>
-        <slot name="actions" />
-      </div>
+      <!-- Room for the actions -->
+      <span v-if="$slots.actions" class="size-9 shrink-0" />
     </button>
+    <!-- Next to the header, not in it: a button cannot hold another one. -->
+    <div v-if="$slots.actions" class="absolute top-4 right-4 sm:right-5">
+      <slot name="actions" />
+    </div>
     <div v-show="open" :id="bodyId" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-1">
       <slot />
     </div>

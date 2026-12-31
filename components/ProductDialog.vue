@@ -655,6 +655,7 @@
         <!-- Validation Errors -->
         <div
           v-if="validationErrors.length > 0"
+          ref="errorList"
           class="rounded-lg border border-error bg-elevated p-3"
         >
           <ul class="list-disc list-inside text-sm text-error space-y-1">
@@ -885,17 +886,25 @@ const editedProduct = ref<CreateProductInput>(
 
 // In edit mode, update the copy if the prop changes.
 if (mode !== 'create') {
+  // The same product comes back changed after an unlink: what is being typed stays.
   watch(
-    () => product,
-    (newVal) => {
-      if (newVal) {
-        editedProduct.value = createProductCopy(newVal)
-      }
+    () => product?.id,
+    () => {
+      if (product) editedProduct.value = createProductCopy(product)
     },
   )
 }
 
 const validationErrors = ref<string[]>([])
+// The list is at the end of a long form, out of view from the save button.
+const errorList = ref<HTMLElement | null>(null)
+watch(
+  validationErrors,
+  () => {
+    errorList.value?.scrollIntoView({ block: 'nearest' })
+  },
+  { deep: true, flush: 'post' },
+)
 const dialog = ref(true)
 
 // ---- Product Choices Management ----

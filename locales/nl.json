@@ -20,7 +20,8 @@
     "filters": "Filters",
     "done": "Klaar",
     "undo": "Ongedaan maken",
-    "edit": "Wijzigen"
+    "edit": "Wijzigen",
+    "retry": "Opnieuw proberen"
   },
   "products": {
     "search": "Producten zoeken",
@@ -522,6 +523,7 @@
       "disabledToast": "Tweestapsverificatie uitgeschakeld"
     },
     "title": "Restaurantinstellingen",
+    "loadFailed": "De instellingen konden niet worden geladen.",
     "unsaved": "Niet opgeslagen",
     "leaveConfirm": "Je hebt niet-opgeslagen wijzigingen. Toch verlaten?",
     "ordering": {

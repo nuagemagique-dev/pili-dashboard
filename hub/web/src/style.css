@@ -741,7 +741,12 @@ td:last-child {
     top: 0;
     height: 100vh;
     max-height: 100%;
+    /* A phone on its side is lower than the list of pages. */
+    overflow-y: auto;
     padding: 16px 8px;
+  }
+  .side > div > * {
+    flex: none;
   }
   .side .logo {
     height: 32px;
@@ -1332,7 +1337,7 @@ dialog a {
   .fleet .hd,
   .fleet .r {
     display: grid;
-    grid-template-columns: 148px minmax(170px, 1fr) 88px 112px 120px 104px 112px 72px 20px;
+    grid-template-columns: minmax(120px, 148px) minmax(130px, 1fr) 80px 96px 96px 96px 88px 0 20px;
     gap: 0 16px;
     align-items: center;
     min-height: 48px;

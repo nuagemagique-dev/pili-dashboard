@@ -135,6 +135,10 @@ export const filterCoupons = (coupons: Coupon[], filters: CouponFilters): Coupon
     return true
   })
 
+/** `page`, or the last page of a list that became shorter than that. */
+export const lastPage = (total: number, page: number, pageSize: number): number =>
+  Math.max(1, Math.min(page, Math.ceil(total / pageSize)))
+
 /** One page (1-based) of a list. */
 export const paginate = <T>(items: T[], page: number, pageSize: number): T[] => {
   const start = (page - 1) * pageSize

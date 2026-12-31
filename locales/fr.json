@@ -20,7 +20,8 @@
     "filters": "Filtres",
     "done": "Terminé",
     "undo": "Annuler",
-    "edit": "Modifier"
+    "edit": "Modifier",
+    "retry": "Réessayer"
   },
   "products": {
     "search": "Rechercher des produits",
@@ -522,6 +523,7 @@
       "disabledToast": "Authentification à deux facteurs désactivée"
     },
     "title": "Paramètres du restaurant",
+    "loadFailed": "Les réglages n'ont pas pu être chargés.",
     "unsaved": "Non enregistré",
     "leaveConfirm": "Vous avez des modifications non enregistrées. Quitter quand même ?",
     "ordering": {

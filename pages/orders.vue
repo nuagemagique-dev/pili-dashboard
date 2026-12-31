@@ -237,249 +237,259 @@
       </div>
 
       <!-- Kanban Board -->
-      <div v-else class="flex gap-3 pb-4 min-h-[calc(100vh-200px)]">
+      <!-- Columns keep a readable width: a board too narrow for the five of them scrolls sideways. -->
+      <div v-else class="@container">
         <div
-          v-for="column in kanbanColumns"
-          :key="column.key"
-          :data-column-key="column.key"
-          class="kanban-column flex-1 min-w-0 flex flex-col transition-all duration-200"
-          :class="[
-            dragOverColumnKey === column.key ? 'kanban-drop-target' : '',
-            draggedOrder && column.statuses.includes(draggedOrder.status)
-              ? 'kanban-drag-source'
-              : '',
-          ]"
-          @dragover="(e: DragEvent) => onColumnDragOver(e, column)"
-          @dragleave="onColumnDragLeave"
-          @drop="(e: DragEvent) => onColumnDrop(e, column)"
+          ref="board"
+          class="flex gap-3 pb-4 min-h-[calc(100vh-200px)] @max-[1100px]:overflow-x-auto @max-[1100px]:*:min-w-60"
         >
-          <!-- Column Header -->
-          <div class="kanban-column-header">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <UIcon :name="column.icon" class="size-4.5 text-muted" />
-                <h3 class="font-mono uppercase text-sm font-bold text-highlighted leading-tight">
-                  {{ column.label }}
-                </h3>
+          <div
+            v-for="column in kanbanColumns"
+            :key="column.key"
+            :data-column-key="column.key"
+            class="kanban-column flex-1 min-w-52 flex flex-col transition-all duration-200"
+            :class="[
+              dragOverColumnKey === column.key ? 'kanban-drop-target' : '',
+              draggedOrder && column.statuses.includes(draggedOrder.status)
+                ? 'kanban-drag-source'
+                : '',
+            ]"
+            @dragover="(e: DragEvent) => onColumnDragOver(e, column)"
+            @dragleave="onColumnDragLeave"
+            @drop="(e: DragEvent) => onColumnDrop(e, column)"
+          >
+            <!-- Column Header -->
+            <div class="kanban-column-header">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <UIcon :name="column.icon" class="size-4.5 text-muted" />
+                  <h3 class="font-mono uppercase text-sm font-bold text-highlighted leading-tight">
+                    {{ column.label }}
+                  </h3>
+                </div>
+                <span class="font-mono tabular-nums text-sm font-bold text-muted">
+                  {{ column.orders.length }}
+                </span>
               </div>
-              <span class="font-mono tabular-nums text-sm font-bold text-muted">
-                {{ column.orders.length }}
-              </span>
-            </div>
 
-            <!-- Date filter for completed column -->
-            <div
-              v-if="column.key === 'COMPLETED'"
-              class="flex items-center justify-between mt-2 pt-2 border-t border-default"
-            >
-              <UButton
-                icon="i-lucide-chevron-left"
-                size="xs"
-                variant="ghost"
-                color="neutral"
-                square
-                @click="shiftCompletedDate(-1)"
-              />
-              <button
-                class="text-xs font-medium text-muted hover:text-highlighted transition-colors"
-                :class="isCompletedFilterToday ? '' : 'underline'"
-                @click="completedFilterDate = brusselsDateISO()"
+              <!-- Date filter for completed column -->
+              <div
+                v-if="column.key === 'COMPLETED'"
+                class="flex items-center justify-between mt-2 pt-2 border-t border-default"
               >
-                {{ completedFilterLabel }}
-              </button>
-              <UButton
-                icon="i-lucide-chevron-right"
-                size="xs"
-                variant="ghost"
-                color="neutral"
-                square
-                :disabled="isCompletedFilterToday"
-                @click="shiftCompletedDate(1)"
-              />
-            </div>
-          </div>
-
-          <!-- Column Body -->
-          <div class="kanban-column-body flex-1 overflow-y-auto space-y-3">
-            <UCard
-              v-for="order in column.orders"
-              :key="order.id"
-              :draggable="column.key !== 'COMPLETED' ? 'true' : 'false'"
-              :class="[
-                'bg-elevated ring-0 border border-l-4 border-default cursor-pointer hover:border-accented transition-all',
-                URGENCY_EDGE[urgencyOf(order, now)],
-                column.key !== 'COMPLETED' ? 'kanban-touch-draggable' : '',
-                draggedOrder?.id === order.id ? 'opacity-40 scale-95' : '',
-              ]"
-              @dragstart="(e: DragEvent) => onDragStart(e, order)"
-              @dragend="onDragEnd"
-              @touchstart="(e: TouchEvent) => onCardTouchStart(e, order, column)"
-              @click="openOrderDetails(order)"
-            >
-              <div class="space-y-2">
-                <!-- Row 1: Type icon + name + total -->
-                <div class="flex items-center gap-2">
-                  <UIcon
-                    :name="order.type === 'DELIVERY' ? 'i-lucide-bike' : 'i-lucide-shopping-bag'"
-                    class="size-4 shrink-0 text-muted"
-                  />
-                  <span class="font-bold text-sm text-highlighted truncate flex-1">{{
-                    order.displayCustomerName
-                  }}</span>
-                  <UIcon
-                    v-if="order.orderNote"
-                    name="i-lucide-triangle-alert"
-                    class="size-4 shrink-0 text-warning"
-                    :aria-label="t('orders.customerNote')"
-                  />
-                  <span
-                    v-if="isUnseen(order)"
-                    class="size-2 rounded-full shrink-0 bg-warning animate-pulse"
-                    data-testid="unseen-dot"
-                  />
-                  <span
-                    class="font-bold text-sm text-highlighted shrink-0 font-mono tabular-nums"
-                    >{{ formatPrice(order.totalPrice) }}</span
-                  >
-                </div>
-
-                <!-- Address (delivery only) -->
-                <p
-                  v-if="order.type === 'DELIVERY' && order.displayAddress"
-                  class="text-xs text-muted truncate"
+                <UButton
+                  icon="i-lucide-chevron-left"
+                  size="xs"
+                  variant="ghost"
+                  color="neutral"
+                  square
+                  @click="shiftCompletedDate(-1)"
+                />
+                <button
+                  class="text-xs font-medium text-muted hover:text-highlighted transition-colors"
+                  :class="isCompletedFilterToday ? '' : 'underline'"
+                  @click="completedFilterDate = brusselsDateISO()"
                 >
-                  <span
-                    v-if="formatDistance(order, locale)"
-                    class="font-mono tabular-nums font-bold"
-                    >{{ formatDistance(order, locale) }}</span
-                  >
-                  {{ order.displayAddress }}
-                </p>
-
-                <!-- Row 2: Items + payment icon + time-since -->
-                <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
-                  <div class="flex items-center gap-2 text-muted">
-                    <span class="whitespace-nowrap"
-                      ><span class="font-mono tabular-nums">{{ order.items.length }}</span>
-                      {{ t('orders.items') }}</span
-                    >
-                    <UIcon
-                      :name="order.isOnlinePayment ? 'i-lucide-credit-card' : 'i-lucide-banknote'"
-                      :class="['size-3.5', getPaymentIconClass(order)]"
-                    />
-                  </div>
-                  <div
-                    v-if="isActiveStatus(order.status)"
-                    class="flex flex-wrap items-center gap-x-1.5 gap-y-1"
-                  >
-                    <UBadge
-                      v-if="isLateOrder(order)"
-                      color="error"
-                      variant="solid"
-                      size="xs"
-                      :class="[chipClass, 'whitespace-nowrap shrink-0']"
-                      >{{ t('orders.lateChip') }}</UBadge
-                    >
-                    <UBadge
-                      v-else-if="order.status === 'PENDING'"
-                      color="warning"
-                      variant="solid"
-                      size="xs"
-                      :class="[chipClass, 'whitespace-nowrap shrink-0']"
-                    >
-                      {{ t('orders.status.pending') }}
-                    </UBadge>
-                    <span
-                      :class="[
-                        'font-bold font-mono tabular-nums whitespace-nowrap shrink-0',
-                        getTimeSince(order).color,
-                      ]"
-                    >
-                      {{ getTimeSince(order).text }}
-                    </span>
-                  </div>
-                  <UBadge
-                    v-else-if="column.statuses.length > 1"
-                    :color="getStatusColor(order.status)"
-                    variant="solid"
-                    size="xs"
-                    :class="[chipClass, 'whitespace-nowrap shrink-0']"
-                  >
-                    {{ t(`orders.status.${order.status.toLowerCase()}`) }}
-                  </UBadge>
-                </div>
-
-                <!-- Row 3: Estimated time + payment status (only when noteworthy) -->
-                <div
-                  v-if="order.estimatedReadyTime || order.preferredReadyTime || paymentChip(order)"
-                  class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1.5 border-t border-default"
-                >
-                  <span
-                    v-if="order.estimatedReadyTime || order.preferredReadyTime"
-                    class="text-xs text-muted flex items-center gap-1 font-mono tabular-nums whitespace-nowrap"
-                  >
-                    <UIcon name="i-lucide-clock" class="size-3" />
-                    {{
-                      movedReadyTime(order, { locale, today }) ||
-                      readyTimeLabel(
-                        order,
-                        (order.estimatedReadyTime ?? order.preferredReadyTime)!,
-                        { locale, today },
-                      )
-                    }}
-                  </span>
-                  <span v-else />
-                  <UBadge
-                    v-if="paymentChip(order)"
-                    :color="paymentChip(order)!.color"
-                    variant="solid"
-                    size="xs"
-                    :class="[chipClass, 'whitespace-nowrap shrink-0']"
-                  >
-                    {{ paymentChip(order)!.label }}
-                  </UBadge>
-                </div>
-
-                <!-- The next step in one tap (and 5 minutes more), without dragging the card -->
-                <div v-if="nextActionOf(order)" class="flex gap-2" @touchstart.stop @click.stop>
-                  <UButton
-                    v-if="order.status === 'PREPARING'"
-                    size="sm"
-                    color="neutral"
-                    variant="outline"
-                    class="font-mono"
-                    :disabled="isAdvancing(order.id)"
-                    @click="addMinutes(order, INCREMENTS[0]!)"
-                  >
-                    +{{ INCREMENTS[0] }} min
-                  </UButton>
-                  <UButton
-                    size="sm"
-                    color="neutral"
-                    variant="solid"
-                    class="flex-1 justify-center"
-                    :disabled="isAdvancing(order.id)"
-                    @click="quickAdvanceStatus(order)"
-                  >
-                    {{ t(`orders.nextAction.${nextActionOf(order)!.toLowerCase()}`) }}
-                  </UButton>
-                </div>
-
-                <!-- Row 4: where the order stands at HubRise (nothing for an order that never reached it) -->
-                <div
-                  v-if="order.hubrise"
-                  class="pt-1.5 border-t border-default"
-                  data-testid="kanban-hubrise"
-                >
-                  <HubriseOrderBadges :info="order.hubrise" />
-                </div>
+                  {{ completedFilterLabel }}
+                </button>
+                <UButton
+                  icon="i-lucide-chevron-right"
+                  size="xs"
+                  variant="ghost"
+                  color="neutral"
+                  square
+                  :disabled="isCompletedFilterToday"
+                  @click="shiftCompletedDate(1)"
+                />
               </div>
-            </UCard>
+            </div>
 
-            <!-- Empty column -->
-            <div v-if="column.orders.length === 0" class="text-center py-12 text-muted text-sm">
-              <UIcon :name="column.icon" class="size-10 mx-auto mb-2 opacity-30" />
-              <p>{{ t('orders.noOrders') }}</p>
+            <!-- Column Body -->
+            <div class="kanban-column-body flex-1 overflow-y-auto space-y-3">
+              <UCard
+                v-for="order in column.orders"
+                :key="order.id"
+                :draggable="column.key !== 'COMPLETED' && !byTouch ? 'true' : 'false'"
+                :ui="{ body: 'p-3 sm:p-3' }"
+                :class="[
+                  'bg-elevated ring-0 border border-l-4 border-default cursor-pointer hover:border-accented transition-all',
+                  URGENCY_EDGE[urgencyOf(order, now)],
+                  column.key !== 'COMPLETED' ? 'kanban-touch-draggable' : '',
+                  draggedOrder?.id === order.id ? 'opacity-40 scale-95' : '',
+                ]"
+                @dragstart="(e: DragEvent) => onDragStart(e, order)"
+                @dragend="onDragEnd"
+                @pointerdown="(e: PointerEvent) => (byTouch = e.pointerType !== 'mouse')"
+                @touchstart="(e: TouchEvent) => onCardTouchStart(e, order, column)"
+                @click="openOrderDetails(order)"
+              >
+                <div class="space-y-2">
+                  <!-- Row 1: Type icon + name + total -->
+                  <div class="flex items-center gap-2">
+                    <UIcon
+                      :name="order.type === 'DELIVERY' ? 'i-lucide-bike' : 'i-lucide-shopping-bag'"
+                      class="size-4 shrink-0 text-muted"
+                    />
+                    <span class="font-bold text-sm text-highlighted truncate flex-1">{{
+                      order.displayCustomerName
+                    }}</span>
+                    <UIcon
+                      v-if="order.orderNote"
+                      name="i-lucide-triangle-alert"
+                      class="size-4 shrink-0 text-warning"
+                      :aria-label="t('orders.customerNote')"
+                    />
+                    <span
+                      v-if="isUnseen(order)"
+                      class="size-2 rounded-full shrink-0 bg-warning animate-pulse"
+                      data-testid="unseen-dot"
+                    />
+                    <span
+                      class="font-bold text-sm text-highlighted shrink-0 font-mono tabular-nums"
+                      >{{ formatPrice(order.totalPrice) }}</span
+                    >
+                  </div>
+
+                  <!-- Address (delivery only) -->
+                  <p
+                    v-if="order.type === 'DELIVERY' && order.displayAddress"
+                    class="text-xs text-muted truncate"
+                  >
+                    <span
+                      v-if="formatDistance(order, locale)"
+                      class="font-mono tabular-nums font-bold"
+                      >{{ formatDistance(order, locale) }}</span
+                    >
+                    {{ order.displayAddress }}
+                  </p>
+
+                  <!-- Row 2: Items + payment icon + time-since -->
+                  <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
+                    <div class="flex items-center gap-2 text-muted">
+                      <span class="whitespace-nowrap"
+                        ><span class="font-mono tabular-nums">{{ order.items.length }}</span>
+                        {{ t('orders.items') }}</span
+                      >
+                      <UIcon
+                        :name="order.isOnlinePayment ? 'i-lucide-credit-card' : 'i-lucide-banknote'"
+                        :class="['size-3.5', getPaymentIconClass(order)]"
+                      />
+                    </div>
+                    <div
+                      v-if="isActiveStatus(order.status)"
+                      class="flex flex-wrap items-center gap-x-1.5 gap-y-1"
+                    >
+                      <UBadge
+                        v-if="isLateOrder(order)"
+                        color="error"
+                        variant="solid"
+                        size="xs"
+                        :class="[chipClass, 'whitespace-nowrap shrink-0']"
+                        >{{ t('orders.lateChip') }}</UBadge
+                      >
+                      <UBadge
+                        v-else-if="order.status === 'PENDING'"
+                        color="warning"
+                        variant="solid"
+                        size="xs"
+                        :class="[chipClass, 'whitespace-nowrap shrink-0']"
+                      >
+                        {{ t('orders.status.pending') }}
+                      </UBadge>
+                      <span
+                        :class="[
+                          'font-bold font-mono tabular-nums whitespace-nowrap shrink-0',
+                          getTimeSince(order).color,
+                        ]"
+                      >
+                        {{ getTimeSince(order).text }}
+                      </span>
+                    </div>
+                    <UBadge
+                      v-else-if="column.statuses.length > 1"
+                      :color="getStatusColor(order.status)"
+                      variant="solid"
+                      size="xs"
+                      :class="[chipClass, 'whitespace-nowrap shrink-0']"
+                    >
+                      {{ t(`orders.status.${order.status.toLowerCase()}`) }}
+                    </UBadge>
+                  </div>
+
+                  <!-- Row 3: Estimated time + payment status (only when noteworthy) -->
+                  <div
+                    v-if="
+                      order.estimatedReadyTime || order.preferredReadyTime || paymentChip(order)
+                    "
+                    class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1.5 border-t border-default"
+                  >
+                    <span
+                      v-if="order.estimatedReadyTime || order.preferredReadyTime"
+                      class="text-xs text-muted flex items-center gap-1 font-mono tabular-nums whitespace-nowrap"
+                    >
+                      <UIcon name="i-lucide-clock" class="size-3" />
+                      {{
+                        movedReadyTime(order, { locale, today }) ||
+                        readyTimeLabel(
+                          order,
+                          (order.estimatedReadyTime ?? order.preferredReadyTime)!,
+                          { locale, today },
+                        )
+                      }}
+                    </span>
+                    <span v-else />
+                    <UBadge
+                      v-if="paymentChip(order)"
+                      :color="paymentChip(order)!.color"
+                      variant="solid"
+                      size="xs"
+                      :class="[chipClass, 'whitespace-nowrap shrink-0']"
+                    >
+                      {{ paymentChip(order)!.label }}
+                    </UBadge>
+                  </div>
+
+                  <!-- The next step in one tap (and 5 minutes more), without dragging the card -->
+                  <div v-if="nextActionOf(order)" class="flex gap-2" @touchstart.stop @click.stop>
+                    <UButton
+                      v-if="order.status === 'PREPARING'"
+                      size="sm"
+                      color="neutral"
+                      variant="outline"
+                      class="font-mono"
+                      :disabled="isAdvancing(order.id)"
+                      @click="addMinutes(order, INCREMENTS[0]!)"
+                    >
+                      +{{ INCREMENTS[0] }} min
+                    </UButton>
+                    <UButton
+                      size="sm"
+                      color="neutral"
+                      variant="solid"
+                      class="flex-1 justify-center"
+                      :disabled="isAdvancing(order.id)"
+                      @click="quickAdvanceStatus(order)"
+                    >
+                      {{ t(`orders.nextAction.${nextActionOf(order)!.toLowerCase()}`) }}
+                    </UButton>
+                  </div>
+
+                  <!-- Row 4: where the order stands at HubRise (nothing for an order that never reached it) -->
+                  <div
+                    v-if="order.hubrise"
+                    class="pt-1.5 border-t border-default"
+                    data-testid="kanban-hubrise"
+                  >
+                    <HubriseOrderBadges :info="order.hubrise" />
+                  </div>
+                </div>
+              </UCard>
+
+              <!-- Empty column -->
+              <div v-if="column.orders.length === 0" class="text-center py-12 text-muted text-sm">
+                <UIcon :name="column.icon" class="size-10 mx-auto mb-2 opacity-30" />
+                <p>{{ t('orders.noOrders') }}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -585,7 +595,7 @@
                     >{{ item.quantity }}x</span
                   >
                   <div class="min-w-0">
-                    <p class="text-sm truncate">
+                    <p class="text-sm">
                       <span v-if="item.product.code" class="font-mono tabular-nums"
                         >{{ item.product.code }} -</span
                       >
@@ -1113,72 +1123,47 @@ const onColumnDrop = (e: DragEvent, column: KanbanColumnDef) => {
   performDrop(order, column)
 }
 
-// Touch drag handlers (tablet/touch devices)
-// Uses a drag handle with touch-action:none so the browser doesn't intercept for scrolling
-const touchDragJustEnded = ref(false)
+// Touch drag (tablets). The browser's own drag is off there: it starts on a long press too.
+const board = ref<HTMLElement | null>(null)
+const byTouch = ref(false)
 
-const onDocTouchMove = (e: TouchEvent) => {
-  e.preventDefault()
-  const [touch] = e.touches
-  if (!touch) return
-
-  // Find which column the finger is over
-  const el = document.elementFromPoint(touch.clientX, touch.clientY)
-  const columnEl = el?.closest('[data-column-key]') as HTMLElement | null
-  if (columnEl) {
-    const key = columnEl.dataset.columnKey!
-    const column = kanbanColumnDefs.find((c) => c.key === key)
-    if (column && draggedOrder.value && canDropOnColumn(draggedOrder.value.status, column)) {
-      dragOverColumnKey.value = key
-    } else {
-      dragOverColumnKey.value = null
-    }
-  } else {
-    dragOverColumnKey.value = null
-  }
+const columnAt = (x: number, y: number, order: Order): KanbanColumnDef | undefined => {
+  const element = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-column-key]')
+  const column = kanbanColumnDefs.find((c) => c.key === element?.dataset.columnKey)
+  return column && canDropOnColumn(order.status, column) ? column : undefined
 }
 
-const onDocTouchEnd = (e: TouchEvent) => {
-  document.removeEventListener('touchmove', onDocTouchMove)
-  document.removeEventListener('touchend', onDocTouchEnd)
-  document.removeEventListener('touchcancel', onDocTouchEnd)
-
-  if (!draggedOrder.value) return
-
-  // Find drop target
-  const [touch] = e.changedTouches
-  if (!touch) return
-  const el = document.elementFromPoint(touch.clientX, touch.clientY)
-  const columnEl = el?.closest('[data-column-key]') as HTMLElement | null
-
-  if (columnEl) {
-    const key = columnEl.dataset.columnKey!
-    const column = kanbanColumnDefs.find((c) => c.key === key)
-    if (column && canDropOnColumn(draggedOrder.value.status, column)) {
-      performDrop(draggedOrder.value, column)
-    }
-  }
-
-  // Clean up
-  draggedOrder.value = null
-  dragOverColumnKey.value = null
-
-  // Prevent the subsequent click event from opening order details
-  touchDragJustEnded.value = true
-  setTimeout(() => {
-    touchDragJustEnded.value = false
-  }, 50)
+// A column out of view on a narrow screen: the board follows a finger held near its edge.
+const BOARD_EDGE_PX = 48
+const BOARD_STEP_PX = 12
+const followFinger = (x: number) => {
+  const box = board.value?.getBoundingClientRect()
+  if (!board.value || !box) return
+  if (x > box.right - BOARD_EDGE_PX) board.value.scrollLeft += BOARD_STEP_PX
+  else if (x < box.left + BOARD_EDGE_PX) board.value.scrollLeft -= BOARD_STEP_PX
 }
 
-const onCardTouchStart = (_e: TouchEvent, order: Order, column: KanbanColumnDef) => {
-  if (!column.dropStatus) return
-  draggedOrder.value = order
-  navigator.vibrate?.(30)
+const { touchStart } = useTouchDrag<Order>({
+  onStart: (order) => {
+    draggedOrder.value = order
+  },
+  onMove: (x, y) => {
+    followFinger(x)
+    dragOverColumnKey.value = draggedOrder.value
+      ? (columnAt(x, y, draggedOrder.value)?.key ?? null)
+      : null
+  },
+  onDrop: (order, x, y) => {
+    const column = columnAt(x, y, order)
+    if (column) performDrop(order, column)
+  },
+  onEnd: () => {
+    onDragEnd()
+  },
+})
 
-  // Register document-level listeners (non-passive so we can preventDefault)
-  document.addEventListener('touchmove', onDocTouchMove, { passive: false })
-  document.addEventListener('touchend', onDocTouchEnd)
-  document.addEventListener('touchcancel', onDocTouchEnd)
+const onCardTouchStart = (event: TouchEvent, order: Order, column: KanbanColumnDef) => {
+  if (column.dropStatus) touchStart(event, order)
 }
 
 // Order details state
@@ -1196,10 +1181,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (nowInterval) clearInterval(nowInterval)
-  // Clean up any in-progress touch drag listeners
-  document.removeEventListener('touchmove', onDocTouchMove)
-  document.removeEventListener('touchend', onDocTouchEnd)
-  document.removeEventListener('touchcancel', onDocTouchEnd)
 })
 
 const getTimeSince = (order: Order) => buildTimeSince(order, now.value, t)
@@ -1334,8 +1315,6 @@ watch(orderCreated, (val) => {
 
 // Component methods
 const openOrderDetails = (order: Order) => {
-  // Skip if a touch drag just ended (prevent accidental opening)
-  if (touchDragJustEnded.value) return
   if (isMobile.value) {
     ordersStore.acknowledgeOrder(order.id)
     navigateTo(localePath(`/orders/${order.id}`))
@@ -1468,20 +1447,24 @@ const notificationSound = () => {
 // Unlock the AudioContext on the first user interaction so later subscription
 // Events can play immediately. Android WebView + Chromium autoplay policy
 // Requires a gesture before any audio can be generated.
-onMounted(() => {
-  const unlock = () => {
-    const audioCtx = getAudioCtx()
-    if (audioCtx?.state === 'suspended') {
-      audioCtx.resume().catch(() => {
-        /* Ignore */
-      })
-    }
-    window.removeEventListener('pointerdown', unlock)
-    window.removeEventListener('keydown', unlock)
+const stopUnlocking = () => {
+  window.removeEventListener('pointerdown', unlock)
+  window.removeEventListener('keydown', unlock)
+}
+const unlock = () => {
+  const audioCtx = getAudioCtx()
+  if (audioCtx?.state === 'suspended') {
+    audioCtx.resume().catch(() => {
+      /* Ignore */
+    })
   }
-  window.addEventListener('pointerdown', unlock, { once: false })
-  window.addEventListener('keydown', unlock, { once: false })
+  stopUnlocking()
+}
+onMounted(() => {
+  window.addEventListener('pointerdown', unlock)
+  window.addEventListener('keydown', unlock)
 })
+onUnmounted(stopUnlocking)
 
 // Keep chiming every few seconds until every pending order is accepted or refused: opening it is not an answer.
 const PENDING_CHIME_INTERVAL_MS = 8000

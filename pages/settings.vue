@@ -1,7 +1,28 @@
 <template>
   <div class="flex-1 flex flex-col">
+    <!-- Without the saved settings the form would show, and save, a restaurant closed every day. -->
+    <div v-if="!configLoaded" class="p-4 md:p-6 max-w-4xl mx-auto w-full">
+      <div
+        v-if="configFailed"
+        class="p-6 rounded-[14px] bg-elevated border border-default flex flex-col items-center gap-4 text-center"
+        role="alert"
+      >
+        <p class="text-sm">{{ t('settings.loadFailed') }}</p>
+        <UButton
+          color="neutral"
+          variant="solid"
+          icon="i-lucide-refresh-cw"
+          :label="t('common.retry')"
+          @click="loadConfig"
+        />
+      </div>
+      <div v-else class="space-y-3">
+        <USkeleton v-for="i in 4" :key="i" class="h-20 w-full rounded-[14px]" />
+      </div>
+    </div>
+
     <!-- Mobile -->
-    <template v-if="isMobile">
+    <template v-else-if="isMobile">
       <PiliSubHeader :title="t('navigation.settings')" />
 
       <div class="px-4 pt-1 pb-5 grid auto-rows-max gap-2.5">
@@ -195,7 +216,7 @@
             </p>
           </div>
           <USwitch
-            v-model="orderingEnabled"
+            :model-value="orderingEnabled"
             size="lg"
             color="success"
             :loading="updatingOrdering"
@@ -267,7 +288,7 @@
           variant="solid"
           block
           class="mt-4"
-          @click.prevent="savePreparation"
+          @click.prevent="saveSection(savePreparation)"
         />
       </div>
 
@@ -288,7 +309,7 @@
             :color="firstDirty === 'hours' ? 'primary' : 'neutral'"
             variant="solid"
             block
-            @click="saveOpeningHours"
+            @click="saveSection(saveOpeningHours)"
           />
         </div>
       </SettingsSection>
@@ -331,7 +352,7 @@
             :color="firstDirty === 'orderingHours' ? 'primary' : 'neutral'"
             variant="solid"
             block
-            @click="saveOrderingHours"
+            @click="saveSection(saveOrderingHours)"
           />
         </div>
       </SettingsSection>
@@ -645,6 +666,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t, locale } = useI18n()
 const { $gqlFetch } = useNuxtApp()
+const toast = useToast()
 const isMobile = useIsMobile()
 const { hide: hideTabBar, show: showTabBar } = useTabBar()
 // Shared online-ordering flag (mobile orders header, Plus page): kept in sync below
@@ -719,6 +741,17 @@ const sheetUi = computed(() =>
       }
     : { content: 'max-w-md' },
 )
+
+interface RestaurantConfig {
+  orderingEnabled: boolean
+  openingHours: OpeningHoursMap
+  orderingHours: OpeningHoursMap | null
+  preparationMinutes: number
+}
+
+const saveFailed = () => {
+  toast.add({ title: t('settings.advanceDates.saveFailed'), color: 'error' })
+}
 
 const GET_CONFIG = /* GraphQL */ `
   query {
@@ -803,40 +836,45 @@ const DELETE_OVERRIDE = /* GraphQL */ `
   }
 `
 
+const configLoaded = ref(false)
+const configFailed = ref(false)
+
 const loadConfig = async () => {
-  const data = await $gqlFetch<{
-    restaurantConfig: {
-      orderingEnabled: boolean
-      openingHours: OpeningHoursMap
-      orderingHours: OpeningHoursMap | null
-      preparationMinutes: number
-    }
-  }>(GET_CONFIG)
-  if (data) {
-    syncing = true
-    orderingEnabled.value = data.restaurantConfig.orderingEnabled
-    sharedOrdering.value = data.restaurantConfig.orderingEnabled
-    preparationMinutes.value = data.restaurantConfig.preparationMinutes
-    for (const day of days) {
-      localHours[day.key] = parseSchedule(data.restaurantConfig.openingHours[day.key])
-      localOrderingHours[day.key] = data.restaurantConfig.orderingHours
-        ? parseSchedule(data.restaurantConfig.orderingHours[day.key])
-        : null
-    }
-    await nextTick()
-    syncing = false
-    resetDirty()
+  configFailed.value = false
+  let config: RestaurantConfig
+  try {
+    config = (await $gqlFetch<{ restaurantConfig: RestaurantConfig }>(GET_CONFIG)).restaurantConfig
+  } catch {
+    configFailed.value = true
+    if (configLoaded.value) saveFailed()
+    return
   }
+  syncing = true
+  orderingEnabled.value = config.orderingEnabled
+  sharedOrdering.value = config.orderingEnabled
+  preparationMinutes.value = config.preparationMinutes
+  for (const day of days) {
+    localHours[day.key] = parseSchedule(config.openingHours[day.key])
+    localOrderingHours[day.key] = config.orderingHours
+      ? parseSchedule(config.orderingHours[day.key])
+      : null
+  }
+  configLoaded.value = true
+  await nextTick()
+  syncing = false
+  resetDirty()
 }
 
 const loadOverrides = async () => {
   const from = new Date().toISOString()
   const to = new Date(Date.now() + 366 * 24 * 60 * 60 * 1000).toISOString()
-  const data = await $gqlFetch<{ scheduleOverrides: ScheduleOverride[] }>(GET_OVERRIDES, {
-    variables: { from, to },
-  })
-  if (data) {
+  try {
+    const data = await $gqlFetch<{ scheduleOverrides: ScheduleOverride[] }>(GET_OVERRIDES, {
+      variables: { from, to },
+    })
     overrides.value = data.scheduleOverrides
+  } catch {
+    toast.add({ title: t('settings.loadFailed'), color: 'error' })
   }
 }
 
@@ -846,6 +884,8 @@ const toggleOrdering = async (enabled: boolean) => {
     await $gqlFetch(UPDATE_ORDERING, { variables: { enabled } })
     orderingEnabled.value = enabled
     sharedOrdering.value = enabled
+  } catch {
+    toast.add({ title: t('orders.errors.orderingUpdateFailed'), color: 'error' })
   } finally {
     updatingOrdering.value = false
   }
@@ -932,6 +972,15 @@ watch(
 // Mobile save bar: saves every dirty section in sequence, cancel reloads the server values (off while either runs)
 const savingAll = ref(false)
 
+// One section, from its own button.
+const saveSection = async (save: () => Promise<void>) => {
+  try {
+    await save()
+  } catch {
+    saveFailed()
+  }
+}
+
 const saveAll = async () => {
   savingAll.value = true
   try {
@@ -940,6 +989,8 @@ const saveAll = async () => {
       { isDirty: () => openingHoursDirty.value, save: saveOpeningHours },
       { isDirty: () => orderingHoursDirty.value, save: saveOrderingHours },
     ])
+  } catch {
+    saveFailed()
   } finally {
     savingAll.value = false
   }
@@ -1012,10 +1063,13 @@ const saveOverride = async () => {
       await $gqlFetch(UPSERT_OVERRIDE, { variables: { input } })
     }
     modalOpen.value = false
-    await loadOverrides()
+  } catch {
+    // The days before the one that failed are saved: the list below shows them.
+    saveFailed()
   } finally {
     savingOverride.value = false
   }
+  await loadOverrides()
 }
 
 const { isPending: isDeletingOverride, run: runDeleteOverride } = usePendingKeys()
@@ -1023,8 +1077,12 @@ const { isPending: isDeletingOverride, run: runDeleteOverride } = usePendingKeys
 const deleteOverride = async (date: string) => {
   if (!confirm(t('settings.overrides.confirmDelete'))) return
   await runDeleteOverride(date, async () => {
-    await $gqlFetch(DELETE_OVERRIDE, { variables: { date } })
-    await loadOverrides()
+    try {
+      await $gqlFetch(DELETE_OVERRIDE, { variables: { date } })
+      await loadOverrides()
+    } catch {
+      saveFailed()
+    }
   })
 }
 
@@ -1076,12 +1134,7 @@ const SUB_OVERRIDES_UPDATED = /* GraphQL */ `
 
 // Subscribe in setup so onScopeDispose ties to the component scope; in onMounted it leaks the WebSocket.
 const { data: liveConfig } = useGqlSubscription<{
-  restaurantConfigUpdated: {
-    orderingEnabled: boolean
-    openingHours: OpeningHoursMap
-    orderingHours: OpeningHoursMap | null
-    preparationMinutes: number
-  }
+  restaurantConfigUpdated: RestaurantConfig
 }>(SUB_CONFIG_UPDATED)
 watch(liveConfig, async (val) => {
   if (!val?.restaurantConfigUpdated) return

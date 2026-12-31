@@ -712,7 +712,8 @@ const columns = computed(() => [
   },
 ])
 
-const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString()
+const formatDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })
 
 const formatShortDate = (dateStr: string) =>
   new Date(dateStr).toLocaleDateString('fr-BE', {
@@ -761,35 +762,43 @@ const fetchCustomerOrders = (userId: string, pageNum: number) =>
     variables: { userId, first: ordersPageSize, page: pageNum },
   })
 
+// Another customer may be opened before the answer: it is then for a list that is no longer shown.
+let ordersListId = 0
+
 const openCustomerOrders = async (customer: CustomerStats) => {
+  const id = ++ordersListId
   selectedCustomer.value = customer
   showOrderHistory.value = true
   customerOrders.value = []
   ordersPage.value = 1
   loadingOrders.value = true
+  loadingMoreOrders.value = false
 
   try {
     const res = await fetchCustomerOrders(customer.userId, 1)
-    customerOrders.value = res.customerOrders
+    if (id === ordersListId) customerOrders.value = res.customerOrders
   } catch {
-    customerOrders.value = []
+    // The list stays empty
   } finally {
-    loadingOrders.value = false
+    if (id === ordersListId) loadingOrders.value = false
   }
 }
 
 const loadMoreOrders = async () => {
-  if (!selectedCustomer.value) return
+  if (!selectedCustomer.value || loadingMoreOrders.value) return
+  const id = ordersListId
   loadingMoreOrders.value = true
-  ordersPage.value++
 
   try {
-    const res = await fetchCustomerOrders(selectedCustomer.value.userId, ordersPage.value)
+    const nextPage = ordersPage.value + 1
+    const res = await fetchCustomerOrders(selectedCustomer.value.userId, nextPage)
+    if (id !== ordersListId) return
+    ordersPage.value = nextPage
     customerOrders.value.push(...res.customerOrders)
   } catch {
-    // Keep existing orders on failure
+    // Keep existing orders on failure: the button asks for the same page again
   } finally {
-    loadingMoreOrders.value = false
+    if (id === ordersListId) loadingMoreOrders.value = false
   }
 }
 </script>

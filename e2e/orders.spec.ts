@@ -266,3 +266,83 @@ test.describe('orders board (desktop)', () => {
     ).toBeVisible()
   })
 })
+
+test.describe('orders board (tablet)', () => {
+  test.use({ viewport: { width: 1024, height: 700 }, hasTouch: true })
+
+  /** A real finger: Playwright's own touchscreen only taps. */
+  const finger = async (page: Page) => {
+    const session = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+      })
+    return {
+      down: (x: number, y: number) => send('touchStart', x, y),
+      slide: async (from: [number, number], to: [number, number]) => {
+        for (let step = 1; step <= 10; step += 1) {
+          const at = (axis: 0 | 1) => from[axis] + ((to[axis] - from[axis]) * step) / 10
+          await send('touchMove', at(0), at(1))
+        }
+      },
+      up: () => send('touchEnd'),
+    }
+  }
+  const centre = async (target: Locator): Promise<[number, number]> => {
+    const box = (await target.boundingBox())!
+    return [box.x + box.width / 2, box.y + Math.min(box.height / 2, 100)]
+  }
+
+  test.beforeEach(async ({ authenticatedPage: page }) => {
+    await page.goto('/fr/orders')
+    for (let waiting = 2; waiting > 0; waiting -= 1) {
+      await overlay(page)
+        .getByRole('button', { name: message('orders.orderDetails') })
+        .click()
+      await expect(overlay(page)).toHaveCount(0)
+      await page.keyboard.press('Escape')
+    }
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('a tap opens the order', async ({ authenticatedPage: page }) => {
+    await column(page, 'PREPARING').getByText('Chloe Lambert').tap()
+    await expect(page.getByRole('dialog').getByText('Chloe Lambert')).toBeVisible()
+  })
+
+  test('a swipe that starts on an order scrolls the board to the last column', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    const last = column(page, 'COMPLETED')
+    await expect(last).not.toBeInViewport({ ratio: 0.9 })
+    const touch = await finger(page)
+    for (let swipe = 0; swipe < 3; swipe += 1) {
+      const start = await centre(column(page, 'AWAITING_PICK_UP').getByText('David Renard'))
+      await touch.down(...start)
+      await touch.slide(start, [start[0] - 300, start[1]])
+      await touch.up()
+    }
+    await expect(last).toBeInViewport({ ratio: 0.9 })
+    expect(await mock.operations('updateOrder')).toHaveLength(0)
+  })
+
+  test('a long press lifts the order, and the next column takes it', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    const card = column(page, 'PREPARING').getByText('Chloe Lambert')
+    const from = await centre(card)
+    const to = await centre(column(page, 'AWAITING_PICK_UP'))
+    const touch = await finger(page)
+    await touch.down(...from)
+    await expect(page.locator('.kanban-drag-source')).toBeVisible()
+    await touch.slide(from, to)
+    await touch.up()
+    await expect(column(page, 'AWAITING_PICK_UP').getByText('Chloe Lambert')).toBeVisible()
+    // The board moves the card before the server answered.
+    await expect.poll(async () => (await mock.operations('updateOrder')).length).toBe(1)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})
