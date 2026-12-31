@@ -80,7 +80,8 @@ jobs:
     needs: tests
     if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')
     name: Build tokyosushi ARM64 Image
-    runs-on: ubuntu-24.04-arm
+    # The homelab only (owner's decision, 2026-12-31). Never on a pull request: this repository is public.
+    runs-on: [self-hosted, Linux, ARM64]
 
     steps:
       - name: Checkout Code
