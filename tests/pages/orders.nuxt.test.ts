@@ -305,8 +305,9 @@ describe('orders page: HubRise', () => {
     available()
     await mountBoard()
     expect(ordersQuery()).toMatch(/hubrise \{[\s\S]*needsAttention/u)
-    expect(gql.subscriptions).toHaveLength(2)
-    for (const subscription of gql.subscriptions) expect(subscription).toContain('hubrise {')
+    const ofOrders = gql.subscriptions.filter((s) => !s.includes('restaurantConfigUpdated'))
+    expect(ofOrders).toHaveLength(2)
+    for (const subscription of ofOrders) expect(subscription).toContain('hubrise {')
   })
 
   it('badges the cards with the push state and the reason staff must look; none for an order that never got there', async () => {

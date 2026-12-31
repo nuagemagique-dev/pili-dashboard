@@ -244,6 +244,8 @@
     },
     "paused": "Online bestellingen zijn gepauzeerd. Klanten kunnen niet bestellen.",
     "resume": "Hervatten",
+    "deliveryStopped": "Leveringen gestopt. Afhalen gaat door.",
+    "resumeDelivery": "Hervatten",
     "online": "ONLINE",
     "onPause": "GEPAUZEERD",
     "pauseConfirmTitle": "Online bestellingen pauzeren?",
@@ -526,6 +528,12 @@
     "loadFailed": "De instellingen konden niet worden geladen.",
     "unsaved": "Niet opgeslagen",
     "leaveConfirm": "Je hebt niet-opgeslagen wijzigingen. Toch verlaten?",
+    "delivery": {
+      "title": "Leveringen",
+      "description": "Alleen de leveringen stoppen. Afhaalbestellingen gaan door.",
+      "stopped": "Leveringen gestopt. Klanten kunnen nog steeds afhalen.",
+      "failed": "De leveringen konden niet worden gewijzigd"
+    },
     "ordering": {
       "title": "Online bestellen",
       "description": "Online bestellen in- of uitschakelen"

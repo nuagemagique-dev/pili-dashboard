@@ -85,7 +85,11 @@ export const operations: Operations = {
       ).values(),
     ],
     coupons: ({ state }) => [...state.coupons.values()],
-    restaurantConfig: ({ state }) => ({ orderingEnabled: state.orderingEnabled }),
+    restaurantConfig: ({ state }) => ({
+      orderingEnabled: state.orderingEnabled,
+      deliveryEnabled: state.deliveryEnabled,
+      deliveryOffered: true,
+    }),
     assistantConnection: () => ({
       enabled: false,
       state: 'UNAVAILABLE',
@@ -223,8 +227,21 @@ export const operations: Operations = {
     },
     updateOrderingEnabled: ({ state }, args) => {
       state.orderingEnabled = args.enabled === true
-      state.publish('restaurantConfigUpdated', { orderingEnabled: state.orderingEnabled })
+      state.publish('restaurantConfigUpdated', {
+        orderingEnabled: state.orderingEnabled,
+        deliveryEnabled: state.deliveryEnabled,
+        deliveryOffered: true,
+      })
       return { orderingEnabled: state.orderingEnabled }
+    },
+    updateDeliveryEnabled: ({ state }, args) => {
+      state.deliveryEnabled = args.enabled === true
+      state.publish('restaurantConfigUpdated', {
+        orderingEnabled: state.orderingEnabled,
+        deliveryEnabled: state.deliveryEnabled,
+        deliveryOffered: true,
+      })
+      return { deliveryEnabled: state.deliveryEnabled }
     },
     createProduct: ({ state }, args) => {
       const id = state.nextId('prod-new')

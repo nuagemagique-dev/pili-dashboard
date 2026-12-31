@@ -244,6 +244,8 @@
     },
     "paused": "Commandes en ligne en pause. Les clients ne peuvent pas commander.",
     "resume": "Reprendre",
+    "deliveryStopped": "Livraisons coupées. L'emporter continue.",
+    "resumeDelivery": "Remettre",
     "online": "EN LIGNE",
     "onPause": "EN PAUSE",
     "pauseConfirmTitle": "Mettre les commandes en pause ?",
@@ -526,6 +528,12 @@
     "loadFailed": "Les réglages n'ont pas pu être chargés.",
     "unsaved": "Non enregistré",
     "leaveConfirm": "Vous avez des modifications non enregistrées. Quitter quand même ?",
+    "delivery": {
+      "title": "Livraisons",
+      "description": "Couper les livraisons seulement. Les commandes à emporter continuent.",
+      "stopped": "Livraisons coupées. Les clients peuvent toujours commander à emporter.",
+      "failed": "Les livraisons n'ont pas pu être modifiées"
+    },
     "ordering": {
       "title": "Commandes en ligne",
       "description": "Activer ou désactiver les commandes en ligne"

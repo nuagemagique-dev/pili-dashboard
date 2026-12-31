@@ -244,6 +244,8 @@
     },
     "paused": "在线订单已暂停，顾客无法下单。",
     "resume": "恢复",
+    "deliveryStopped": "外送已停止，自取照常。",
+    "resumeDelivery": "恢复",
     "online": "在线",
     "onPause": "已暂停",
     "pauseConfirmTitle": "暂停在线订单？",
@@ -526,6 +528,12 @@
     "loadFailed": "无法加载设置。",
     "unsaved": "未保存",
     "leaveConfirm": "您有未保存的更改。仍要离开吗？",
+    "delivery": {
+      "title": "外送",
+      "description": "仅停止外送，自取订单照常。",
+      "stopped": "外送已停止，顾客仍可下自取订单。",
+      "failed": "无法更改外送设置"
+    },
     "ordering": {
       "title": "在线订购",
       "description": "启用或禁用在线订购"

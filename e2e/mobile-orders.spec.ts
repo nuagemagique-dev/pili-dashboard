@@ -163,4 +163,24 @@ test.describe('orders (phone)', () => {
       page.getByRole('button', { name: message('orders.status.picked_up') }),
     ).toBeVisible()
   })
+
+  test('deliveries stopped in the settings show in the orders, and come back from there', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    await page.goto('/fr/settings')
+    const toggle = page.getByRole('switch', { name: message('settings.delivery.title') })
+    await expect(toggle).toBeChecked()
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+
+    await page.goto('/fr/orders')
+    const banner = page.getByTestId('delivery-stopped')
+    await expect(banner).toBeVisible()
+    await banner.getByRole('button').click({ force: true })
+    await expect(banner).toBeHidden()
+
+    const calls = await mock.operations('updateDeliveryEnabled')
+    expect(calls.map((call) => call.args)).toEqual([{ enabled: false }, { enabled: true }])
+  })
 })

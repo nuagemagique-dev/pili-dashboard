@@ -22,7 +22,7 @@ import { askSales, askToday, businessDay } from '@/lib/numbers'
 import { useOrders } from '@/lib/orders'
 import { useQuery } from '@/lib/query'
 import { now, readOnly, slug } from '@/lib/session'
-import { resumeOrdering, useConfig, useSpecialDays } from '@/lib/shop'
+import { resumeOrdering, setDeliveries, useConfig, useDeliveries, useSpecialDays } from '@/lib/shop'
 import { attempt } from '@/lib/toast'
 import ChartCard from '@/ui/ChartCard.vue'
 import CloseDay from '@/ui/CloseDay.vue'
@@ -37,6 +37,7 @@ const router = useRouter()
 const today = businessDay()
 const orders = useOrders()
 const config = useConfig()
+const deliveries = useDeliveries()
 const menu = useMenu()
 const days = useSpecialDays()
 const now1 = useQuery(() => `today:${slug.value}`, askToday, ['order', 'status'])
@@ -57,7 +58,17 @@ const isForgotten = (p: MenuProduct): boolean =>
 const forgotten = computed(() => soldOut.value.filter(isForgotten))
 const waiting = computed(() => (orders.data.value ?? []).filter((o) => o.status === 'PENDING'))
 const stopped = computed(() => config.data.value?.orderingEnabled === false)
-const todo = computed(() => waiting.value.length + forgotten.value.length + (stopped.value ? 1 : 0))
+const noDeliveries = computed(() => {
+  const d = deliveries.data.value
+  return d !== null && d.deliveryOffered && !d.deliveryEnabled
+})
+const todo = computed(
+  () =>
+    waiting.value.length +
+    forgotten.value.length +
+    (stopped.value ? 1 : 0) +
+    (noDeliveries.value ? 1 : 0),
+)
 
 /** What is special in the next three weeks; days in a row with the same news are one line. */
 const know = computed(() => {
@@ -93,6 +104,9 @@ const pausing = ref(false)
 const closing = ref(false)
 const resume = async (): Promise<void> => {
   if (await attempt(resumeOrdering, t('shop.resumed'))) await config.reload()
+}
+const resumeDeliveries = async (): Promise<void> => {
+  if (await attempt(() => setDeliveries(true), t('shop.deliveriesOn'))) await deliveries.reload()
 }
 const rows = computed(() =>
   (weeks.data.value?.byDay ?? []).map((d) => [
@@ -138,6 +152,13 @@ const rows = computed(() =>
           }}</span>
           <button class="btn s" type="button" :disabled="readOnly" @click="resume">
             {{ t('shop.resumeShort') }}
+          </button>
+        </div>
+        <div v-if="noDeliveries">
+          <span class="dot wait" />
+          <span class="grow">{{ t('home.noDeliveries') }}</span>
+          <button class="btn s" type="button" :disabled="readOnly" @click="resumeDeliveries">
+            {{ t('shop.deliveriesResume') }}
           </button>
         </div>
         <div v-for="p in forgotten.slice(0, 4)" :key="p.id">

@@ -49,6 +49,8 @@
           />
         </button>
 
+        <DeliverySwitch />
+
         <!-- Preparation time -->
         <div class="p-4 rounded-[14px] bg-elevated border border-default flex flex-col gap-3.5">
           <div class="flex flex-col gap-1">
@@ -226,6 +228,8 @@
           />
         </div>
       </div>
+
+      <DeliverySwitch />
 
       <!-- Preparation time -->
       <div class="bg-elevated border border-default rounded-[14px] px-4 py-4 sm:px-5">

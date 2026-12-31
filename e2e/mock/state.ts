@@ -306,6 +306,7 @@ export class MockState {
   products = new Map<string, Json>()
   coupons = new Map<string, Json>()
   orderingEnabled = true
+  deliveryEnabled = true
   operations: OperationLog[] = []
   restCalls: RestLog[] = []
   gaps: string[] = []
@@ -323,6 +324,7 @@ export class MockState {
     this.products = new Map(PRODUCT_SEEDS.map((seed) => [seed.id, productOf(seed)]))
     this.coupons = new Map(DEFAULT_COUPONS.map((coupon) => [String(coupon.id), { ...coupon }]))
     this.orderingEnabled = true
+    this.deliveryEnabled = true
     this.operations = []
     this.restCalls = []
     this.gaps = []
