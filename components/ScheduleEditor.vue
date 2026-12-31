@@ -36,8 +36,8 @@
   <div v-else class="divide-y divide-default">
     <div v-for="day in days" :key="day.key" class="py-3 first:pt-0 last:pb-0">
       <!-- Header row: day name + toggle (+ inline times on desktop) -->
-      <div class="flex items-center gap-3">
-        <div class="font-medium text-sm sm:text-base sm:w-28 min-w-0 truncate">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="font-medium text-sm sm:text-base w-28 shrink-0">
           {{ t(`settings.hours.${day.key}`) }}
         </div>
         <USwitch

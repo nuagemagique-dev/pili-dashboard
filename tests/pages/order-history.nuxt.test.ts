@@ -67,6 +67,84 @@ it('shows the time of an order on the clock of the restaurant', async () => {
   expect(wrapper.text()).toMatch(/25 oct\.? 2026.*00:30/u)
 })
 
+describe('order history: answers that come late or not at all', () => {
+  interface HistoryVm {
+    selectedType: string
+    loadNextPage: () => Promise<void>
+  }
+  const page = (orders: unknown[]) => ({
+    orderHistory: {
+      summary: { totalOrders: 40, totalRevenue: '25.00', averageOrder: '12.50' },
+      orders,
+    },
+  })
+  const fullPage = Array.from({ length: 20 }, (_, i) => historyOrder(`a-${i}`))
+
+  it('drops the answer to filters that changed since', async () => {
+    const wrapper = await mountHistory(fullPage)
+    const vm = wrapper.vm as unknown as HistoryVm
+    const answers: ((value: unknown) => void)[] = []
+    api.answer(
+      'OrderHistory',
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve)
+        }),
+    )
+
+    vm.selectedType = 'DELIVERY'
+    await settle()
+    vm.selectedType = 'PICKUP'
+    await settle()
+    expect(answers).toHaveLength(2)
+    answers[1]!(page([historyOrder('pickup')]))
+    await settle()
+    answers[0]!(page([historyOrder('delivery')]))
+    await settle()
+
+    expect(wrapper.text()).toContain('Customer pickup')
+    expect(wrapper.text()).not.toContain('Customer delivery')
+  })
+
+  it('drops the next page of the list before', async () => {
+    const wrapper = await mountHistory(fullPage)
+    const vm = wrapper.vm as unknown as HistoryVm
+    let answerNextPage: (value: unknown) => void = () => {}
+    api.answer(
+      'OrderHistory',
+      () =>
+        new Promise((resolve) => {
+          answerNextPage = resolve
+        }),
+    )
+    const next = vm.loadNextPage()
+
+    api.answer('OrderHistory', page([historyOrder('pickup')]))
+    vm.selectedType = 'PICKUP'
+    await settle()
+    answerNextPage(page([historyOrder('old')]))
+    await next
+    await settle()
+    expect(wrapper.text()).toContain('Customer pickup')
+    expect(wrapper.text()).not.toContain('Customer old')
+  })
+
+  it('offers to ask for the next page again when it failed, and asks for the same one', async () => {
+    const wrapper = await mountHistory(fullPage)
+    api.answer('OrderHistory', api.failWith([{ message: 'down' }]))
+    await (wrapper.vm as unknown as HistoryVm).loadNextPage()
+    await settle()
+
+    api.answer('OrderHistory', page([historyOrder('b-0')]))
+    await wrapper.find('[data-testid="history-retry"]').trigger('click')
+    await settle()
+    expect(wrapper.text()).toContain('Customer b-0')
+    expect(api.calls('OrderHistory').map(({ input }) => (input as { page: number }).page)).toEqual([
+      1, 2, 2,
+    ])
+  })
+})
+
 describe('order history: HubRise', () => {
   const sentQuery = () =>
     (

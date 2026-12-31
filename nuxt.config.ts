@@ -34,7 +34,20 @@ export default defineNuxtConfig({
 
   icon: {
     clientBundle: {
-      scan: true,
+      // Icons are named in .ts files too (utils/): one that is not found here is asked from api.iconify.design at run time.
+      scan: {
+        globInclude: ['**/*.{vue,ts}'],
+        globExclude: [
+          'node_modules',
+          '.nuxt',
+          '.output',
+          'coverage',
+          'dist',
+          'e2e',
+          'hub',
+          'tests',
+        ],
+      },
     },
   },
 

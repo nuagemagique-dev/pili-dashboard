@@ -20,7 +20,8 @@
     "filters": "Filters",
     "done": "Done",
     "undo": "Undo",
-    "edit": "Edit"
+    "edit": "Edit",
+    "retry": "Try again"
   },
   "products": {
     "search": "Search Products",
@@ -522,6 +523,7 @@
       "disabledToast": "Two-factor authentication turned off"
     },
     "title": "Restaurant Settings",
+    "loadFailed": "The settings could not be loaded.",
     "unsaved": "Unsaved",
     "leaveConfirm": "You have unsaved changes. Leave anyway?",
     "ordering": {

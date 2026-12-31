@@ -408,35 +408,29 @@
         </div>
       </template>
     </PiliBottomSheet>
-    <UModal v-else v-model:open="showDialog" :dismissible="!isSaving">
-      <template #content>
-        <div class="p-6 space-y-4">
-          <h2 class="text-xl font-bold">
-            {{ isEditing ? t('coupons.editTitle') : t('coupons.createTitle') }}
-          </h2>
-
-          <CouponsCouponForm
-            v-model="form"
-            :discount-type-options="discountTypeOptions"
-            :validation-error="validationError"
-            :editing="isEditing"
-          />
-
-          <!-- Actions -->
-          <div class="flex justify-end gap-2 pt-4">
-            <UButton
-              color="neutral"
-              variant="ghost"
-              :disabled="isSaving"
-              @click="showDialog = false"
-            >
-              {{ t('common.cancel') }}
-            </UButton>
-            <UButton color="primary" :loading="isSaving" @click="handleSubmit">
-              {{ isEditing ? t('common.save') : t('common.create') }}
-            </UButton>
-          </div>
-        </div>
+    <UModal
+      v-else
+      v-model:open="showDialog"
+      :title="isEditing ? t('coupons.editTitle') : t('coupons.createTitle')"
+      :dismissible="!isSaving"
+      :ui="{ footer: 'justify-end' }"
+    >
+      <!-- The body slot scrolls on a short screen, and the footer stays in view. The content slot does neither. -->
+      <template #body>
+        <CouponsCouponForm
+          v-model="form"
+          :discount-type-options="discountTypeOptions"
+          :validation-error="validationError"
+          :editing="isEditing"
+        />
+      </template>
+      <template #footer>
+        <UButton color="neutral" variant="ghost" :disabled="isSaving" @click="showDialog = false">
+          {{ t('common.cancel') }}
+        </UButton>
+        <UButton color="primary" :loading="isSaving" @click="handleSubmit">
+          {{ isEditing ? t('common.save') : t('common.create') }}
+        </UButton>
       </template>
     </UModal>
   </div>
@@ -453,11 +447,12 @@ import {
   discountLabel,
   filterCoupons,
   formatDateRange,
+  lastPage,
   paginate,
   validateCouponForm,
   type MobileCouponStatus,
 } from '~/utils/coupons'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useGqlMutation, useGqlQuery, useGqlSubscription } from '#imports'
 import { useI18n } from 'vue-i18n'
 
@@ -643,26 +638,33 @@ const paginatedCoupons = computed(() => paginate(filteredCoupons.value, page.val
 watch([searchQuery, filterStatus, filterType, mobileStatus], () => {
   page.value = 1
 })
+// The last page can disappear with its last coupon.
+watch([filteredCoupons, page], () => {
+  page.value = lastPage(filteredCoupons.value.length, page.value, pageSize.value)
+})
 
 // Inline toggle state
 const { isPending: isToggling, run: runToggle } = usePendingKeys()
 
 const toggleActive = (coupon: Coupon) => runToggle(coupon.id, () => saveActive(coupon))
 
+// useAsyncData holds the list in a shallowRef: assign a new list, a change inside the old one is not drawn.
+const putCoupon = (coupon: Coupon) => {
+  const current = dataCoupons.value?.coupons ?? []
+  dataCoupons.value = {
+    ...dataCoupons.value,
+    coupons: current.some((c) => c.id === coupon.id)
+      ? current.map((c) => (c.id === coupon.id ? coupon : c))
+      : [coupon, ...current],
+  }
+}
+
 const saveActive = async (coupon: Coupon) => {
   try {
     const { mutate } = useGqlMutation<{ updateCoupon: Coupon }>(TOGGLE_COUPON_MUTATION)
     const res = await mutate({ id: coupon.id, input: { isActive: !coupon.isActive } })
 
-    if (dataCoupons.value?.coupons) {
-      const idx = dataCoupons.value.coupons.findIndex((c) => c.id === coupon.id)
-      if (idx !== -1) {
-        dataCoupons.value.coupons.splice(idx, 1, {
-          ...dataCoupons.value.coupons[idx],
-          ...res.updateCoupon,
-        })
-      }
-    }
+    putCoupon({ ...(coupons.value.find((c) => c.id === coupon.id) ?? coupon), ...res.updateCoupon })
   } catch {
     toast.add({ title: t('orders.errors.updateFailed'), color: 'error' })
   }
@@ -732,7 +734,12 @@ const validate = (): boolean => {
 }
 
 const handleSubmit = async () => {
-  if (!validate()) return
+  if (!validate()) {
+    // The message is at the end of the form, out of view on a short screen.
+    await nextTick()
+    document.getElementById('coupon-error')?.scrollIntoView({ block: 'nearest' })
+    return
+  }
   isSaving.value = true
 
   try {
@@ -741,27 +748,15 @@ const handleSubmit = async () => {
 
       const { mutate } = useGqlMutation<{ updateCoupon: Coupon }>(UPDATE_COUPON_MUTATION)
       const res = await mutate({ id: editingCouponId.value, input })
-
-      if (dataCoupons.value?.coupons) {
-        dataCoupons.value = {
-          ...dataCoupons.value,
-          coupons: dataCoupons.value.coupons.map((c) =>
-            c.id === res.updateCoupon.id ? res.updateCoupon : c,
-          ),
-        }
-      }
+      putCoupon(res.updateCoupon)
     } else {
       const input = buildCouponInput(form.value)
 
       const { mutate } = useGqlMutation<{ createCoupon: Coupon }>(CREATE_COUPON_MUTATION)
       const res = await mutate({ input })
 
-      // The couponUpdated push usually arrives before this answer and has already added the coupon: keep one row.
-      const others = (dataCoupons.value?.coupons ?? []).filter((c) => c.id !== res.createCoupon.id)
-      dataCoupons.value = {
-        ...dataCoupons.value,
-        coupons: [res.createCoupon, ...others],
-      }
+      // The couponUpdated push usually arrives before this answer: putCoupon keeps one row.
+      putCoupon(res.createCoupon)
     }
 
     showDialog.value = false
@@ -777,11 +772,6 @@ const handleSubmit = async () => {
 const { data: liveCoupon } = useGqlSubscription<{ couponUpdated: Coupon }>(SUB_COUPON_UPDATED)
 watch(liveCoupon, (val) => {
   if (!val?.couponUpdated?.id || !dataCoupons.value?.coupons) return
-  const idx = dataCoupons.value.coupons.findIndex((c) => c.id === val.couponUpdated.id)
-  if (idx === -1) {
-    dataCoupons.value.coupons.unshift(val.couponUpdated)
-  } else {
-    dataCoupons.value.coupons.splice(idx, 1, val.couponUpdated)
-  }
+  putCoupon(val.couponUpdated)
 })
 </script>

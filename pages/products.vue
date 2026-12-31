@@ -1151,12 +1151,11 @@ const { data: liveProduct } = useGqlSubscription<{ productUpdated: Partial<Produ
 )
 watch(liveProduct, (val) => {
   if (!val?.productUpdated?.id || !dataProducts.value?.products) return
-  const idx = dataProducts.value.products.findIndex((p) => p.id === val.productUpdated.id)
-  if (idx !== -1) {
-    dataProducts.value.products.splice(idx, 1, {
-      ...dataProducts.value.products[idx]!,
-      ...val.productUpdated,
-    } as Product)
+  dataProducts.value = {
+    ...dataProducts.value,
+    products: dataProducts.value.products.map((p) =>
+      p.id === val.productUpdated.id ? ({ ...p, ...val.productUpdated } as Product) : p,
+    ),
   }
 })
 </script>

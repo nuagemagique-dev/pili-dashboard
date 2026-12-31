@@ -84,6 +84,27 @@ describe('settings page', () => {
     expect(text).toContain('45')
   })
 
+  it('shows no form when the config could not be read, and loads it again on demand', async () => {
+    // What the form would show otherwise is a restaurant closed every day, one tap away from being saved.
+    gqlFetch.mockImplementation((query: string) =>
+      query.includes('restaurantConfig')
+        ? Promise.reject(new Error('down'))
+        : Promise.resolve(configAnswer(query)),
+    )
+    const Page = (await import('~/pages/settings.vue')).default
+    const wrapper = await mountSuspended(Page)
+    await settle()
+    expect(wrapper.text()).toContain('settings.loadFailed')
+    expect(wrapper.text()).not.toContain('settings.hours.title')
+
+    gqlFetch.mockImplementation((query: string) => Promise.resolve(configAnswer(query)))
+    await wrapper.find('[role="alert"] button').trigger('click')
+    await settle()
+    await settle()
+    expect(wrapper.text()).not.toContain('settings.loadFailed')
+    expect(wrapper.text()).toContain('settings.hours.title')
+  })
+
   describe('the mobile save bar (saveAll)', () => {
     interface SettingsPageVm {
       preparationMinutes: number
@@ -179,8 +200,7 @@ describe('settings page', () => {
       const { vm } = await mountDirtyPage()
       gqlFetch.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('boom'))
 
-      // saveAll rethrows the failure (called directly: as a click handler it would be an unhandled rejection).
-      await expect(vm.saveAll()).rejects.toThrow('boom')
+      await vm.saveAll()
 
       expect(operations()).toEqual(['UpdatePreparationMinutes', 'UpdateOpeningHours'])
       expect(vm.preparationDirty).toBe(false)

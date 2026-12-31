@@ -106,10 +106,11 @@ const customerCount = ref<number | null>(null)
 const activeCoupons = ref<number | null>(null)
 
 onMounted(async () => {
+  // The counts are only hints: without them the page works the same.
   const data = await $gqlFetch<{
     customerStats: { summary: { totalCustomers: number } }
     coupons: { status: string }[]
-  }>(MORE_COUNTS)
+  }>(MORE_COUNTS).catch(() => null)
   if (!data) return
   customerCount.value = data.customerStats.summary.totalCustomers
   activeCoupons.value = data.coupons.filter((c) => c.status === 'ACTIVE').length

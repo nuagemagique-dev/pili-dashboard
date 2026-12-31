@@ -172,10 +172,10 @@ a,
   cursor: grabbing;
 }
 
-/* On touch devices, prevent browser scroll interception on draggable cards */
+/* On touch devices a long press lifts the card: it must not select its text or open a menu */
 @media (pointer: coarse) {
   .kanban-touch-draggable {
-    touch-action: none;
+    -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
   }

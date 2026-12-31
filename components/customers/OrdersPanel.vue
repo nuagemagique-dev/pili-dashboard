@@ -16,21 +16,21 @@
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-3 gap-3">
-      <div class="rounded-[14px] bg-accented p-3 text-center">
-        <p class="text-lg font-bold text-highlighted font-mono tabular-nums">
+    <div class="grid grid-cols-3 gap-2 sm:gap-3">
+      <div class="rounded-[14px] bg-accented px-1.5 py-3 sm:p-3 text-center">
+        <p class="text-sm sm:text-lg font-bold text-highlighted font-mono tabular-nums">
           {{ customer.totalOrders }}
         </p>
         <p class="text-xs text-muted">{{ t('customers.totalOrders') }}</p>
       </div>
-      <div class="rounded-[14px] bg-accented p-3 text-center">
-        <p class="text-lg font-bold text-highlighted font-mono tabular-nums">
+      <div class="rounded-[14px] bg-accented px-1.5 py-3 sm:p-3 text-center">
+        <p class="text-sm sm:text-lg font-bold text-highlighted font-mono tabular-nums">
           {{ formatPrice(customer.totalAmount) }}
         </p>
         <p class="text-xs text-muted">{{ t('customers.totalAmount') }}</p>
       </div>
-      <div class="rounded-[14px] bg-accented p-3 text-center">
-        <p class="text-lg font-bold text-highlighted font-mono tabular-nums">
+      <div class="rounded-[14px] bg-accented px-1.5 py-3 sm:p-3 text-center">
+        <p class="text-sm sm:text-lg font-bold text-highlighted font-mono tabular-nums">
           {{ formatPrice(customer.averageOrderAmount) }}
         </p>
         <p class="text-xs text-muted">{{ t('customers.averageOrder') }}</p>

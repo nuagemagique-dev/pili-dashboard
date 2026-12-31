@@ -9,6 +9,7 @@ import {
   discountLabel,
   filterCoupons,
   formatDateRange,
+  lastPage,
   paginate,
   periodLabel,
   statusMeta,
@@ -317,6 +318,18 @@ describe('paginate', () => {
   it('returns nothing past the last page', () => {
     expect(paginate(items, 4, 10)).toEqual([])
     expect(paginate([], 1, 10)).toEqual([])
+  })
+})
+
+describe('lastPage', () => {
+  it('keeps a page that exists', () => {
+    expect(lastPage(25, 2, 10)).toBe(2)
+    expect(lastPage(20, 2, 10)).toBe(2)
+  })
+
+  it('goes back when the list became shorter, and to page 1 when it is empty', () => {
+    expect(lastPage(20, 3, 10)).toBe(2)
+    expect(lastPage(0, 3, 10)).toBe(1)
   })
 })
 

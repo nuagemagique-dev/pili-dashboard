@@ -114,7 +114,7 @@
     </div>
 
     <!-- Validation error -->
-    <p v-if="validationError" class="text-sm text-error">{{ validationError }}</p>
+    <p v-if="validationError" id="coupon-error" class="text-sm text-error">{{ validationError }}</p>
   </div>
 </template>
 

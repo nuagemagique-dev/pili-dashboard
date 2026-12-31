@@ -20,7 +20,8 @@
     "filters": "筛选",
     "done": "完成",
     "undo": "撤销",
-    "edit": "修改"
+    "edit": "修改",
+    "retry": "重试"
   },
   "products": {
     "search": "搜索产品",
@@ -522,6 +523,7 @@
       "disabledToast": "双重身份验证已关闭"
     },
     "title": "餐厅设置",
+    "loadFailed": "无法加载设置。",
     "unsaved": "未保存",
     "leaveConfirm": "您有未保存的更改。仍要离开吗？",
     "ordering": {

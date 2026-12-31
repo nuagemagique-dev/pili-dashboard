@@ -61,7 +61,8 @@ export function useOrderingStatus() {
     if (val?.restaurantConfigUpdated) enabled.value = val.restaurantConfigUpdated.orderingEnabled
   })
 
-  onMounted(load)
+  // Unknown stays unknown: the pages show no state rather than a wrong one, and the subscription brings the next change.
+  onMounted(() => load().catch(() => null))
 
   return { enabled, updating, setEnabled, reload: load }
 }

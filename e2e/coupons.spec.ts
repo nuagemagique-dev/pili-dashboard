@@ -63,4 +63,34 @@ test.describe('coupons (desktop)', () => {
     await expect(dialog).toBeVisible()
     await expect(page.getByRole('cell', { name: 'BROKEN' })).toHaveCount(0)
   })
+
+  test('on a short screen the form scrolls and its buttons stay in view', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 600 })
+    await page.getByRole('cell', { name: 'WELCOME10' }).click()
+    const dialog = page.getByRole('dialog')
+    const save = dialog.getByRole('button', { name: message('common.save') })
+    await expect(save).toBeInViewport({ ratio: 1 })
+
+    // The wheel, not scrollIntoView: a script can scroll what a person cannot.
+    const lastField = dialog.locator('input[type="datetime-local"]').last()
+    await expect(lastField).not.toBeInViewport()
+    await dialog.getByText(message('coupons.type'), { exact: true }).hover()
+    await page.mouse.wheel(0, 2000)
+    await expect(lastField).toBeInViewport({ ratio: 1 })
+
+    await save.click()
+    await expect(dialog).toHaveCount(0)
+    expect(await mock.operations('updateCoupon')).toHaveLength(1)
+  })
+
+  test('the status button shows the new status at once', async ({ authenticatedPage: page }) => {
+    const row = page.getByRole('row').filter({ hasText: 'WELCOME10' })
+    await row.getByRole('button', { name: message('coupons.active'), exact: true }).click()
+    await expect(
+      row.getByRole('button', { name: message('coupons.inactive'), exact: true }),
+    ).toBeVisible()
+  })
 })
