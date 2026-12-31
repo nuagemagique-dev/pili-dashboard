@@ -384,6 +384,20 @@
         :validation-error="validationError"
         :editing="isEditing"
       />
+      <UButton
+        v-if="isEditing"
+        icon="i-lucide-trash-2"
+        color="error"
+        variant="soft"
+        size="xl"
+        block
+        class="mt-6"
+        :disabled="isSaving"
+        data-testid="coupon-delete"
+        @click="showDelete = true"
+      >
+        {{ t('coupons.delete') }}
+      </UButton>
       <template #footer>
         <div class="flex gap-2">
           <UButton
@@ -425,11 +439,54 @@
         />
       </template>
       <template #footer>
+        <UButton
+          v-if="isEditing"
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="soft"
+          class="mr-auto"
+          :disabled="isSaving"
+          data-testid="coupon-delete"
+          @click="showDelete = true"
+        >
+          {{ t('coupons.delete') }}
+        </UButton>
         <UButton color="neutral" variant="ghost" :disabled="isSaving" @click="showDialog = false">
           {{ t('common.cancel') }}
         </UButton>
         <UButton color="primary" :loading="isSaving" @click="handleSubmit">
           {{ isEditing ? t('common.save') : t('common.create') }}
+        </UButton>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="showDelete"
+      :title="t('coupons.deleteTitle', { code: editingCode })"
+      :description="t('coupons.deleteAsk')"
+      :dismissible="!isDeleting"
+      :ui="{ footer: 'grid grid-cols-2 gap-2' }"
+    >
+      <template #footer>
+        <UButton
+          color="neutral"
+          variant="solid"
+          size="xl"
+          block
+          :disabled="isDeleting"
+          @click="showDelete = false"
+        >
+          {{ t('common.cancel') }}
+        </UButton>
+        <UButton
+          color="error"
+          size="xl"
+          block
+          :loading="isDeleting"
+          data-testid="coupon-delete-confirm"
+          @click="handleDelete"
+        >
+          {{ t('coupons.delete') }}
         </UButton>
       </template>
     </UModal>
@@ -592,6 +649,12 @@ const TOGGLE_COUPON_MUTATION = /* GraphQL */ `
   }
 `
 
+const DELETE_COUPON_MUTATION = /* GraphQL */ `
+  mutation ($id: ID!) {
+    deleteCoupon(id: $id)
+  }
+`
+
 const SUB_COUPON_UPDATED = /* GraphQL */ `
   subscription CouponUpdated {
     couponUpdated {
@@ -675,6 +738,10 @@ const showDialog = ref(false)
 const isEditing = ref(false)
 const editingCouponId = ref<string | null>(null)
 const isSaving = ref(false)
+const showDelete = ref(false)
+const isDeleting = ref(false)
+// The saved code: the one in the form may have been typed over.
+const editingCode = ref('')
 const validationError = ref('')
 
 const mobileStatusOptions = computed(() => [
@@ -723,6 +790,7 @@ const openCreateDialog = () => {
 const openEditDialog = (coupon: Coupon) => {
   isEditing.value = true
   editingCouponId.value = coupon.id
+  editingCode.value = coupon.code
   form.value = couponToForm(coupon)
   validationError.value = ''
   showDialog.value = true
@@ -765,6 +833,24 @@ const handleSubmit = async () => {
     toast.add({ title: t('coupons.errors.saveFailed'), color: 'error' })
   } finally {
     isSaving.value = false
+  }
+}
+
+const handleDelete = async () => {
+  const id = editingCouponId.value
+  if (!id) return
+  isDeleting.value = true
+  try {
+    const { mutate } = useGqlMutation<{ deleteCoupon: boolean }>(DELETE_COUPON_MUTATION)
+    await mutate({ id })
+    dataCoupons.value = { coupons: coupons.value.filter((c) => c.id !== id) }
+    showDelete.value = false
+    showDialog.value = false
+    toast.add({ title: t('coupons.deleted'), color: 'success' })
+  } catch {
+    toast.add({ title: t('coupons.errors.deleteFailed'), color: 'error' })
+  } finally {
+    isDeleting.value = false
   }
 }
 

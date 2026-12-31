@@ -111,6 +111,8 @@ describe('coupons page', () => {
       openCreateDialog: () => void
       openEditDialog: (coupon: unknown) => void
       handleSubmit: () => Promise<void>
+      showDelete: boolean
+      handleDelete: () => Promise<void>
     }
 
     const mountPage = async () => {
@@ -231,6 +233,35 @@ describe('coupons page', () => {
       await vm.handleSubmit()
       expect(gqlFetch).not.toHaveBeenCalled()
       expect(vm.showDialog).toBe(true)
+    })
+
+    it('delete: asks first, sends the id, and takes the coupon out of the list', async () => {
+      gqlFetch.mockRejectedValueOnce(new Error('boom')).mockResolvedValue({ deleteCoupon: true })
+      const { wrapper, vm } = await mountPage()
+      vm.openCreateDialog()
+      await settle()
+      expect(bodyButton('coupons.delete')).toBeUndefined()
+      await vm.handleDelete()
+      expect(gqlFetch).not.toHaveBeenCalled()
+
+      vm.openEditDialog(gql.coupons[0])
+      await settle()
+      bodyButton('coupons.delete')!.click()
+      await settle()
+      expect(vm.showDelete).toBe(true)
+      expect(gqlFetch).not.toHaveBeenCalled()
+
+      await vm.handleDelete()
+      expect([vm.showDelete, vm.showDialog]).toEqual([true, true])
+      expect(wrapper.text()).toContain('WELCOME10')
+
+      await vm.handleDelete()
+      await settle()
+      expect(gqlFetch.mock.calls[1]![0]).toContain('deleteCoupon')
+      expect(gqlFetch.mock.calls[1]![1]).toEqual({ variables: { id: 'c-1' } })
+      expect([vm.showDelete, vm.showDialog]).toEqual([false, false])
+      expect(wrapper.text()).not.toContain('WELCOME10')
+      expect(wrapper.text()).toContain('FIVEOFF')
     })
 
     it('keeps the dialog open when the API refuses the save', async () => {

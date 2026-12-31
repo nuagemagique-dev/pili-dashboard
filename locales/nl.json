@@ -419,14 +419,19 @@
       "percentageMax": "Een procentuele korting mag niet hoger zijn dan 100%.",
       "codeRequired": "De code is verplicht.",
       "valuePositive": "De waarde moet groter zijn dan 0.",
-      "endBeforeStart": "De einddatum moet na de begindatum liggen."
+      "endBeforeStart": "De einddatum moet na de begindatum liggen.",
+      "deleteFailed": "De kortingscode kon niet worden verwijderd. Probeer het opnieuw."
     },
     "addShort": "Toevoegen",
     "perUser": "Per klant",
     "fromTo": "Van {from} tot {to}",
     "until": "Tot {date}",
     "noEnd": "Geen einddatum",
-    "codeAutomatic": "Leeg: code wordt automatisch aangemaakt"
+    "codeAutomatic": "Leeg: code wordt automatisch aangemaakt",
+    "delete": "Verwijderen",
+    "deleteTitle": "{code} verwijderen?",
+    "deleteAsk": "Deze code werkt dan niet meer. Geplaatste bestellingen behouden hun korting. Dit kan niet ongedaan worden gemaakt.",
+    "deleted": "Kortingscode verwijderd"
   },
   "customers": {
     "title": "Klantenstatistieken",

@@ -419,14 +419,19 @@
       "percentageMax": "A percentage discount cannot exceed 100%.",
       "codeRequired": "The code is required.",
       "valuePositive": "The value must be greater than 0.",
-      "endBeforeStart": "The end date must be after the start date."
+      "endBeforeStart": "The end date must be after the start date.",
+      "deleteFailed": "The coupon could not be deleted. Please try again."
     },
     "addShort": "Add",
     "perUser": "Per customer",
     "fromTo": "From {from} to {to}",
     "until": "Until {date}",
     "noEnd": "No end date",
-    "codeAutomatic": "Empty: code created automatically"
+    "codeAutomatic": "Empty: code created automatically",
+    "delete": "Delete",
+    "deleteTitle": "Delete {code}?",
+    "deleteAsk": "This code will stop working. Orders already placed keep their discount. This cannot be undone.",
+    "deleted": "Coupon deleted"
   },
   "customers": {
     "title": "Customer Statistics",

@@ -272,6 +272,10 @@ export const operations: Operations = {
       state.publish('couponUpdated', coupon)
       return coupon
     },
+    deleteCoupon: ({ state }, args) => {
+      state.coupons.delete(text(args.id))
+      return true
+    },
     updateCoupon: (context, args) => {
       const { state } = context
       const coupon = state.coupons.get(text(args.id))

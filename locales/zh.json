@@ -419,14 +419,19 @@
       "percentageMax": "百分比折扣不能超过 100%。",
       "codeRequired": "请填写优惠码。",
       "valuePositive": "数值必须大于 0。",
-      "endBeforeStart": "结束日期必须晚于开始日期。"
+      "endBeforeStart": "结束日期必须晚于开始日期。",
+      "deleteFailed": "无法删除优惠券，请重试。"
     },
     "addShort": "添加",
     "perUser": "每位客户",
     "fromTo": "从 {from} 至 {to}",
     "until": "截至 {date}",
     "noEnd": "无截止日期",
-    "codeAutomatic": "留空：自动生成代码"
+    "codeAutomatic": "留空：自动生成代码",
+    "delete": "删除",
+    "deleteTitle": "删除 {code}？",
+    "deleteAsk": "此优惠码将失效。已下的订单保留原折扣。此操作无法撤销。",
+    "deleted": "优惠券已删除"
   },
   "customers": {
     "title": "客户统计",
