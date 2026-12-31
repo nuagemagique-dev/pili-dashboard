@@ -134,13 +134,20 @@ export const requestedReadyTime = (order: Order, now: Date | number): Date | nul
 
 const dayOf = (iso: string): string => brusselsDateISO(new Date(iso))
 
+/** For whom a time is written: their language, and the day it is for them (Brussels YYYY-MM-DD). */
+export interface Reader {
+  locale: string
+  today: string
+}
+
 /**
  * A ready time of the order: "18:30", or "jeu. 31/12 18:30" when it is for another day than the one it was placed on,
- * so that an order placed ahead is never taken for one of today.
+ * so that an order placed ahead is never taken for one of today. On that day it is an order like any other:
+ * the time alone.
  */
-export const readyTimeLabel = (order: Order, iso: string, locale: string): string => {
+export const readyTimeLabel = (order: Order, iso: string, { locale, today }: Reader): string => {
   const time = formatTimeOnly(iso, locale)
-  if (time === '--:--' || dayOf(iso) === dayOf(order.createdAt)) return time
+  if (time === '--:--' || dayOf(iso) === today || dayOf(iso) === dayOf(order.createdAt)) return time
   return `${formatDayShort(iso, locale)} ${time}`
 }
 
@@ -377,26 +384,31 @@ export const formatDistance = (order: Order, locale: string): string => {
 }
 
 /** "19:00 → 19:30": the time asked for and the estimate, when they differ; '' otherwise. */
-export const movedReadyTime = (order: Order, locale: string): string => {
+export const movedReadyTime = (order: Order, reader: Reader): string => {
+  const { locale } = reader
   if (!hasText(order.preferredReadyTime) || !hasText(order.estimatedReadyTime)) return ''
   const wanted = formatTimeOnly(order.preferredReadyTime, locale)
   const estimated = formatTimeOnly(order.estimatedReadyTime, locale)
   if (dayOf(order.preferredReadyTime) !== dayOf(order.estimatedReadyTime))
-    return `${readyTimeLabel(order, order.preferredReadyTime, locale)} → ${readyTimeLabel(order, order.estimatedReadyTime, locale)}`
+    return `${readyTimeLabel(order, order.preferredReadyTime, reader)} → ${readyTimeLabel(order, order.estimatedReadyTime, reader)}`
   return wanted === estimated
     ? ''
-    : `${readyTimeLabel(order, order.preferredReadyTime, locale)} → ${estimated}`
+    : `${readyTimeLabel(order, order.preferredReadyTime, reader)} → ${estimated}`
 }
 
 /** Second line of a mobile order card: "3 articles · prête vers 19:30 · Rue Saint-Gilles 12 · 1,8 km · Cash". */
-export const cardMeta = (order: Order, t: Translate, locale: string): string => {
-  const moved = movedReadyTime(order, locale)
+export const cardMeta = (order: Order, t: Translate, reader: Reader): string => {
+  const moved = movedReadyTime(order, reader)
   const readyAt =
     moved ||
     (hasText(order.estimatedReadyTime)
-      ? t('orders.readyAround', { time: readyTimeLabel(order, order.estimatedReadyTime, locale) })
+      ? t('orders.readyAround', {
+          time: readyTimeLabel(order, order.estimatedReadyTime, reader),
+        })
       : hasText(order.preferredReadyTime)
-        ? t('orders.wantedAt', { time: readyTimeLabel(order, order.preferredReadyTime, locale) })
+        ? t('orders.wantedAt', {
+            time: readyTimeLabel(order, order.preferredReadyTime, reader),
+          })
         : '')
   const street =
     order.type === 'DELIVERY'
@@ -408,7 +420,7 @@ export const cardMeta = (order: Order, t: Translate, locale: string): string => 
     t('orders.articles', { count: order.items.length }, order.items.length),
     readyAt,
     street,
-    formatDistance(order, locale),
+    formatDistance(order, reader.locale),
     t(order.isOnlinePayment ? 'orders.paymentMethod.online' : 'orders.paymentMethod.cash'),
   ]
     .filter(Boolean)

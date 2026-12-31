@@ -21,6 +21,7 @@ import {
   requestedReadyTime,
 } from '~/utils/orders'
 import { INCREMENTS, acceptancePresets, atClock, defaultAcceptance } from '~/utils/readyTime'
+import { brusselsDateISO } from '~/utils/utils'
 import { cents, clock, moment, price } from '@/lib/format'
 import { lang, t } from '@/lib/i18n'
 import {
@@ -43,6 +44,8 @@ const route = useRoute()
 const id = computed(() => String(route.params.id))
 const query = useOrder(() => id.value)
 const order = computed(() => query.data.value)
+
+const today = computed(() => brusselsDateISO(new Date(now.value)))
 
 const minutes = ref<number | null>(null)
 const exact = ref('')
@@ -168,7 +171,9 @@ const end = async (): Promise<void> => {
             </button>
           </header>
           <span class="num big">{{
-            order.estimatedReadyTime ? readyTimeLabel(order, order.estimatedReadyTime, lang) : '–'
+            order.estimatedReadyTime
+              ? readyTimeLabel(order, order.estimatedReadyTime, { locale: lang, today })
+              : '–'
           }}</span>
           <div class="line gap8">
             <button

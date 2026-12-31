@@ -9,6 +9,7 @@ import {
   receivedAt,
   urgencyOf,
 } from '~/utils/orders'
+import { brusselsDateISO } from '~/utils/utils'
 import { ago, price } from '@/lib/format'
 import { lang, t } from '@/lib/i18n'
 import { advance } from '@/lib/orders'
@@ -18,6 +19,7 @@ import { now, readOnly, slug } from '@/lib/session'
 const props = defineProps<{ order: Order }>()
 const emit = defineEmits<{ changed: [] }>()
 const next = computed(() => nextActionOf(props.order))
+const today = computed(() => brusselsDateISO(new Date(now.value)))
 const chip = computed(() => paymentChip(props.order, t))
 const TONE: Record<string, string> = { warning: 'wait', error: 'err' }
 const busy = ref(false)
@@ -38,7 +40,7 @@ const step = async (): Promise<void> => {
       >{{ t(order.type === 'DELIVERY' ? 'orders.delivery' : 'orders.pickup') }} ·
       {{ ago(receivedAt(order), now) }}</span
     >
-    <span class="full t14">{{ cardMeta(order, t, lang) }}</span>
+    <span class="full t14">{{ cardMeta(order, t, { locale: lang, today }) }}</span>
     <span class="full line wrap gap8">
       <span v-if="isClosedStatus(order.status)" class="chip">{{
         t(`orders.status.${order.status.toLowerCase()}`)
