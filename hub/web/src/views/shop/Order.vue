@@ -171,7 +171,9 @@ const end = async (): Promise<void> => {
             </button>
           </header>
           <span class="num big">{{
-            order.estimatedReadyTime ? readyTimeLabel(order, order.estimatedReadyTime, { locale: lang, today }) : '–'
+            order.estimatedReadyTime
+              ? readyTimeLabel(order, order.estimatedReadyTime, { locale: lang, today })
+              : '–'
           }}</span>
           <div class="line gap8">
             <button
