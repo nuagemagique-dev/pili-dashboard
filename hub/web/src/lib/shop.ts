@@ -30,6 +30,31 @@ export const useConfig = (): Query<Config> =>
     ['config'],
   )
 
+export interface Deliveries {
+  /** The restaurant's switch. */
+  deliveryEnabled: boolean
+  /** False for a takeaway-only restaurant: it has nothing to switch. */
+  deliveryOffered: boolean
+}
+/** Asked apart: a restaurant whose API does not know it yet would refuse the whole of useConfig. */
+export const useDeliveries = (): Query<Deliveries> =>
+  useQuery(
+    () => `deliveries:${slug.value}`,
+    async () =>
+      (
+        await gql<{ restaurantConfig: Deliveries }>(
+          /* GraphQL */ 'query { restaurantConfig { deliveryEnabled deliveryOffered } }',
+        )
+      ).restaurantConfig,
+    ['config'],
+  )
+/** Stops or starts the deliveries alone; pickup goes on. */
+export const setDeliveries = (enabled: boolean): Promise<unknown> =>
+  gql(
+    /* GraphQL */ 'mutation ($on: Boolean!) { updateDeliveryEnabled(enabled: $on) { deliveryEnabled } }',
+    { on: enabled },
+  )
+
 export const pauseOrdering = (until: string | null): Promise<unknown> =>
   gql(
     /* GraphQL */ 'mutation ($until: DateTime) { pauseOrdering(until: $until) { orderingEnabled } }',

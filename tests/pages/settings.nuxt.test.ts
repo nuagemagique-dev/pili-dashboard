@@ -18,7 +18,10 @@ mockNuxtImport('useNuxtApp', async (original) => {
 })
 mockNuxtImport('useGqlSubscription', () => (document: string) => {
   const data = ref<unknown>(null)
-  if (document.includes('restaurantConfigUpdated')) live.config = data
+  // The delivery switch has a subscription of its own.
+  if (document.includes('restaurantConfigUpdated') && !document.includes('deliveryOffered')) {
+    live.config = data
+  }
   return { data }
 })
 mockNuxtImport('useIsMobile', () => () => ref(true))
