@@ -10,16 +10,20 @@ const tab = (page: Page, key: string) =>
 const card = (page: Page, customer: string) =>
   page.getByRole('button', { name: new RegExp(customer, 'u') })
 
+const openOrders = async (page: Page) => {
+  await page.goto('/fr/orders')
+  // The two orders still to accept take over the screen in turn: looking at one puts it away.
+  const overlay = page.getByTestId('new-order-overlay')
+  for (let waiting = 2; waiting > 0; waiting -= 1) {
+    await overlay.getByRole('button', { name: message('orders.orderDetails') }).click()
+    await expect(page).toHaveURL(/\/fr\/orders\/order-pending/u)
+    await page.goBack()
+  }
+}
+
 test.describe('orders (phone)', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
-    await page.goto('/fr/orders')
-    // The two orders still to accept take over the screen in turn: looking at one puts it away.
-    const overlay = page.getByTestId('new-order-overlay')
-    for (let waiting = 2; waiting > 0; waiting -= 1) {
-      await overlay.getByRole('button', { name: message('orders.orderDetails') }).click()
-      await expect(page).toHaveURL(/\/fr\/orders\/order-pending/u)
-      await page.goBack()
-    }
+    await openOrders(page)
     await expect(card(page, 'Alice Martin')).toBeVisible()
   })
 
@@ -174,10 +178,10 @@ test.describe('orders (phone)', () => {
     await toggle.click()
     await expect(toggle).not.toBeChecked()
 
-    await page.goto('/fr/orders')
+    await openOrders(page)
     const banner = page.getByTestId('delivery-stopped')
     await expect(banner).toBeVisible()
-    await banner.getByRole('button').click({ force: true })
+    await banner.getByRole('button').click()
     await expect(banner).toBeHidden()
 
     const calls = await mock.operations('updateDeliveryEnabled')
