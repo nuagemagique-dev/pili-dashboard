@@ -363,6 +363,8 @@
   "orders.call": "Appeler",
   "orders.cameIn": "Nouvelle commande en ligne",
   "orders.cancelOrder": "Annuler la commande",
+  "orders.cancelReason.customer_request": "À la demande du client",
+  "orders.cancelReason.delay_too_long": "Délai trop important",
   "orders.cancelReason.delivery_area": "Zone de livraison",
   "orders.cancelReason.duplicate": "Commande en double",
   "orders.cancelReason.kitchen_closed": "Cuisine fermée",

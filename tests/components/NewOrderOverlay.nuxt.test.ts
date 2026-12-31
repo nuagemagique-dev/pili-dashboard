@@ -80,12 +80,17 @@ describe('NewOrderOverlay', () => {
     expect(bodySelector('[role="radio"]')).toBeNull()
   })
 
-  it('refuses only with a reason, and says that a paid order is refunded', async () => {
+  it('refuses only with a reason after 3 seconds, and says that a paid order is refunded', async () => {
     const wrapper = await mount({ isOnlinePayment: true })
     await press('orders.overlay.reject')
     expect(bodyText()).toContain('orders.refundNotice')
-    expect(bodyButton('orders.overlay.reject')!.disabled).toBe(true)
+    expect(bodyButton('orders.overlay.reject (3)')!.disabled).toBe(true)
     await press('orders.cancelReason.out_of_stock')
+    expect(bodyButton('orders.overlay.reject (3)')!.disabled).toBe(true)
+    vi.setSystemTime(NOW.getTime() + 3000)
+    await vi.waitFor(() => {
+      expect(bodyButton('orders.overlay.reject')!.disabled).toBe(false)
+    }, 3000)
     await press('orders.overlay.reject')
     expect(wrapper.emitted('reject')).toEqual([['OUT_OF_STOCK']])
   })

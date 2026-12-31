@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { CANCELLATION_REASONS, type CancellationReason } from '~/types'
 import { hasText } from '~/utils/guards'
@@ -100,9 +100,30 @@ const setExact = async (): Promise<void> => {
   await setReadyAt(o, at, query.reload)
 }
 const cancelling = ref(false)
-const drop = async (why: CancellationReason): Promise<void> => {
+/** The reason picked: the window then asks to confirm, and its button waits, so a double tap never cancels. */
+const why = ref<CancellationReason | null>(null)
+const CONFIRM_WAIT = 3
+const wait = ref(0)
+let waiting: ReturnType<typeof setInterval> | undefined
+watch(why, (picked) => {
+  clearInterval(waiting)
+  if (picked === null) return
+  wait.value = CONFIRM_WAIT
+  waiting = setInterval(() => {
+    wait.value -= 1
+    if (wait.value <= 0) clearInterval(waiting)
+  }, 1000)
+})
+onUnmounted(() => clearInterval(waiting))
+watch([cancelling, id], () => (why.value = null))
+const dropLabel = computed(() =>
+  t(order.value?.status === 'PENDING' ? 'orders.refuse' : 'orders.cancelOrder'),
+)
+const drop = async (): Promise<void> => {
   const o = order.value
-  if (o && (await run(() => cancel(o, why), t('orders.isCancelled')))) cancelling.value = false
+  const reason = why.value
+  if (!o || !reason || wait.value > 0) return
+  if (await run(() => cancel(o, reason), t('orders.isCancelled'))) cancelling.value = false
 }
 const ending = ref<'fail' | 'refund' | null>(null)
 const asking = computed({
@@ -319,7 +340,7 @@ const end = async (): Promise<void> => {
             {{ t(order.type === 'DELIVERY' ? 'orders.notDelivered' : 'orders.notCollected') }}
           </button>
           <button class="btn bad" type="button" :disabled="readOnly" @click="cancelling = true">
-            {{ t(order.status === 'PENDING' ? 'orders.refuse' : 'orders.cancelOrder') }}
+            {{ dropLabel }}
           </button>
         </section>
         <p v-else-if="order.cancellationReason" class="mute">
@@ -364,20 +385,33 @@ const end = async (): Promise<void> => {
       <button class="btn go">{{ t('save') }}</button>
     </form>
   </Sheet>
-  <Sheet v-model="cancelling" :title="t('orders.cancelReason.title')">
-    <p v-if="order?.isOnlinePayment" class="mute">{{ t('orders.refundsItself') }}</p>
-    <div class="options">
+  <Sheet v-model="cancelling" :title="why ? dropLabel : t('orders.cancelReason.title')">
+    <p v-if="order?.isOnlinePayment && !why" class="mute">{{ t('orders.refundsItself') }}</p>
+    <div v-if="!why" class="options">
       <button
-        v-for="why in CANCELLATION_REASONS"
-        :key="why"
+        v-for="reason in CANCELLATION_REASONS"
+        :key="reason"
         class="btn"
         type="button"
-        :disabled="busy"
-        @click="drop(why)"
+        @click="why = reason"
       >
-        {{ t(`orders.cancelReason.${why.toLowerCase()}`) }}
+        {{ t(`orders.cancelReason.${reason.toLowerCase()}`) }}
       </button>
     </div>
+    <template v-else>
+      <p class="mute">
+        {{ t('orders.cancelReason.title') }} : {{ t(`orders.cancelReason.${why.toLowerCase()}`) }}
+      </p>
+      <p v-if="order && order.isOnlinePayment">
+        {{ t('orders.refundAsk', { amount: price(order.totalPrice) }) }}
+      </p>
+      <button class="btn" type="button" :disabled="busy" @click="why = null">
+        {{ t('back') }}
+      </button>
+      <button class="btn bad" type="button" :disabled="busy || wait > 0" @click="drop">
+        {{ wait > 0 ? `${dropLabel} (${wait})` : dropLabel }}
+      </button>
+    </template>
   </Sheet>
   <Sheet
     v-model="asking"

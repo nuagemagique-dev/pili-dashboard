@@ -317,7 +317,9 @@
       "out_of_stock": "缺货",
       "kitchen_closed": "厨房已关闭",
       "delivery_area": "配送范围",
+      "delay_too_long": "等待时间过长",
       "duplicate": "重复订单",
+      "customer_request": "应顾客要求",
       "other": "其他"
     },
     "readyIn": "准备时间（分钟）",

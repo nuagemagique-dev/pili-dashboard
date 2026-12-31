@@ -317,7 +317,9 @@
       "out_of_stock": "Out of stock",
       "kitchen_closed": "Kitchen closed",
       "delivery_area": "Delivery area",
+      "delay_too_long": "Waiting time too long",
       "duplicate": "Duplicate order",
+      "customer_request": "Customer's request",
       "other": "Other"
     },
     "readyIn": "Ready in (min)",

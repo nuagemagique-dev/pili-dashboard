@@ -317,7 +317,9 @@
       "out_of_stock": "Niet op voorraad",
       "kitchen_closed": "Keuken gesloten",
       "delivery_area": "Leveringszone",
+      "delay_too_long": "Wachttijd te lang",
       "duplicate": "Dubbele bestelling",
+      "customer_request": "Op verzoek van de klant",
       "other": "Andere"
     },
     "readyIn": "Klaar in (min)",

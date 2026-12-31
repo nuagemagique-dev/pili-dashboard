@@ -228,6 +228,10 @@ describe('orders page: the order tracking of the handheld', () => {
     echo()
     await press('orders.overlay.reject')
     await press('orders.cancelReason.out_of_stock')
+    vi.setSystemTime(Date.now() + 3000)
+    await vi.waitFor(() => {
+      expect(bodyButton('orders.overlay.reject')!.disabled).toBe(false)
+    }, 3000)
     await press('orders.overlay.reject')
     expect(inputs()).toEqual([{ status: 'CANCELLED', cancellationReason: 'OUT_OF_STOCK' }])
   })

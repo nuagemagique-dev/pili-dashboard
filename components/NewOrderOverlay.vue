@@ -101,7 +101,7 @@
             <button
               type="button"
               class="h-14 px-5 rounded-xl bg-accented active:bg-(--pili-pressed) text-base font-bold"
-              @click="rejecting = true"
+              @click="startRejecting"
             >
               {{ t('orders.overlay.reject') }}
             </button>
@@ -137,11 +137,15 @@
             </button>
             <button
               type="button"
-              class="h-14 rounded-xl bg-error text-inverted text-base font-bold disabled:opacity-60"
-              :disabled="reason === null"
+              class="h-14 rounded-xl bg-error text-inverted text-base font-bold font-mono tabular-nums disabled:opacity-60"
+              :disabled="reason === null || rejectWait > 0"
               @click="reason && emit('reject', reason)"
             >
-              {{ t('orders.overlay.reject') }}
+              {{
+                rejectWait > 0
+                  ? `${t('orders.overlay.reject')} (${rejectWait})`
+                  : t('orders.overlay.reject')
+              }}
             </button>
           </div>
         </template>
@@ -202,4 +206,17 @@ const presetOptions = acceptancePresets(order.type).map((value) => ({
 
 const rejecting = ref(false)
 const reason = ref<CancellationReason | null>(null)
+
+// Refusing refunds the customer and cannot be undone: the button waits, as when cancelling an accepted order.
+const REJECT_DELAY_MS = 3000
+const rejectFrom = ref(0)
+const rejectWait = computed(() =>
+  Math.max(0, Math.ceil((rejectFrom.value - now.value.getTime()) / 1000)),
+)
+const startRejecting = () => {
+  now.value = new Date()
+  rejectFrom.value = now.value.getTime() + REJECT_DELAY_MS
+  reason.value = null
+  rejecting.value = true
+}
 </script>

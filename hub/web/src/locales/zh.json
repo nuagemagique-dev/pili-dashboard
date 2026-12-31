@@ -363,6 +363,8 @@
   "orders.call": "拨打电话",
   "orders.cameIn": "新的在线订单",
   "orders.cancelOrder": "取消订单",
+  "orders.cancelReason.customer_request": "应顾客要求",
+  "orders.cancelReason.delay_too_long": "等待时间过长",
   "orders.cancelReason.delivery_area": "配送范围",
   "orders.cancelReason.duplicate": "重复订单",
   "orders.cancelReason.kitchen_closed": "厨房已关闭",
