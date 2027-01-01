@@ -86,6 +86,28 @@ test.describe('coupons (desktop)', () => {
     expect(await mock.operations('updateCoupon')).toHaveLength(1)
   })
 
+  test('a coupon is deleted after a confirmation', async ({ authenticatedPage: page, mock }) => {
+    await page.setViewportSize({ width: 1280, height: 600 })
+    await page.getByRole('cell', { name: 'WELCOME10' }).click()
+    await page.getByTestId('coupon-delete').click()
+    const confirm = page.getByRole('dialog').filter({ hasText: message('coupons.deleteAsk') })
+    await expect(confirm).toContainText('WELCOME10')
+    expect(await mock.operations('deleteCoupon')).toHaveLength(0)
+
+    await mock.failOperation('deleteCoupon', { code: 'INTERNAL' })
+    await confirm.getByTestId('coupon-delete-confirm').click()
+    await expect(
+      page.getByText(message('coupons.errors.deleteFailed'), { exact: true }),
+    ).toBeVisible()
+    await expect(confirm).toBeVisible()
+
+    await mock.failOperation('deleteCoupon', null)
+    await confirm.getByTestId('coupon-delete-confirm').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('cell', { name: 'WELCOME10' })).toHaveCount(0)
+    expect((await mock.state()).coupons.map((coupon) => coupon.code)).not.toContain('WELCOME10')
+  })
+
   test('the status button shows the new status at once', async ({ authenticatedPage: page }) => {
     const row = page.getByRole('row').filter({ hasText: 'WELCOME10' })
     await row.getByRole('button', { name: message('coupons.active'), exact: true }).click()

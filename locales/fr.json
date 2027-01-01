@@ -421,14 +421,19 @@
       "percentageMax": "Une remise en pourcentage ne peut pas dépasser 100 %.",
       "codeRequired": "Le code est obligatoire.",
       "valuePositive": "La valeur doit être supérieure à 0.",
-      "endBeforeStart": "La date de fin doit être après la date de début."
+      "endBeforeStart": "La date de fin doit être après la date de début.",
+      "deleteFailed": "Le coupon n'a pas pu être supprimé. Veuillez réessayer."
     },
     "addShort": "Ajouter",
     "perUser": "Par client",
     "fromTo": "Du {from} au {to}",
     "until": "Jusqu'au {date}",
     "noEnd": "Sans date de fin",
-    "codeAutomatic": "Vide : code créé automatiquement"
+    "codeAutomatic": "Vide : code créé automatiquement",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer {code} ?",
+    "deleteAsk": "Ce code ne marchera plus. Les commandes déjà passées gardent leur réduction. On ne peut pas revenir en arrière.",
+    "deleted": "Coupon supprimé"
   },
   "customers": {
     "title": "Statistiques clients",

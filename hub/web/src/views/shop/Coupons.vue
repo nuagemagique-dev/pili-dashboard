@@ -96,6 +96,24 @@ const save = async (): Promise<void> => {
     busy.value = false
   }
 }
+const asking = ref(false)
+const remove = async (): Promise<void> => {
+  if (!current.value) return
+  busy.value = true
+  try {
+    await gql(/* GraphQL */ 'mutation ($id: ID!) { deleteCoupon(id: $id) }', {
+      id: current.value.id,
+    })
+    open.value = false
+    say(t('coupons.deleted'))
+    await query.reload()
+  } catch (error) {
+    problem.value = reason(error)
+  } finally {
+    asking.value = false
+    busy.value = false
+  }
+}
 </script>
 
 <template>
@@ -214,6 +232,22 @@ const save = async (): Promise<void> => {
       />
       <p v-if="problem" class="err-text" role="alert">{{ problem }}</p>
       <button class="btn go" :disabled="busy || readOnly">{{ t('save') }}</button>
+      <button
+        v-if="current"
+        class="btn"
+        type="button"
+        :disabled="busy || readOnly"
+        @click="asking = true"
+      >
+        {{ t('coupons.delete') }}
+      </button>
     </form>
+  </Sheet>
+  <Sheet v-model="asking" :title="t('coupons.deleteTitle', { code: current?.code ?? '' })">
+    <p>{{ t('coupons.deleteAsk') }}</p>
+    <button class="btn bad" type="button" :disabled="busy" @click="remove">
+      {{ t('coupons.delete') }}
+    </button>
+    <button class="btn" type="button" @click="asking = false">{{ t('back') }}</button>
   </Sheet>
 </template>
