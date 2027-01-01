@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { CANCELLATION_REASONS, type CancellationReason } from '~/types'
+import { OFFERED_REASONS, type CancellationReason } from '~/types'
 import { hasText } from '~/utils/guards'
 import { toCents } from '~/utils/money'
 import { orderExtraRows } from '~/utils/orderExtras'
@@ -389,7 +389,7 @@ const end = async (): Promise<void> => {
     <p v-if="order?.isOnlinePayment && !why" class="mute">{{ t('orders.refundsItself') }}</p>
     <div v-if="!why" class="options">
       <button
-        v-for="reason in CANCELLATION_REASONS"
+        v-for="reason in OFFERED_REASONS"
         :key="reason"
         class="btn"
         type="button"

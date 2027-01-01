@@ -330,6 +330,14 @@ export const CANCELLATION_REASONS = [
 ] as const
 export type CancellationReason = (typeof CANCELLATION_REASONS)[number]
 
+/**
+ * What staff can choose. An installed customer app older than these two reasons shows their raw code: offer them (use
+ * CANCELLATION_REASONS and delete this) once the app that knows them is in the stores.
+ */
+export const OFFERED_REASONS = CANCELLATION_REASONS.filter(
+  (reason) => reason !== 'DELAY_TOO_LONG' && reason !== 'CUSTOMER_REQUEST',
+)
+
 export interface MolliePayment {
   createdAt: string
   id: string
