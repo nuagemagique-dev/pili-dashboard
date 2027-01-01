@@ -323,7 +323,9 @@ export const CANCELLATION_REASONS = [
   'OUT_OF_STOCK',
   'KITCHEN_CLOSED',
   'DELIVERY_AREA',
+  'DELAY_TOO_LONG',
   'DUPLICATE',
+  'CUSTOMER_REQUEST',
   'OTHER',
 ] as const
 export type CancellationReason = (typeof CANCELLATION_REASONS)[number]

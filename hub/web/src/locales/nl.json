@@ -368,6 +368,8 @@
   "orders.call": "Bellen",
   "orders.cameIn": "Nieuwe online bestelling",
   "orders.cancelOrder": "Bestelling annuleren",
+  "orders.cancelReason.customer_request": "Op verzoek van de klant",
+  "orders.cancelReason.delay_too_long": "Wachttijd te lang",
   "orders.cancelReason.delivery_area": "Leveringszone",
   "orders.cancelReason.duplicate": "Dubbele bestelling",
   "orders.cancelReason.kitchen_closed": "Keuken gesloten",

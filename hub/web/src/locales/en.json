@@ -368,6 +368,8 @@
   "orders.call": "Call",
   "orders.cameIn": "New online order",
   "orders.cancelOrder": "Cancel order",
+  "orders.cancelReason.customer_request": "Customer's request",
+  "orders.cancelReason.delay_too_long": "Waiting time too long",
   "orders.cancelReason.delivery_area": "Delivery area",
   "orders.cancelReason.duplicate": "Duplicate order",
   "orders.cancelReason.kitchen_closed": "Kitchen closed",

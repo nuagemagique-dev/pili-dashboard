@@ -319,7 +319,9 @@
       "out_of_stock": "Rupture de stock",
       "kitchen_closed": "Cuisine fermée",
       "delivery_area": "Zone de livraison",
+      "delay_too_long": "Délai trop important",
       "duplicate": "Commande en double",
+      "customer_request": "À la demande du client",
       "other": "Autre"
     },
     "readyIn": "Prêt dans (min)",
