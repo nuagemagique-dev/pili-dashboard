@@ -77,6 +77,25 @@
         </button>
       </div>
 
+      <!-- Deliveries stopped, pickup goes on -->
+      <div
+        v-if="orderingEnabled !== false && deliveryEnabled === false"
+        data-testid="delivery-stopped"
+        class="mx-4 mb-2.5 py-2.5 pr-2.5 pl-3.5 rounded-xl bg-warning text-inverted flex items-center gap-2.5"
+      >
+        <span class="flex-1 text-sm font-bold leading-[1.35]">{{
+          t('orders.deliveryStopped')
+        }}</span>
+        <button
+          type="button"
+          class="h-10 px-3.5 rounded-lg bg-default text-default text-sm font-bold disabled:opacity-60"
+          :disabled="deliveryUpdating"
+          @click="resumeDelivery"
+        >
+          {{ t('orders.resumeDelivery') }}
+        </button>
+      </div>
+
       <!-- Late orders banner -->
       <button
         v-if="staleOrderCount > 0 && oldestLateOrder"
@@ -1381,6 +1400,20 @@ const applyOrdering = async (value: boolean) => {
     toast.add({ title: t('orders.errors.orderingUpdateFailed'), color: 'error' })
   }
   showPauseConfirm.value = false
+}
+
+const {
+  enabled: deliveryEnabled,
+  updating: deliveryUpdating,
+  setEnabled: setDeliveryEnabled,
+} = useDeliveryStatus()
+
+const resumeDelivery = async () => {
+  try {
+    await setDeliveryEnabled(true)
+  } catch {
+    toast.add({ title: t('settings.delivery.failed'), color: 'error' })
+  }
 }
 
 // Pausing asks for confirmation, resuming does not

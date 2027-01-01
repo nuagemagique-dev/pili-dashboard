@@ -10,16 +10,20 @@ const tab = (page: Page, key: string) =>
 const card = (page: Page, customer: string) =>
   page.getByRole('button', { name: new RegExp(customer, 'u') })
 
+const openOrders = async (page: Page) => {
+  await page.goto('/fr/orders')
+  // The two orders still to accept take over the screen in turn: looking at one puts it away.
+  const overlay = page.getByTestId('new-order-overlay')
+  for (let waiting = 2; waiting > 0; waiting -= 1) {
+    await overlay.getByRole('button', { name: message('orders.orderDetails') }).click()
+    await expect(page).toHaveURL(/\/fr\/orders\/order-pending/u)
+    await page.goBack()
+  }
+}
+
 test.describe('orders (phone)', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
-    await page.goto('/fr/orders')
-    // The two orders still to accept take over the screen in turn: looking at one puts it away.
-    const overlay = page.getByTestId('new-order-overlay')
-    for (let waiting = 2; waiting > 0; waiting -= 1) {
-      await overlay.getByRole('button', { name: message('orders.orderDetails') }).click()
-      await expect(page).toHaveURL(/\/fr\/orders\/order-pending/u)
-      await page.goBack()
-    }
+    await openOrders(page)
     await expect(card(page, 'Alice Martin')).toBeVisible()
   })
 
@@ -162,5 +166,25 @@ test.describe('orders (phone)', () => {
     await expect(
       page.getByRole('button', { name: message('orders.status.picked_up') }),
     ).toBeVisible()
+  })
+
+  test('deliveries stopped in the settings show in the orders, and come back from there', async ({
+    authenticatedPage: page,
+    mock,
+  }) => {
+    await page.goto('/fr/settings')
+    const toggle = page.getByRole('switch', { name: message('settings.delivery.title') })
+    await expect(toggle).toBeChecked()
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+
+    await openOrders(page)
+    const banner = page.getByTestId('delivery-stopped')
+    await expect(banner).toBeVisible()
+    await banner.getByRole('button').click()
+    await expect(banner).toBeHidden()
+
+    const calls = await mock.operations('updateDeliveryEnabled')
+    expect(calls.map((call) => call.args)).toEqual([{ enabled: false }, { enabled: true }])
   })
 })

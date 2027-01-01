@@ -1,5 +1,5 @@
 import { GraphQLFailure, type Operations, type RequestContext } from './graphql.ts'
-import { type Json, productOf } from './state.ts'
+import { type Json, type MockState, productOf } from './state.ts'
 
 /*
  * One resolver per root query / mutation / subscription the dashboard uses. Input is validated only as far as the
@@ -62,6 +62,18 @@ function productFields(input: Json): Json {
   return fields
 }
 
+const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+const OPEN = { open: '11:30', close: '14:00', dinnerOpen: '17:30', dinnerClose: '22:00' }
+
+const restaurantConfigOf = (state: MockState): Json => ({
+  orderingEnabled: state.orderingEnabled,
+  deliveryEnabled: state.deliveryEnabled,
+  deliveryOffered: true,
+  openingHours: Object.fromEntries(DAYS.map((day) => [day, OPEN])),
+  orderingHours: null,
+  preparationMinutes: 30,
+})
+
 export const operations: Operations = {
   queries: {
     me: ({ state }) => ({
@@ -85,7 +97,7 @@ export const operations: Operations = {
       ).values(),
     ],
     coupons: ({ state }) => [...state.coupons.values()],
-    restaurantConfig: ({ state }) => ({ orderingEnabled: state.orderingEnabled }),
+    restaurantConfig: ({ state }) => restaurantConfigOf(state),
     assistantConnection: () => ({
       enabled: false,
       state: 'UNAVAILABLE',
@@ -95,6 +107,8 @@ export const operations: Operations = {
       problemSince: null,
     }),
     // A server without HubRise configured: what toHubriseStatus returns in pili-api.
+    scheduleOverrides: () => [],
+    advanceOrderDates: () => [],
     hubriseStatus: () => ({
       available: false,
       connected: false,
@@ -223,8 +237,13 @@ export const operations: Operations = {
     },
     updateOrderingEnabled: ({ state }, args) => {
       state.orderingEnabled = args.enabled === true
-      state.publish('restaurantConfigUpdated', { orderingEnabled: state.orderingEnabled })
+      state.publish('restaurantConfigUpdated', restaurantConfigOf(state))
       return { orderingEnabled: state.orderingEnabled }
+    },
+    updateDeliveryEnabled: ({ state }, args) => {
+      state.deliveryEnabled = args.enabled === true
+      state.publish('restaurantConfigUpdated', restaurantConfigOf(state))
+      return { deliveryEnabled: state.deliveryEnabled }
     },
     createProduct: ({ state }, args) => {
       const id = state.nextId('prod-new')
@@ -292,6 +311,7 @@ export const operations: Operations = {
     orderUpdated: { payload: (event) => event },
     orderCreated: { payload: (event) => event },
     restaurantConfigUpdated: { payload: (event) => event },
+    scheduleOverridesUpdated: { payload: (event) => event },
     productUpdated: { payload: (event) => event },
     couponUpdated: { payload: (event) => event },
     assistantConnectionUpdated: { payload: (event) => event },

@@ -244,6 +244,8 @@
     },
     "paused": "Online orders are paused. Customers cannot order.",
     "resume": "Resume",
+    "deliveryStopped": "Deliveries stopped. Takeaway goes on.",
+    "resumeDelivery": "Turn on",
     "online": "ONLINE",
     "onPause": "PAUSED",
     "pauseConfirmTitle": "Pause online orders?",
@@ -531,6 +533,12 @@
     "loadFailed": "The settings could not be loaded.",
     "unsaved": "Unsaved",
     "leaveConfirm": "You have unsaved changes. Leave anyway?",
+    "delivery": {
+      "title": "Deliveries",
+      "description": "Stop deliveries only. Takeaway orders go on.",
+      "stopped": "Deliveries stopped. Customers can still order takeaway.",
+      "failed": "The deliveries could not be changed"
+    },
     "ordering": {
       "title": "Online Ordering",
       "description": "Enable or disable online ordering"
