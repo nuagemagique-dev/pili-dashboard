@@ -84,6 +84,9 @@ describe('NewOrderOverlay', () => {
     const wrapper = await mount({ isOnlinePayment: true })
     await press('orders.overlay.reject')
     expect(bodyText()).toContain('orders.refundNotice')
+    // Held back until the customer app that knows them is in the stores (OFFERED_REASONS).
+    expect(bodyText()).not.toMatch(/delay_too_long|customer_request/u)
+    expect(bodyText()).toContain('orders.cancelReason.duplicate')
     expect(bodyButton('orders.overlay.reject (3)')!.disabled).toBe(true)
     await press('orders.cancelReason.out_of_stock')
     expect(bodyButton('orders.overlay.reject (3)')!.disabled).toBe(true)
